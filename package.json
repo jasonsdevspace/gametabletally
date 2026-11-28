@@ -34,7 +34,7 @@
         "@axe-core/playwright": "^4.14.0",
         "@jasonsdevspace/config": "0.2.0",
         "@jasonsdevspace/prose-check": "0.3.0",
-        "@jasonsdevspace/repo-check": "0.2.0",
+        "@jasonsdevspace/repo-check": "0.5.0",
         "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
         "@playwright/test": "^1.65.1",
         "@testing-library/jest-dom": "^8.0.0",
