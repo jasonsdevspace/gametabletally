@@ -15,8 +15,9 @@ describe('the boundary between packages', () => {
             filePath: fileURLToPath(new URL(path, root)),
         });
         const messages = result?.messages ?? [];
-        // A module the parser cannot read reports no rule at all, so a pass there would prove nothing.
-        expect(messages.filter((message) => message.fatal === true)).toEqual([]);
+        // A module the parser cannot read, or one the lint ignores, reports a message with no rule, so
+        // a pass there would prove nothing.
+        expect(messages.filter((message) => message.ruleId === null)).toEqual([]);
         return messages.map((message) => message.ruleId);
     };
 
