@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { base, tests, typed } from '@jasonsdevspace/config/eslint';
 import { react } from '@jasonsdevspace/config/react';
 import { defineConfig } from 'eslint/config';
+import importX from 'eslint-plugin-import-x';
 import globals from 'globals';
 
 import { workspacePackages } from './scripts/repository.mjs';
@@ -93,6 +94,7 @@ export default defineConfig(
     // ships takes only its dependencies, and the tools only its checks.
     ...WORKSPACES.map((path) => ({
         files: [`${path}/**/*.{ts,tsx,mjs,js}`],
+        plugins: { 'import-x': importX },
         rules: {
             'import-x/no-extraneous-dependencies': [
                 'error',
