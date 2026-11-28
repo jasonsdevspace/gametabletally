@@ -101,13 +101,24 @@ for (const theme of ['light', 'dark'] as const)
 test("gives the kit's keys the lip, and a press moves a key straight down by its depth", async ({
     page,
 }) => {
+    // The start page hydrates once its screen's module loads, which can come after the load event.
+    // Holding that module back adds the key before React takes the page over, as a busy runner can.
+    await page.route('**/assets/Start-*.js', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await route.continue();
+    });
     await page.goto('/');
     await page.evaluate(() => {
         const key = document.createElement('button');
         key.className = 'dk-button';
         key.id = 'key';
         key.textContent = 'Key';
-        document.querySelector('main')?.append(key);
+        // Outside React's root, so hydrating the page cannot draw over the key.
+        document.body.append(key);
+    });
+    await page.waitForFunction(() => {
+        const main = document.querySelector('main');
+        return main !== null && Object.keys(main).some((name) => name.startsWith('__reactFiber$'));
     });
     const key = page.locator('#key');
     // The key goes at the end of a long page, so it is brought into view before it is pressed.
