@@ -554,6 +554,51 @@ describe('events made with no connection', () => {
         expect(await kept()).toEqual([]);
     });
 
+    it('are kept when a send made with no connection fails once the browser says it is online, before it fires its event', async () => {
+        const { sent, track, load, lose, slow, answer, recover, reconnect } = network();
+        await countVisits(live, {}, load);
+        await settle();
+        lose();
+        slow();
+        countEvent('Install', undefined, live, {});
+        await vi.waitFor(() => {
+            expect(track).toHaveBeenCalledWith('Install', expect.anything());
+        });
+        // The browser says it is online as soon as the connection returns, and fires its event a
+        // moment later, so the failure of the send made with no connection can arrive in between.
+        recover();
+        answer();
+        await vi.waitFor(async () => {
+            expect(await kept()).toEqual([['Install']]);
+        });
+        reconnect();
+        await vi.waitFor(() => {
+            expect(sent).toEqual([{ name: 'Install', props: undefined }]);
+        });
+        expect(await kept()).toEqual([]);
+    });
+
+    it('are sent when the browser fires its event straight after a send made with no connection fails', async () => {
+        const { sent, track, load, lose, slow, answer, recover, reconnect } = network();
+        await countVisits(live, {}, load);
+        await settle();
+        lose();
+        slow();
+        countEvent('Install', undefined, live, {});
+        await vi.waitFor(() => {
+            expect(track).toHaveBeenCalledWith('Install', expect.anything());
+        });
+        // The failure arrives once the browser says it is online, and its event follows at once,
+        // while the event is still being put back on the list.
+        recover();
+        answer();
+        reconnect();
+        await vi.waitFor(() => {
+            expect(sent).toEqual([{ name: 'Install', props: undefined }]);
+        });
+        expect(await kept()).toEqual([]);
+    });
+
     it('are dropped once a blocker refuses them with the connection back, though kept while it was gone', async () => {
         const { sent, track, load, lose, slow, answer, reconnect, block } = network();
         await countVisits(live, {}, load);
