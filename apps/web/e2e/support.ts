@@ -37,7 +37,7 @@ export type PageErrorsReport = (message: string) => void;
 /** The browser contexts watched for the test a worker runs, and the errors their pages threw. */
 interface Watched {
     contexts: Set<BrowserContext>;
-    thrown: string[];
+    thrown: { message: string; stack: string }[];
 }
 
 /** What the worker's one running test watches, and nothing between tests. */
@@ -48,7 +48,10 @@ const watch = (context: BrowserContext): void => {
     const into = watched;
     if (!into || into.contexts.has(context)) return;
     into.contexts.add(context);
-    context.on('weberror', (error) => into.thrown.push(error.error().message));
+    context.on('weberror', (webError) => {
+        const { message, stack } = webError.error();
+        into.thrown.push({ message, stack: stack ?? message });
+    });
 };
 
 /**
@@ -103,33 +106,40 @@ export const test = base.extend<{ pageErrors: PageErrors; pageErrorsReport: Page
                     expected.push(new RegExp(message.source, message.flags.replace(/[gy]/g, ''))),
             });
             watched = undefined;
+            // A test that skipped itself as it ran asks for no verdict.
+            if (testInfo.status === 'skipped') return;
+            // A pattern names an error by its message, and the report gives each error's stack.
             const unexpected = into.thrown.filter(
-                (message) => !expected.some((named) => named.test(message))
+                ({ message }) => !expected.some((named) => named.test(message))
             );
-            const missing = expected.filter(
-                (named) => !into.thrown.some((message) => named.test(message))
-            );
-            if (unexpected.length > 0)
-                pageErrorsReport(
-                    `A page threw an error the test did not expect:\n${unexpected.join('\n')}`
-                );
             // A test that failed before its page could throw has said why already.
-            else if (missing.length > 0 && testInfo.status === 'passed')
-                pageErrorsReport(
-                    `No page threw the error the test expected:\n${missing.map(String).join('\n')}`
-                );
+            const missing =
+                testInfo.status === 'passed'
+                    ? expected.filter(
+                          (named) => !into.thrown.some(({ message }) => named.test(message))
+                      )
+                    : [];
+            const said: string[] = [];
+            if (unexpected.length > 0) {
+                const stacks = unexpected.map(({ stack }) => stack).join('\n');
+                said.push(`A page threw an error the test did not expect:\n${stacks}`);
+            }
+            if (missing.length > 0)
+                said.push(`No page threw the error the test expected:\n${missing.join('\n')}`);
+            if (said.length > 0) pageErrorsReport(said.join('\n\n'));
         },
         { auto: true },
     ],
     // The test's own context names the guard so it is set up after it and closed before it looks,
     // and its pages run their last tasks while they are still open. A page with scripts turned off
-    // runs no task, and throws nothing either. A context the test opens itself is heard until it
-    // closes, with no last tasks run.
+    // runs no task, and throws nothing either. A test that has failed, timed out or skipped itself
+    // has its verdict, and a page stuck in it would only add a wait. A context the test opens
+    // itself is heard until it closes, with no last tasks run.
     context: [
-        async ({ context, javaScriptEnabled, pageErrors }, use) => {
+        async ({ context, javaScriptEnabled, pageErrors }, use, testInfo) => {
             watch(context);
             await use(context);
-            if (javaScriptEnabled !== false) await settle(context);
+            if (javaScriptEnabled !== false && testInfo.status === 'passed') await settle(context);
             // Named above only for the order.
             void pageErrors;
         },

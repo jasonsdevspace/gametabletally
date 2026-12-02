@@ -36,7 +36,10 @@ const throwOnPage = async (page: Page, message: string): Promise<void> => {
 };
 
 test.describe('an error the test did not name', () => {
-    test.use({ guardSays: /^A page threw an error the test did not expect:\nThrown on purpose$/ });
+    test.use({
+        guardSays:
+            /^A page threw an error the test did not expect:\nError: Thrown on purpose\n\s+at /,
+    });
 
     test('fails a test whose page throws it', async ({ page }) => {
         await page.goto('/');
@@ -72,7 +75,10 @@ test('matches a named error the same each time, whatever flags its pattern carri
 });
 
 test.describe('an error besides the one the test names', () => {
-    test.use({ guardSays: /^A page threw an error the test did not expect:\nThrown by mistake$/ });
+    test.use({
+        guardSays:
+            /^A page threw an error the test did not expect:\nError: Thrown by mistake\n\s+at /,
+    });
 
     test('still fails the test', async ({ page, pageErrors }) => {
         pageErrors.expect(/^Thrown on purpose$/);
@@ -84,7 +90,7 @@ test.describe('an error besides the one the test names', () => {
 
 test.describe('a named error no page threw', () => {
     test.use({
-        guardSays: /^No page threw the error the test expected:\n\/\^Thrown on purpose\$\/$/,
+        guardSays: /^No page threw the error [^\n]+:\n\/\^Thrown on purpose\$\/$/,
     });
 
     test('fails the test', async ({ page, pageErrors }) => {
@@ -93,8 +99,29 @@ test.describe('a named error no page threw', () => {
     });
 });
 
+test.describe('an error the test did not name beside a named error no page threw', () => {
+    test.use({
+        guardSays:
+            /expect:\nError: Thrown by mistake\n[\s\S]+\n\nNo page threw.+\n\/\^Never thrown\$\/$/,
+    });
+
+    test('fails the test naming both', async ({ page, pageErrors }) => {
+        pageErrors.expect(/^Never thrown$/);
+        await page.goto('/');
+        await throwOnPage(page, 'Thrown by mistake');
+    });
+});
+
+test('leaves a test that skips itself after its page threw as skipped', async ({ page }) => {
+    await page.goto('/');
+    await throwOnPage(page, 'Thrown before the skip');
+    test.skip(true, 'It skips itself once its page has thrown, and the guard leaves it skipped.');
+});
+
 test.describe('an error set off just before the test ends', () => {
-    test.use({ guardSays: /^A page threw an error the test did not expect:\nThrown late$/ });
+    test.use({
+        guardSays: /^A page threw an error the test did not expect:\nError: Thrown late\n\s+at /,
+    });
 
     test("fails the test when it comes from a handler's timer after the last click", async ({
         page,
