@@ -20,9 +20,9 @@ import { NOT_FOUND_FILE, routeAt } from './routes.js';
  * Beside page views, three events are counted and no others: a game started and a game finished,
  * each with the game's name from the app's own list and nothing else, and an install. An event is
  * kept on the phone until it is sent, and taken off the list as it is sent, so it is never sent
- * twice. One that fails while the browser says it is offline, or after the connection went or came
- * back while it was on its way, goes back on the list and is sent once the connection returns. One
- * that fails with the browser online throughout, as a blocker makes it, is dropped, so the list
+ * twice. One made or failing while the browser says it is offline, or after the connection went or
+ * came back while it was on its way, goes back on the list and is sent once the connection returns.
+ * One that fails with the browser online throughout, as a blocker makes it, is dropped, so the list
  * never holds what can never be sent.
  *
  * The list is kept in a small database of its own on the phone, apart from the games, where every
@@ -366,14 +366,17 @@ const changed = (): void => {
 };
 
 /**
- * Starts watching a send, and gives what became of it should it fail. One that fails while the
+ * Starts watching a send, and gives what became of it should it fail. One made or failing while the
  * browser is offline, or after the connection went or came back while it was on its way, is kept,
  * so a send made with no connection whose failure arrives once the connection is back is kept too.
- * Only one refused with the browser online throughout, as a blocker refuses it, is dropped.
+ * That holds even where the failure arrives once the browser says it is online but before it fires
+ * its event, as it can since the browser changes what it says first. Only one refused with the
+ * browser online throughout, as a blocker refuses it, is dropped.
  */
 const watch = (): (() => Outcome) => {
     const before = changes;
-    return () => (!navigator.onLine || changes !== before ? 'offline' : 'online');
+    const madeOffline = !navigator.onLine;
+    return () => (madeOffline || !navigator.onLine || changes !== before ? 'offline' : 'online');
 };
 
 /** Sends an event, and resolves to what became of it, once counting has started. */
