@@ -96,7 +96,7 @@ export const Start = () => (
             </ul>
         </section>
 
-        <section className="dk-band gtt-band gtt-band-surface" aria-labelledby="why">
+        <section className="dk-band dk-band-apart gtt-band" aria-labelledby="why">
             <h2 id="why" className="dk-visually-hidden">
                 Why it is made this way
             </h2>

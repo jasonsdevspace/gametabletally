@@ -117,13 +117,12 @@
     }
 }
 
-/* A band is the kit's. The rule above it is the website's own look, as is the surface below. */
+/*
+ * A band is the kit's, as is the one set apart on the card's ground. The rule above it is the
+ * website's own look.
+ */
 .gtt-band {
     border-top: 1px solid var(--dk-line);
-}
-
-.gtt-band-surface {
-    background: var(--dk-surface);
 }
 
 /* The games, each on a tile with its own ground and the lip under it. */

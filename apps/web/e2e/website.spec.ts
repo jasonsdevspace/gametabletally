@@ -178,3 +178,39 @@ test("draws each game's tile on its own ground, apart from the band it sits on",
     expect(new Set(grounds.map(([ground]) => ground)).size).toBe(grounds.length);
     for (const [ground, band] of grounds) expect(ground).not.toBe(band);
 });
+
+for (const theme of ['light', 'dark'] as const)
+    test(`sets the band of reasons apart on the card's ground as the kit does, so what it holds steps to the page's, ${theme}`, async ({
+        page,
+    }) => {
+        await page.addInitScript(
+            ([key, value]) => {
+                localStorage.setItem(key, value);
+            },
+            [THEME_KEY, theme] as const
+        );
+        await page.goto('/');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const band = page.locator('section[aria-labelledby="why"]');
+        const read = await band.evaluate((element) => {
+            const style = getComputedStyle(element);
+            const color = (value: string) => {
+                const probe = document.createElement('span');
+                probe.style.color = value;
+                element.append(probe);
+                const drawn = getComputedStyle(probe).color;
+                probe.remove();
+                return drawn;
+            };
+            return {
+                painted: style.backgroundColor,
+                surface: color('var(--dk-surface)'),
+                ground: color('var(--dk-ground)'),
+                step: color('var(--dk-ground-step)'),
+                page: color('var(--dk-bg)'),
+            };
+        });
+        expect(read.painted).toBe(read.surface);
+        expect(read.ground).toBe(read.surface);
+        expect(read.step).toBe(read.page);
+    });
