@@ -1,10 +1,27 @@
-import { expect, type Page, test } from './support.js';
+import { expect, type Page, test as guarded } from './support.js';
 
 /*
  * The guard every test runs with: a test whose page throws an error it did not name fails with the
- * error's message, and a test that names an error no page threw fails too. Each failing case is
- * marked as expected to fail, so the guard missing it would fail the run.
+ * error's message, and a test that names an error no page threw fails too. Where a test here is
+ * one the guard fails, the guard's message is caught and matched instead, so the test passes only
+ * when the guard failed it and said why.
  */
+
+const test = guarded.extend<{ guardSays: RegExp | undefined }>({
+    guardSays: [undefined, { option: true }],
+    pageErrorsReport: [
+        async ({ pageErrorsReport, guardSays }, use) => {
+            if (!guardSays) {
+                await use(pageErrorsReport);
+                return;
+            }
+            const said: string[] = [];
+            await use((message) => said.push(message));
+            expect(said.join('\n'), 'what the guard said').toMatch(guardSays);
+        },
+        { scope: 'test' },
+    ],
+});
 
 /** Has the page throw an uncaught error with the message given, and waits until it has. */
 const throwOnPage = async (page: Page, message: string): Promise<void> => {
@@ -18,24 +35,24 @@ const throwOnPage = async (page: Page, message: string): Promise<void> => {
     ]);
 };
 
-test('fails a test whose page throws an error it did not name', async ({ page }) => {
-    test.fail();
-    await page.goto('/');
-    await throwOnPage(page, 'Thrown on purpose');
-});
+test.describe('an error the test did not name', () => {
+    test.use({ guardSays: /^A page threw an error the test did not expect:\nThrown on purpose$/ });
 
-test('fails a test whose page in a context it opened throws an error it did not name', async ({
-    browser,
-}) => {
-    test.fail();
-    const other = await browser.newContext();
-    try {
-        const opened = await other.newPage();
-        await opened.goto('/');
-        await throwOnPage(opened, 'Thrown on purpose');
-    } finally {
-        await other.close();
-    }
+    test('fails a test whose page throws it', async ({ page }) => {
+        await page.goto('/');
+        await throwOnPage(page, 'Thrown on purpose');
+    });
+
+    test('fails a test whose page in a context it opened throws it', async ({ browser }) => {
+        const other = await browser.newContext();
+        try {
+            const opened = await other.newPage();
+            await opened.goto('/');
+            await throwOnPage(opened, 'Thrown on purpose');
+        } finally {
+            await other.close();
+        }
+    });
 });
 
 test('lets through an error the test names', async ({ page, pageErrors }) => {
@@ -44,21 +61,72 @@ test('lets through an error the test names', async ({ page, pageErrors }) => {
     await throwOnPage(page, 'Thrown on purpose');
 });
 
-test('still fails a test whose page throws an error besides the one it names', async ({
+test('matches a named error the same each time, whatever flags its pattern carries', async ({
     page,
     pageErrors,
 }) => {
-    test.fail();
-    pageErrors.expect(/^Thrown on purpose$/);
+    pageErrors.expect(/Thrown on purpose/gy);
     await page.goto('/');
     await throwOnPage(page, 'Thrown on purpose');
-    await throwOnPage(page, 'Thrown by mistake');
+    await throwOnPage(page, 'Thrown on purpose');
 });
 
-test('fails a test that names an error no page threw', async ({ page, pageErrors }) => {
-    test.fail();
-    pageErrors.expect(/^Thrown on purpose$/);
-    await page.goto('/');
+test.describe('an error besides the one the test names', () => {
+    test.use({ guardSays: /^A page threw an error the test did not expect:\nThrown by mistake$/ });
+
+    test('still fails the test', async ({ page, pageErrors }) => {
+        pageErrors.expect(/^Thrown on purpose$/);
+        await page.goto('/');
+        await throwOnPage(page, 'Thrown on purpose');
+        await throwOnPage(page, 'Thrown by mistake');
+    });
+});
+
+test.describe('a named error no page threw', () => {
+    test.use({
+        guardSays: /^No page threw the error the test expected:\n\/\^Thrown on purpose\$\/$/,
+    });
+
+    test('fails the test', async ({ page, pageErrors }) => {
+        pageErrors.expect(/^Thrown on purpose$/);
+        await page.goto('/');
+    });
+});
+
+test.describe('an error set off just before the test ends', () => {
+    test.use({ guardSays: /^A page threw an error the test did not expect:\nThrown late$/ });
+
+    test("fails the test when it comes from a handler's timer after the last click", async ({
+        page,
+    }) => {
+        await page.goto('/');
+        await page.evaluate(() => {
+            document.body.addEventListener('click', () => {
+                setTimeout(() => {
+                    throw new Error('Thrown late');
+                });
+            });
+        });
+        await page.locator('body').click();
+    });
+
+    test('fails the test when it comes at the next frame', async ({ page }) => {
+        await page.goto('/');
+        await page.evaluate(() => {
+            requestAnimationFrame(() => {
+                throw new Error('Thrown late');
+            });
+        });
+    });
+
+    test('fails the test when it comes from a promise rejected in a later task', async ({
+        page,
+    }) => {
+        await page.goto('/');
+        await page.evaluate(() => {
+            setTimeout(() => void Promise.reject(new Error('Thrown late')));
+        });
+    });
 });
 
 test("catches React's hydration error when markup is added inside the root before React takes it over", async ({
@@ -79,14 +147,16 @@ test("catches React's hydration error when markup is added inside the root befor
     });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => {
+        const main = document.querySelector('#root main');
+        if (!main) throw new Error('The start page has no main inside the root.');
         const stray = document.createElement('p');
         stray.textContent = 'Not drawn by React';
-        document.querySelector('#root main')?.prepend(stray);
+        main.prepend(stray);
     });
     release();
     // React marks each element it takes over with a key of its own, the one sign it has hydrated.
     await page.waitForFunction(() => {
-        const main = document.querySelector('main');
+        const main = document.querySelector('#root main');
         return main !== null && Object.keys(main).some((name) => name.startsWith('__reactFiber$'));
     });
     // React draws the root again in place of what it could not match, so the markup is gone.

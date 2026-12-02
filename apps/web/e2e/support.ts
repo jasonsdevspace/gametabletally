@@ -14,8 +14,9 @@ import { DATABASE, GAMES, openStore, PLAYERS, SCHEMA } from '../src/store/store.
 
 /*
  * What the browser tests share: the test itself, which fails when a page throws, an axe audit that
- * names what it found, a check of every control's target size, and a way to seed the browser's database with a game built by
- * the app's own model, so a test of a later screen starts where it needs to.
+ * names what it found, a check of every control's target size, and a way to seed the browser's
+ * database with a game built by the app's own model, so a test of a later screen starts where it
+ * needs to.
  */
 
 export { expect };
@@ -30,42 +31,117 @@ export interface PageErrors {
     expect: (message: RegExp) => void;
 }
 
+/** What the guard does with why it fails a test: it throws it, unless a test of it listens. */
+export type PageErrorsReport = (message: string) => void;
+
+/** The browser contexts watched for the test a worker runs, and the errors their pages threw. */
+interface Watched {
+    contexts: Set<BrowserContext>;
+    thrown: string[];
+}
+
+/** What the worker's one running test watches, and nothing between tests. */
+let watched: Watched | undefined;
+
+/** Hears every uncaught error from any page of the context, its pages opened later among them. */
+const watch = (context: BrowserContext): void => {
+    const into = watched;
+    if (!into || into.contexts.has(context)) return;
+    into.contexts.add(context);
+    context.on('weberror', (error) => into.thrown.push(error.error().message));
+};
+
+/**
+ * Lets every open page of the context draw its next frame and run the tasks due by then, so an
+ * error the test set off just before it ended, in a handler's timer, a frame or a rejected promise,
+ * is heard before the guard looks. A timer set to run later than that is past the test.
+ */
+const settle = async (context: BrowserContext): Promise<void> => {
+    await Promise.all(
+        context.pages().map((page) =>
+            page
+                .evaluate(
+                    () =>
+                        new Promise<void>((done) => {
+                            const next = () => setTimeout(done);
+                            // A hidden page draws no frames.
+                            if (document.visibilityState === 'visible') requestAnimationFrame(next);
+                            else next();
+                        })
+                )
+                // A page that closes or moves on meanwhile has nothing left to run.
+                .catch(() => undefined)
+        )
+    );
+};
+
 /**
  * The test every spec runs, with a guard on every page: an uncaught error thrown by any page of any
  * browser context the test opens, the test's own or one it makes, fails the test once it has run,
  * naming the error's message. Without it, a test held up by the error says only that a locator ran
- * out of time.
+ * out of time. A test that opens no page starts no browser for the guard.
  */
-export const test = base.extend<{ pageErrors: PageErrors }>({
+export const test = base.extend<{ pageErrors: PageErrors; pageErrorsReport: PageErrorsReport }>({
+    pageErrorsReport: [
+        // eslint-disable-next-line no-empty-pattern -- The runner reads what a fixture needs here.
+        async ({}, use) => {
+            await use((message) => {
+                throw new Error(message);
+            });
+        },
+        { scope: 'test' },
+    ],
     pageErrors: [
-        async ({ browser, context }, use, testInfo) => {
-            const thrown: string[] = [];
+        async ({ pageErrorsReport }, use, testInfo) => {
             const expected: RegExp[] = [];
-            const watch = (opened: BrowserContext) => {
-                opened.on('weberror', (error) => thrown.push(error.error().message));
-            };
-            watch(context);
-            browser.on('context', watch);
+            const into: Watched = { contexts: new Set(), thrown: [] };
+            watched = into;
             // The test's own failure is caught by the runner, so this goes on once it has run.
-            await use({ expect: (message) => expected.push(message) });
-            browser.off('context', watch);
-            const unexpected = thrown.filter(
+            await use({
+                // Without the global and sticky flags, so a pattern matches the same each time.
+                expect: (message) =>
+                    expected.push(new RegExp(message.source, message.flags.replace(/[gy]/g, ''))),
+            });
+            watched = undefined;
+            const unexpected = into.thrown.filter(
                 (message) => !expected.some((named) => named.test(message))
             );
             const missing = expected.filter(
-                (named) => !thrown.some((message) => named.test(message))
+                (named) => !into.thrown.some((message) => named.test(message))
             );
             if (unexpected.length > 0)
-                throw new Error(
+                pageErrorsReport(
                     `A page threw an error the test did not expect:\n${unexpected.join('\n')}`
                 );
             // A test that failed before its page could throw has said why already.
-            if (missing.length > 0 && testInfo.status === 'passed')
-                throw new Error(
+            else if (missing.length > 0 && testInfo.status === 'passed')
+                pageErrorsReport(
                     `No page threw the error the test expected:\n${missing.map(String).join('\n')}`
                 );
         },
         { auto: true },
+    ],
+    // The test's own context names the guard so it is set up after it and closed before it looks,
+    // and its pages run their last tasks while they are still open. A page with scripts turned off
+    // runs no task, and throws nothing either. A context the test opens itself is heard until it
+    // closes, with no last tasks run.
+    context: [
+        async ({ context, javaScriptEnabled, pageErrors }, use) => {
+            watch(context);
+            await use(context);
+            if (javaScriptEnabled !== false) await settle(context);
+            // Named above only for the order.
+            void pageErrors;
+        },
+        { scope: 'test' },
+    ],
+    // Every context the test opens itself is watched as well, from the browser that makes it.
+    browser: [
+        async ({ browser }, use) => {
+            browser.on('context', watch);
+            await use(browser);
+        },
+        { scope: 'worker' },
     ],
 });
 
