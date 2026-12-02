@@ -46,7 +46,6 @@ for (const { path, title } of [
         page.on('console', (message) => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        page.on('pageerror', (error) => errors.push(error.message));
         // A script or file the page loads that is missing would leave the prerender in place and
         // the app never running, so every failed request beside the page itself is an error.
         page.on('response', (response) => {
