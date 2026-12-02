@@ -1,5 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import {
+    type BrowserContext,
+    expect,
+    type Locator,
+    type Page,
+    test as base,
+} from '@playwright/test';
 import { IDBFactory } from 'fake-indexeddb';
 
 import { openPlay } from '../src/play/play.js';
@@ -7,13 +13,61 @@ import { FORMAT_VERSION, type SavedGame, type SavedPlayer } from '../src/store/f
 import { DATABASE, GAMES, openStore, PLAYERS, SCHEMA } from '../src/store/store.js';
 
 /*
- * What the browser tests share: the test itself, an axe audit that names what it found, a check
- * of every control's target size, and a way to seed the browser's database with a game built by
+ * What the browser tests share: the test itself, which fails when a page throws, an axe audit that
+ * names what it found, a check of every control's target size, and a way to seed the browser's database with a game built by
  * the app's own model, so a test of a later screen starts where it needs to.
  */
 
-export { expect, test };
+export { expect };
 export type { Page };
+
+/** What a test says about the errors its pages throw. */
+export interface PageErrors {
+    /**
+     * Names an error the test makes a page throw on purpose, by its message, so that error is let
+     * through and every other still fails the test. The test fails if no such error was thrown.
+     */
+    expect: (message: RegExp) => void;
+}
+
+/**
+ * The test every spec runs, with a guard on every page: an uncaught error thrown by any page of any
+ * browser context the test opens, the test's own or one it makes, fails the test once it has run,
+ * naming the error's message. Without it, a test held up by the error says only that a locator ran
+ * out of time.
+ */
+export const test = base.extend<{ pageErrors: PageErrors }>({
+    pageErrors: [
+        async ({ browser, context }, use, testInfo) => {
+            const thrown: string[] = [];
+            const expected: RegExp[] = [];
+            const watch = (opened: BrowserContext) => {
+                opened.on('weberror', (error) => thrown.push(error.error().message));
+            };
+            watch(context);
+            browser.on('context', watch);
+            // The test's own failure is caught by the runner, so this goes on once it has run.
+            await use({ expect: (message) => expected.push(message) });
+            browser.off('context', watch);
+            const unexpected = thrown.filter(
+                (message) => !expected.some((named) => named.test(message))
+            );
+            const missing = expected.filter(
+                (named) => !thrown.some((message) => named.test(message))
+            );
+            if (unexpected.length > 0)
+                throw new Error(
+                    `A page threw an error the test did not expect:\n${unexpected.join('\n')}`
+                );
+            // A test that failed before its page could throw has said why already.
+            if (missing.length > 0 && testInfo.status === 'passed')
+                throw new Error(
+                    `No page threw the error the test expected:\n${missing.map(String).join('\n')}`
+                );
+        },
+        { auto: true },
+    ],
+});
 
 /** Waits for the page's fonts, so nothing is measured before its text has its final size. */
 export const fontsReady = (page: Page): Promise<unknown> =>
