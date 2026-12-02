@@ -204,12 +204,20 @@ for (const theme of ['light', 'dark'] as const)
             };
             return {
                 painted: style.backgroundColor,
+                text: style.color,
+                body: getComputedStyle(document.body).backgroundColor,
                 surface: color('var(--dk-surface)'),
                 ground: color('var(--dk-ground)'),
                 step: color('var(--dk-ground-step)'),
                 page: color('var(--dk-bg)'),
             };
         });
+        // A token that is gone reads as the band's own text color, so each one is held apart from
+        // it, and the band apart from the page it sits on.
+        for (const token of [read.surface, read.ground, read.step, read.page]) {
+            expect(token).not.toBe(read.text);
+        }
+        expect(read.painted).not.toBe(read.body);
         expect(read.painted).toBe(read.surface);
         expect(read.ground).toBe(read.surface);
         expect(read.step).toBe(read.page);
