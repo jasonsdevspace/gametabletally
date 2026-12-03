@@ -149,6 +149,13 @@ describe("the app's sheet over the design kit", () => {
         expect(rules.match(/\.dk-[a-z-]+/g) ?? []).toEqual([]);
     });
 
+    it("sets every weight it draws text at by the kit's weights, leaving numbers to its faces", () => {
+        const drawn = rules.replace(/@font-face\s*\{[^}]*\}/g, '').match(/font-weight:[^;]+;/g);
+        expect(drawn?.length).toBeGreaterThan(0);
+        for (const weight of drawn ?? [])
+            expect(weight).toMatch(/^font-weight: var\(--dk-weight-[a-z]+\);$/);
+    });
+
     it("sets DM Sans on the kit's sans role, from the app's own files", () => {
         expect(app.get('--dk-font-sans')).toMatch(/^'DM Sans',/);
         expect(rules).toMatch(/src: url\('\.\.\/fonts\/dm-sans-latin\.woff2'\) format\('woff2'\)/);
@@ -186,7 +193,7 @@ describe("the app's sheet over the design kit", () => {
     const grounds = new Map(
         [
             ...rules.matchAll(
-                /:where\(\.gtt-tile, \.gtt-game\)\[data-game='([a-z0-9-]+)'\]\s*\{[^}]*--dk-tile-ground:\s*var\((--[a-z0-9-]+)\)/g
+                /:where\(\.gtt-tile, \.gtt-ground\)\[data-game='([a-z0-9-]+)'\]\s*\{[^}]*--dk-tile-ground:\s*var\((--[a-z0-9-]+)\)/g
             ),
         ].map(([, id = '', ground = '']) => [id, ground])
     );

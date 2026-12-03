@@ -76,14 +76,14 @@
  * on the start screen, so a game offered to start looks the same in both places. It is set as the
  * kit's tile ground, which the kit's tiles draw and the website's tiles take as their background.
  */
-:where(.gtt-tile, .gtt-game)[data-game='flip-7'] {
+:where(.gtt-tile, .gtt-ground)[data-game='flip-7'] {
     --dk-tile-ground: var(--gtt-ground-flip-7);
 }
 
-:where(.gtt-tile, .gtt-game)[data-game='skyjo'] {
+:where(.gtt-tile, .gtt-ground)[data-game='skyjo'] {
     --dk-tile-ground: var(--gtt-ground-skyjo);
 }
 
-:where(.gtt-tile, .gtt-game)[data-game='wizard'] {
+:where(.gtt-tile, .gtt-ground)[data-game='wizard'] {
     --dk-tile-ground: var(--gtt-ground-wizard);
 }
