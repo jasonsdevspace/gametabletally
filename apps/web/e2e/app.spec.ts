@@ -56,6 +56,36 @@ test('offers only to start a game when none is in play, and says whose games the
     await expect(page.getByRole('main')).toContainText('not affiliated with the publishers');
 });
 
+test("spaces and sizes each tile to start a game as the kit's tiles, on its game's own ground", async ({
+    page,
+}) => {
+    await page.goto(hrefOf('play'));
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    const tiles = await page
+        .getByRole('list', { name: 'Start a new game' })
+        .getByRole('link')
+        .evaluateAll((links) =>
+            links.map((link) => {
+                // A probe beside the tile resolves the kit's tokens and the game's ground there.
+                const probe = document.createElement('div');
+                probe.style.gap = 'var(--dk-space-3)';
+                probe.style.minHeight = 'var(--dk-target-large)';
+                probe.style.background = `var(--gtt-ground-${link.dataset['game'] ?? ''})`;
+                link.after(probe);
+                const kit = getComputedStyle(probe);
+                const style = getComputedStyle(link);
+                const drawn = {
+                    tile: [style.rowGap, style.columnGap, style.minHeight, style.backgroundColor],
+                    kit: [kit.rowGap, kit.columnGap, kit.minHeight, kit.backgroundColor],
+                };
+                probe.remove();
+                return drawn;
+            })
+        );
+    expect(tiles).toHaveLength(3);
+    for (const { tile, kit } of tiles) expect(tile).toEqual(kit);
+});
+
 test('marks the tab the visitor is in, by more than its color, and the one a screen sits beneath', async ({
     page,
 }) => {

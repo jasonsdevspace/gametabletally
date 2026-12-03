@@ -167,7 +167,7 @@ export const PlayStart = ({ open = openStore }: { readonly open?: () => Promise<
                 {GAMES.map((game) => (
                     <li key={game.id}>
                         <Link
-                            className="dk-row gtt-game"
+                            className="dk-row gtt-ground"
                             data-game={game.id}
                             href={newGameOf(game.id)}
                         >

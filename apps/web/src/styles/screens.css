@@ -209,7 +209,7 @@
  */
 .gtt-wizard-round {
     font-size: var(--dk-text-title);
-    font-weight: 700;
+    font-weight: var(--dk-weight-strong);
 }
 
 /* Every player's bid or tricks, one stepper to a row, at the foot of the screen. */
