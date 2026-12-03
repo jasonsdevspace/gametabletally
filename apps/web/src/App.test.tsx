@@ -141,7 +141,7 @@ describe("the website's pages", () => {
         (path, current) => {
             at(path);
             const nav = within(
-                within(screen.getByRole('banner')).getByRole('navigation', { name: 'Website' })
+                within(screen.getByRole('banner')).getByRole('navigation', { name: 'Site' })
             );
             const links = nav.getAllByRole('link');
             expect(links.map((link) => link.textContent)).toEqual([

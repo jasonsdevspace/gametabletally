@@ -9,15 +9,11 @@
 /*
  * The game in play is the kit's raised panel, which spaces what it holds, and its lip is set in
  * app.css. It is a grid with no gap of its own, so the button to continue spans the panel and the
- * kit's step is the only space between its parts. The game's name and its round share the kit's
- * split row, the round in figures of one width.
+ * kit's step is the only space between its parts. The game's name is the kit's panel title, and
+ * shares the kit's split row with its round, the round in figures of one width.
  */
 .gtt-continue {
     display: grid;
-}
-
-.gtt-continue-game strong {
-    font-size: var(--dk-text-title);
 }
 
 .gtt-continue-round {
@@ -210,12 +206,6 @@
 .gtt-wizard-round {
     font-size: var(--dk-text-title);
     font-weight: var(--dk-weight-strong);
-}
-
-/* Every player's bid or tricks, one stepper to a row, at the foot of the screen. */
-.gtt-counts {
-    display: grid;
-    gap: var(--dk-space-2);
 }
 
 /*

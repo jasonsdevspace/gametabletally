@@ -528,6 +528,32 @@ describe('a round of Wizard', () => {
         expect(screen.getByRole('spinbutton', { name: 'Ben, bid' })).toBeTruthy();
     });
 
+    it("stacks every player's stepper in the kit's pair of steps, bids and tricks alike", async () => {
+        const stackOf = (step: 'bid' | 'tricks') => {
+            const stacks = new Set(
+                PLAYERS.map((one) => count(`${step}-${one}`)?.closest('.dk-field')?.parentElement)
+            );
+            expect(stacks.size, step).toBe(1);
+            return [...stacks][0];
+        };
+        const { unmount } = await draw(wizard(at({ part: 'bid', player: 'ann' })));
+        expect(stackOf('bid')).toHaveClass('dk-stack', 'dk-stack-pair');
+        unmount();
+        await draw(
+            wizard(
+                at(
+                    { part: 'tricks', player: 'ann' },
+                    { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 0 } } }
+                )
+            )
+        );
+        fireEvent.click(dockButton('Enter the tricks'));
+        await waitFor(() => {
+            expect(count('tricks-ann')).toBeTruthy();
+        });
+        expect(stackOf('tricks')).toHaveClass('dk-stack', 'dk-stack-pair');
+    });
+
     it('requires every count, and words its error without the player, whom the kit names first', async () => {
         await draw(wizard(at({ part: 'bid', player: 'ann' })));
         expect(count('bid-ann')).toBeRequired();

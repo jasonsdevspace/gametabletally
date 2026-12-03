@@ -602,7 +602,7 @@ const CountsView = ({
                     {barred}
                 </p>
             )}
-            <div className="gtt-counts">
+            <div className="dk-stack dk-stack-pair">
                 {playing.map((one) => (
                     <Count
                         key={`${what}|${one}`}

@@ -81,7 +81,7 @@ export const Website = ({
                     <TallyMark size={32} className="dk-site-mark" />
                     Game Table Tally
                 </Way>
-                <nav aria-label="Website">
+                <nav aria-label="Site">
                     <ul className="dk-pills" role="list">
                         {LINKS.map(({ name, label }) => (
                             <li key={name}>
