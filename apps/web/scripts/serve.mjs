@@ -33,6 +33,7 @@ const TYPES = {
     '.webmanifest': 'application/manifest+json',
     '.woff2': 'font/woff2',
     '.txt': 'text/plain; charset=utf-8',
+    '.xml': 'application/xml',
 };
 
 /** What sits at a path under the build, or null when nothing does. */
@@ -55,6 +56,7 @@ const COMPRESSED = new Set([
     '.svg',
     '.webmanifest',
     '.txt',
+    '.xml',
 ]);
 
 /** How long Pages lets a browser keep any file before asking again, in seconds. */

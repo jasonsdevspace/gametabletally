@@ -7,6 +7,10 @@
  * the not-found page is written as `404.html`, which Pages serves for any other path with a 404
  * status. So every address reads with no script, as it is deployed.
  *
+ * Each of the app's own screens asks a search not to index it, and the sitemap of the website's
+ * pages and the robots.txt that names it are written at the build's root beside the pages, all
+ * from the same routes, so a page added later is listed or left out by its route's mark.
+ *
  * Each page also has the browser fetch its own files beside the shell, the app's frame for a screen
  * of the app and the screen's own, with the files they import, so the screen arrives with the shell
  * rather than after it. The built file each source went into is read from the build's source maps,
@@ -20,9 +24,12 @@ import { pathToFileURL } from 'node:url';
 const EMPTY_ROOT = '<div id="root"></div>';
 const TITLE = /<title>[^<]*<\/title>/;
 const HEAD_END = '</head>';
+const NOINDEX = '<meta name="robots" content="noindex">';
 const MANIFEST = join('dist', '.vite', 'manifest.json');
 
-const { prerender } = await import(pathToFileURL(resolve('dist-ssr', 'entry-server.js')).href);
+const { prerender, crawlerFiles } = await import(
+    pathToFileURL(resolve('dist-ssr', 'entry-server.js')).href
+);
 
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 
@@ -80,16 +87,22 @@ for (const [marker, found] of [
 const escaped = (text) =>
     text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-for (const { file, title, markup, files } of await prerender()) {
+for (const { file, title, markup, files, noindex } of await prerender()) {
     // Functions rather than strings, so a `$` in the markup is never read as a pattern.
     const html = template
         .replace(TITLE, () => `<title>${escaped(title)}</title>`)
-        .replace(HEAD_END, () => `${preloadsOf(files)}${HEAD_END}`)
+        .replace(HEAD_END, () => `${noindex ? NOINDEX : ''}${preloadsOf(files)}${HEAD_END}`)
         .replace(EMPTY_ROOT, () => `<div id="root">${markup}</div>`);
     const path = join('dist', file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, html);
     console.log(`prerendered ${path}, ${markup.length} characters`);
+}
+
+for (const { file, text } of crawlerFiles()) {
+    const path = join('dist', file);
+    writeFileSync(path, text);
+    console.log(`wrote ${path}`);
 }
 
 rmSync(join('dist', '.vite'), { recursive: true, force: true });

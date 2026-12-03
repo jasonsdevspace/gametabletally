@@ -4,7 +4,7 @@ import type { AppFrame } from './app/AppFrame.js';
 import { type Loader, loader } from './loader.js';
 import { Link } from './navigation.js';
 import { FRAME_FILE, SCREEN_FILES } from './own-files.js';
-import { hrefOf, inApp, type Route, type RouteName, ROUTES, SECTION_OF } from './routes.js';
+import { hrefOf, inApp, type Route, type RouteName, ROUTES } from './routes.js';
 import { Website } from './website/Website.js';
 
 /**
@@ -84,9 +84,7 @@ export const SCREENS: Readonly<Record<RouteName, ScreenCode>> = {
 };
 
 /** The screens of the app, those in its frame. */
-const APP_SCREENS: readonly RouteName[] = ROUTES.map(({ name }) => name).filter((name) =>
-    Object.hasOwn(SECTION_OF, name)
-);
+const APP_SCREENS: readonly RouteName[] = ROUTES.filter(inApp).map(({ name }) => name);
 
 /** Whether a name is a route's, so its screen can be found. */
 const isRouteName = (name: string): name is RouteName => Object.hasOwn(SCREENS, name);

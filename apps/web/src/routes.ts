@@ -1,12 +1,21 @@
 /**
- * Every address the app has: the one list the prerender, the screens, the links and the tests
- * all read, so an address added here is built, drawn and checked with nothing else to remember.
+ * Every address the app has: the one list the prerender, the sitemap, the screens, the links and
+ * the tests all read, so an address added here is built, listed or not, drawn and checked with
+ * nothing else to remember.
  *
  * Each address is an exact path ending in a slash, so GitHub Pages serves its prerendered page
  * and never its not-found page. A page about one thing, a game or a player, takes its id in the
  * query, as `/recap/?id=`, since a path holding the id could not be prerendered and a name can
  * change while an id never does.
  */
+
+/**
+ * What an address is: one of the website's pages, which tell anyone what the app is, or one of the
+ * app's own screens, which draw from what a visitor saved on their phone, so a search engine only
+ * ever sees them empty. The sitemap lists the website's pages, and the app's screens ask not to be
+ * indexed.
+ */
+export type RouteKind = 'website' | 'app';
 
 export interface Route {
     /** What the app calls the screen. */
@@ -17,20 +26,22 @@ export interface Route {
     readonly title: string;
     /** Whether the screen is about one thing, named by `?id=` in the address. */
     readonly byId: boolean;
+    /** Whether the address is one of the website's pages or one of the app's own screens. */
+    readonly kind: RouteKind;
 }
 
 export const ROUTES = [
-    { name: 'start', path: '/', title: 'Game Table Tally', byId: false },
-    { name: 'about', path: '/about/', title: 'About', byId: false },
-    { name: 'install', path: '/install/', title: 'Install the app', byId: false },
-    { name: 'play', path: '/play/', title: 'Play', byId: false },
-    { name: 'new', path: '/new/', title: 'New game', byId: false },
-    { name: 'game', path: '/game/', title: 'Game in play', byId: true },
-    { name: 'scores', path: '/scores/', title: 'Scores', byId: true },
-    { name: 'recap', path: '/recap/', title: 'Recap', byId: true },
-    { name: 'history', path: '/history/', title: 'History', byId: false },
-    { name: 'players', path: '/players/', title: 'Players', byId: false },
-    { name: 'player', path: '/player/', title: 'Player', byId: true },
+    { name: 'start', path: '/', title: 'Game Table Tally', byId: false, kind: 'website' },
+    { name: 'about', path: '/about/', title: 'About', byId: false, kind: 'website' },
+    { name: 'install', path: '/install/', title: 'Install the app', byId: false, kind: 'website' },
+    { name: 'play', path: '/play/', title: 'Play', byId: false, kind: 'app' },
+    { name: 'new', path: '/new/', title: 'New game', byId: false, kind: 'app' },
+    { name: 'game', path: '/game/', title: 'Game in play', byId: true, kind: 'app' },
+    { name: 'scores', path: '/scores/', title: 'Scores', byId: true, kind: 'app' },
+    { name: 'recap', path: '/recap/', title: 'Recap', byId: true, kind: 'app' },
+    { name: 'history', path: '/history/', title: 'History', byId: false, kind: 'app' },
+    { name: 'players', path: '/players/', title: 'Players', byId: false, kind: 'app' },
+    { name: 'player', path: '/player/', title: 'Player', byId: true, kind: 'app' },
 ] as const satisfies readonly Route[];
 
 export type RouteName = (typeof ROUTES)[number]['name'];
@@ -115,7 +126,10 @@ export const newGameOf = (game: string): string =>
 /** The top-level places the tab bar reaches. */
 export type Section = 'play' | 'history' | 'players';
 
-/** The section each screen for keeping score sits under, which its tab marks. */
+/** The name of each of the app's own screens. */
+export type AppRouteName = Extract<(typeof ROUTES)[number], { kind: 'app' }>['name'];
+
+/** The section each of the app's own screens sits under, which its tab marks. */
 export const SECTION_OF: Readonly<Record<string, Section>> = {
     play: 'play',
     new: 'play',
@@ -125,8 +139,7 @@ export const SECTION_OF: Readonly<Record<string, Section>> = {
     history: 'history',
     players: 'players',
     player: 'players',
-};
+} satisfies Record<AppRouteName, Section>;
 
 /** Whether an address is one of the app's, drawn in the app's frame, rather than the website's. */
-export const inApp = (route: Route | null): boolean =>
-    route !== null && Object.hasOwn(SECTION_OF, route.name);
+export const inApp = (route: Route | null): boolean => route?.kind === 'app';

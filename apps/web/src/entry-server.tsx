@@ -2,8 +2,9 @@ import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { App } from './App.js';
+import { ROBOTS_FILE, robotsOf, SITEMAP_FILE, sitemapOf } from './crawlers.js';
 import { drawAt } from './navigation.js';
-import { NOT_FOUND_FILE, ROUTES, titleOf } from './routes.js';
+import { inApp, NOT_FOUND_FILE, ROUTES, titleOf } from './routes.js';
 import { filesAt, loadEveryScreen } from './screens.js';
 
 /**
@@ -18,6 +19,18 @@ export interface Prerendered {
     readonly markup: string;
     /** The source files of the page's own code, whose built files it fetches beside the shell. */
     readonly files: readonly string[];
+    /**
+     * Whether the page asks a search not to index it, as each of the app's own screens does, since
+     * a crawler sees only an empty screen there.
+     */
+    readonly noindex: boolean;
+}
+
+/** A file the build writes beside the pages, for a search engine to read. */
+export interface CrawlerFile {
+    /** Where the file is written, relative to the build's folder, which is the site's root. */
+    readonly file: string;
+    readonly text: string;
 }
 
 const draw = (path: string): string => {
@@ -41,12 +54,20 @@ export const prerender = async (): Promise<Prerendered[]> => {
             title: titleOf(route.title),
             markup: draw(route.path),
             files: filesAt(route),
+            noindex: inApp(route),
         })),
         {
             file: NOT_FOUND_FILE,
             title: titleOf('Nothing at this address'),
             markup: draw(`/${NOT_FOUND_FILE}`),
             files: [],
+            noindex: false,
         },
     ];
 };
+
+/** The sitemap of the website's pages and the robots.txt that names it, from the routes. */
+export const crawlerFiles = (): CrawlerFile[] => [
+    { file: SITEMAP_FILE, text: sitemapOf(ROUTES) },
+    { file: ROBOTS_FILE, text: robotsOf() },
+];
