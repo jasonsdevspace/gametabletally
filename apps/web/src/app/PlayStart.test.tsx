@@ -75,6 +75,19 @@ describe('the start screen', () => {
         ).toBeVisible();
     });
 
+    it("names the game to continue with the kit's panel title, a heading under the section's", async () => {
+        const { open } = await database(true);
+        render(<PlayStart open={open} />);
+        const section = await screen.findByRole('region', { name: 'Game in play' });
+        expect(screen.getByRole('heading', { name: 'Game in play' })).toHaveProperty(
+            'tagName',
+            'H2'
+        );
+        const title = within(section).getByRole('heading', { level: 3, name: 'Skyjo' });
+        expect(title).toHaveClass('dk-panel-title');
+        expect(title.closest('.dk-panel')).toBeTruthy();
+    });
+
     it('offers only to start a game when none is in play, each game named in plain text', async () => {
         const { open, nextRead } = await database(false);
         const read = nextRead();
@@ -100,7 +113,7 @@ describe('the start screen', () => {
         const first = nextRead();
         render(<PlayStart open={open} />);
         await act(() => first);
-        expect(screen.queryByText('Flip 7', { selector: 'strong' })).toBeNull();
+        expect(screen.queryByRole('heading', { level: 3, name: 'Flip 7' })).toBeNull();
         // Another tab starts a game meanwhile.
         const other = await openStore(factory);
         await openPlay(other, undefined, () => Promise.resolve()).start({
@@ -114,7 +127,7 @@ describe('the start screen', () => {
         act(() => {
             window.dispatchEvent(new Event('pageshow'));
         });
-        expect(await screen.findByText('Flip 7', { selector: 'strong' })).toBeVisible();
+        expect(await screen.findByRole('heading', { level: 3, name: 'Flip 7' })).toBeVisible();
     });
 
     it('lists two games in play, each to continue or discard, and takes a discarded one away at once', async () => {
@@ -135,7 +148,7 @@ describe('the start screen', () => {
             within(section).getByRole('button', { name: 'Discard the game of Skyjo, round 1' })
         );
         await waitFor(() => {
-            expect(screen.queryByText('Skyjo', { selector: 'strong' })).toBeNull();
+            expect(screen.queryByRole('heading', { level: 3, name: 'Skyjo' })).toBeNull();
         });
         expect(screen.getByRole('region', { name: 'Game in play' })).toBeTruthy();
     });
@@ -220,7 +233,7 @@ describe('the start screen', () => {
         );
         await waitFor(() => {
             expect(
-                within(second.container).queryByText('Skyjo', { selector: 'strong' })
+                within(second.container).queryByRole('heading', { level: 3, name: 'Skyjo' })
             ).toBeNull();
         });
     });
@@ -249,11 +262,11 @@ describe('the start screen', () => {
         expect(flip7).not.toHaveAttribute('data-busy');
         fireEvent.click(flip7);
         await waitFor(() => {
-            expect(screen.queryByText('Skyjo', { selector: 'strong' })).toBeNull();
+            expect(screen.queryByRole('heading', { level: 3, name: 'Skyjo' })).toBeNull();
         });
         // Long enough for a second discard, had it run, to be drawn.
         await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-        expect(screen.getByText('Flip 7', { selector: 'strong' })).toBeVisible();
+        expect(screen.getByRole('heading', { level: 3, name: 'Flip 7' })).toBeVisible();
     });
 
     it('offers a round being changed to continue or let go, never to discard its game', async () => {

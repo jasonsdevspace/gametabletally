@@ -43,10 +43,10 @@ const GamePanel = ({
     }, [game.game]);
     return (
         <li className="dk-panel dk-panel-raised gtt-continue">
-            <p className="dk-split gtt-continue-game">
-                <strong>{game.name}</strong>
-                <span className="dk-note gtt-continue-round">Round {game.round}</span>
-            </p>
+            <div className="dk-split">
+                <h3 className="dk-panel-title">{game.name}</h3>
+                <p className="dk-note gtt-continue-round">Round {game.round}</p>
+            </div>
             <p>
                 {game.changing === null
                     ? game.turn

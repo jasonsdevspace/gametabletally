@@ -1,4 +1,4 @@
-import { Button } from '@jasonsdevspace/design-kit/react';
+import { Button, Callout } from '@jasonsdevspace/design-kit/react';
 import { useRef } from 'react';
 
 import { Link } from '../navigation.js';
@@ -94,11 +94,11 @@ export const Install = () => {
                         Open the app
                     </Link>
                 </p>
-                <p className="gtt-status" role="status">
+                <Callout tone="success" live="status">
                     {offer.kind === 'installed'
                         ? 'The app is installed. Open it from your home screen.'
-                        : ''}
-                </p>
+                        : null}
+                </Callout>
 
                 <div className="dk-sections">
                     <section aria-labelledby="iphone">

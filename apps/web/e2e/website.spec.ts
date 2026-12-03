@@ -20,7 +20,9 @@ test.describe('with no script', () => {
             await page.goto(path);
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
             await expect(page.locator('main p').first()).toBeVisible();
-            const nav = page.getByRole('banner').getByRole('navigation', { name: 'Website' });
+            const nav = page
+                .getByRole('banner')
+                .getByRole('navigation', { name: 'Site', exact: true });
             for (const name of LINKS) await expect(nav.getByRole('link', { name })).toBeVisible();
             await expect(page.getByRole('contentinfo')).toContainText('not affiliated');
         });
@@ -75,7 +77,9 @@ for (const width of [320, 1280])
             expect(scroll, path).toBeLessThanOrEqual(width);
             expect(outside, path).toEqual([]);
             expect(clipped, path).toEqual([]);
-            const nav = page.getByRole('banner').getByRole('navigation', { name: 'Website' });
+            const nav = page
+                .getByRole('banner')
+                .getByRole('navigation', { name: 'Site', exact: true });
             for (const name of LINKS)
                 await expect(nav.getByRole('link', { name }), `${path} ${name}`).toBeInViewport({
                     ratio: 1,
@@ -104,12 +108,37 @@ test('marks the current page in the header by more than its color', async ({ pag
     expect(current.ground).not.toBe(other.ground);
 });
 
-test("keeps the install page's status line on the page while it is empty, so it is heard when it speaks", async ({
+test("keeps the install page's status on the page while it is empty, taking no step of it", async ({
     page,
 }) => {
     await page.goto(hrefOf('install'));
-    await expect(page.locator('.gtt-status')).toBeAttached();
-    await expect(page.locator('.gtt-status')).toHaveText('');
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    const status = page.getByRole('main').getByRole('status');
+    await expect(status).toBeAttached();
+    await expect(status).toHaveText('');
+    const read = await status.evaluate((element) => {
+        // The piece of the page's flow that holds the status, its own box or the callout's.
+        const piece = element.closest('.dk-page > *') ?? element.parentElement ?? document.body;
+        const probe = document.createElement('div');
+        probe.style.height = 'var(--dk-space-7)';
+        document.body.append(probe);
+        const step = probe.getBoundingClientRect().height;
+        probe.remove();
+        const drawn = getComputedStyle(piece);
+        const actions = document.querySelector('main .dk-actions')?.getBoundingClientRect();
+        const steps = document.querySelector('main .dk-sections')?.getBoundingClientRect();
+        return {
+            empty: piece.matches('.dk-callout[data-empty]'),
+            position: drawn.position,
+            gap: (steps?.top ?? 0) - (actions?.bottom ?? 0),
+            step,
+        };
+    });
+    // The kit's live callout, marked empty, so it is out of the flow and the next piece stands a
+    // step from the actions, as with nothing between them.
+    expect(read.empty).toBe(true);
+    expect(read.position).toBe('absolute');
+    expect(read.gap).toBeCloseTo(read.step, 1);
 });
 
 test("offers the browser's own prompt, and shows it when pressed", async ({ page }) => {
@@ -129,9 +158,11 @@ test("offers the browser's own prompt, and shows it when pressed", async ({ page
     });
     await page.getByRole('button', { name: 'Install the app' }).click();
     expect(await page.evaluate(() => 'prompted' in window && window.prompted === 1)).toBe(true);
-    await expect(page.locator('.gtt-status')).toHaveText(
-        'The app is installed. Open it from your home screen.'
+    const status = page.getByRole('main').getByRole('status');
+    await expect(status).toHaveText(
+        'Success: The app is installed. Open it from your home screen.'
     );
+    await expect(status).toBeVisible();
     await expect(page.getByRole('button', { name: 'Install the app' })).toHaveCount(0);
     // The button is gone, so focus is on the way on rather than back at the page's start.
     await expect(page.getByRole('main').getByRole('link', { name: 'Open the app' })).toBeFocused();
