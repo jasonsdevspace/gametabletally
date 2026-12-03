@@ -164,6 +164,8 @@ npm run lighthouse
 served as GitHub Pages serves them. They cover:
 
 - every address with no script, the not-found page and its 404
+- the sitemap and robots.txt served from the root with their own types, and the app's own screens
+  asking not to be indexed
 - an axe audit and a target size check of each page
 - the move between screens, and the start screen's game in play and its tab bar
 - a game of each kind started from the new game screen
@@ -201,7 +203,10 @@ title and the body to the same check the commit hook runs.
       [docs/saved-games.md](docs/saved-games.md) describes, and the about page saves them to a file
       in that shape and restores from one. The addresses are one list in `src/routes.ts`, and the
       build writes each as a page drawn ahead of time, so every address reads with no script, with
-      `404.html` for any other path, as GitHub Pages serves it.
+      `404.html` for any other path, as GitHub Pages serves it. Each address is marked as one of the
+      website's pages or one of the app's own screens, and the build writes a `sitemap.xml` of the
+      website's pages and a `robots.txt` naming it, while each of the app's screens asks not to be
+      indexed, since a search engine sees it empty.
     - `worker/` builds the service worker, which caches every file of the build on the first visit
       and answers every page from that cache after, so the app opens with no connection. A newer
       build's worker installs and waits for the visitor to take it.

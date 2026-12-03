@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 import { drawnFrom } from '../scripts/icons.mjs';
 import { precacheOf } from '../scripts/precache.mjs';
+import { ROBOTS_FILE, robotsOf, SITEMAP_FILE, sitemapOf } from '../src/crawlers.js';
 import { ICO_SIZES, ICONS, MARK, markSvg, README_MARKS, README_SHAPE } from '../src/mark.js';
 import { ENTRY_FILES, FRAME_FILE, OWN_FILES, SCREEN_FILES } from '../src/own-files.js';
 import { inApp, NOT_FOUND_FILE, ROUTES } from '../src/routes.js';
@@ -200,6 +201,39 @@ test('every page carries each tag an install reads once', () => {
     }
 });
 
+/** The file a route's page is written to, in the build's folder. */
+const pageOf = (path: string): string =>
+    path === '/' ? 'index.html' : `${path.slice(1)}index.html`;
+
+test("asks a search not to index each of the app's own screens, and only those", () => {
+    for (const route of ROUTES) {
+        const html = readFileSync(join(DIST, pageOf(route.path)), 'utf8');
+        const robots = html.match(/<meta name="robots"[^>]*>/g) ?? [];
+        expect(robots, route.path).toEqual(
+            route.kind === 'app' ? ['<meta name="robots" content="noindex">'] : []
+        );
+    }
+});
+
+test('serves the sitemap and robots.txt from the root with their own types, written from the routes', async ({
+    request,
+}) => {
+    const notFound = readFileSync(join(DIST, NOT_FOUND_FILE), 'utf8');
+    for (const [file, type, text] of [
+        [SITEMAP_FILE, 'application/xml', sitemapOf(ROUTES)],
+        [ROBOTS_FILE, 'text/plain; charset=utf-8', robotsOf()],
+    ] as const) {
+        const response = await request.get(`/${file}`);
+        const served = await response.text();
+        expect(served, file).not.toBe(notFound);
+        expect(response.status(), file).toBe(200);
+        expect(response.headers()['content-type'], file).toBe(type);
+        expect(served, file).toBe(text);
+        // At the build's root, which the deploy publishes as the site's root.
+        expect(readFileSync(join(DIST, file), 'utf8'), file).toBe(text);
+    }
+});
+
 /*
  * Each screen's code loads when the screen is first opened, so the build writes each screen and
  * each game's round entry into a file of its own, and a page fetches the shell and its own code.
@@ -257,7 +291,7 @@ test("builds each screen and each game's round entry into a file of its own", ()
 
 test('has each page fetch the shell and its own screen, and no other screen', () => {
     for (const route of ROUTES) {
-        const page = route.path === '/' ? 'index.html' : `${route.path.slice(1)}index.html`;
+        const page = pageOf(route.path);
         const sources = sourcesOfPage(page);
         const own = SCREEN_FILES[route.name];
         expect(sources.has(own), `${page} fetches ${own}`).toBe(true);
