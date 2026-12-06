@@ -178,7 +178,10 @@ describe('the start screen', () => {
         render(<PlayStart open={() => Promise.reject(new Error(BLOCKED_DATABASE))} />);
         fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
         expect(screen.queryByRole('alert')).toBeNull();
-        expect(await screen.findByRole('alert')).toHaveTextContent(BLOCKED_DATABASE);
+        // The kit shows a live callout's words a moment after it mounts, so the test waits for them.
+        await waitFor(() => {
+            expect(screen.getByRole('alert')).toHaveTextContent(BLOCKED_DATABASE);
+        });
     });
 
     it('keeps a failure on the page as the app comes back to the front, so it is not said again', async () => {

@@ -82,7 +82,7 @@ describe('keeping the screen awake', () => {
         expect(request).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole('alert')).toBeNull();
         expect(appLine()).toHaveTextContent('');
-        expect(document.querySelector('.dk-app-toast [role="status"]')).toHaveTextContent('');
+        expect(document.querySelector('.dk-app-toast [role="log"]')).toHaveTextContent('');
     });
 
     it('works the same in a browser with no way to keep the screen awake', async () => {

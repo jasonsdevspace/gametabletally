@@ -69,7 +69,7 @@ describe("the app's frame", () => {
 
     it('holds one place for a toast, its status line on the page before any toast is shown', () => {
         render(<AppFrame screen="play" title="Play" />);
-        const statuses = screen.getAllByRole('status').filter((one) => one !== appLine());
+        const statuses = screen.getAllByRole('log').filter((one) => one !== appLine());
         expect(statuses).toHaveLength(1);
         expect(statuses[0]).toHaveTextContent('');
     });
@@ -92,7 +92,7 @@ describe("the app's frame", () => {
             screen.getByRole('button', { name: 'Save' }).click();
         });
         await waitFor(() => {
-            expect(document.querySelector('.dk-app-toast [role="status"]')).toHaveTextContent(
+            expect(document.querySelector('.dk-app-toast [role="log"]')).toHaveTextContent(
                 'Round 3 saved.'
             );
         });
@@ -122,7 +122,7 @@ describe("the app's frame", () => {
         act(() => {
             vi.advanceTimersByTime(150);
         });
-        expect(document.querySelector('.dk-app-toast [role="status"]')).toHaveTextContent(
+        expect(document.querySelector('.dk-app-toast [role="log"]')).toHaveTextContent(
             'Round 3 saved.'
         );
         unmount();

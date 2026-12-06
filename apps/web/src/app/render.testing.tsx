@@ -13,7 +13,7 @@ export const render = (ui: ReactElement, options?: Omit<RenderOptions, 'wrapper'
 
 /** The status line every screen speaks on, apart from the toast's own. */
 export const appLine = (): HTMLElement => {
-    const line = Array.from(document.querySelectorAll<HTMLElement>('[role="status"]')).find(
+    const line = Array.from(document.querySelectorAll<HTMLElement>('[role="log"]')).find(
         (one) => one.closest('.dk-app-toast') === null
     );
     if (line === undefined) throw new Error('The status line is not on the page.');

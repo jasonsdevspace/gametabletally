@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { hrefOf } from '../src/routes.js';
 import { DATABASE, GAMES } from '../src/store/store.js';
-import { appLine, audit, buildGame, expect, type Page, seed, test } from './support.js';
+import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
 
 /*
  * Saving every game to a file and restoring from one, on the about page: a file saved in one
@@ -58,9 +58,9 @@ test('saves every game to a file in one browser and restores it in another, by k
         page.keyboard.press('Enter'),
     ]);
     expect(download.suggestedFilename()).toMatch(/^game-table-tally-\d{4}-\d{2}-\d{2}\.json$/);
-    await expect(appLine(page)).toHaveText(
-        `1 game is ready in ${download.suggestedFilename()}. Your browser saves it with your downloads.`
-    );
+    await expect(messages(page)).toHaveText([
+        `1 game is ready in ${download.suggestedFilename()}. Your browser saves it with your downloads.`,
+    ]);
     const path = await download.path();
     expect(JSON.parse(await readFile(path, 'utf8'))).toMatchObject({
         format: 'gametabletally',
@@ -78,7 +78,7 @@ test('saves every game to a file in one browser and restores it in another, by k
             second.keyboard.press('Enter'),
         ]);
         await chooser.setFiles(path);
-        await expect(appLine(second)).toHaveText('Restored 1 game from the file.');
+        await expect(messages(second)).toHaveText(['Restored 1 game from the file.']);
         expect(await savedIds(second)).toEqual(['g-moved']);
     } finally {
         await other.close();
@@ -98,8 +98,8 @@ test('says why a file that is not one of the app’s was not read, and changes n
         mimeType: 'application/json',
         buffer: Buffer.from('{"shopping": ["milk"]}'),
     });
-    await expect(appLine(page)).toHaveText(
-        'This is not a file of saved games, so nothing changed. Choose a file this app saved.'
-    );
+    await expect(messages(page)).toHaveText([
+        'This is not a file of saved games, so nothing changed. Choose a file this app saved.',
+    ]);
     expect(await savedIds(page)).toEqual([]);
 });

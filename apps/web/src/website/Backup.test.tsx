@@ -80,9 +80,9 @@ describe('saving and restoring the games', () => {
             expect(appLine()).toHaveTextContent('1 game is ready in');
         });
         expect(said()).toHaveTextContent('1 game is ready in');
-        expect(
-            within(screen.getByRole('region', { name: 'Your games' })).queryByRole('status')
-        ).toBeNull();
+        const region = within(screen.getByRole('region', { name: 'Your games' }));
+        expect(region.queryByRole('status')).toBeNull();
+        expect(region.queryByRole('log')).toBeNull();
     });
 
     it('saves every game to a file named for the day, one the app reads back', async () => {

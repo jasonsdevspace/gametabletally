@@ -122,7 +122,7 @@ test('keeps the tab bar at the bottom edge and one empty toast place on every sc
         const bar = await tabs(page).boundingBox();
         const height = page.viewportSize()?.height ?? 0;
         expect(Math.round((bar?.y ?? 0) + (bar?.height ?? 0)), name).toBe(height);
-        const toast = page.locator('.dk-app-toast').getByRole('status');
+        const toast = page.locator('.dk-app-toast').getByRole('log');
         await expect(toast, name).toHaveCount(1);
         await expect(toast, name).toHaveText('');
     }

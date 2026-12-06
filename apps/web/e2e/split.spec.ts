@@ -2,7 +2,7 @@ import { ENTRY_FILES, SCREEN_FILES } from '../src/own-files.js';
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
 import { scriptHolding } from './built.js';
-import { appLine, audit, expect, type Page, seed, test } from './support.js';
+import { audit, expect, messages, type Page, seed, test } from './support.js';
 
 /*
  * Each screen's code loads when the screen is first opened: a game loads its own round entry and
@@ -187,7 +187,7 @@ test('keeps focus on the main region while a screen opened from a link in the bo
     await page.locator('a[data-game="flip-7"]').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('New game');
     await expect(page.locator('#main')).toBeFocused();
-    await expect(appLine(page)).toHaveText('Loading the screen.');
+    await expect(messages(page)).toHaveText(['Loading the screen.']);
     release();
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
     await expect(page.locator('#main')).toBeFocused();

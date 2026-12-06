@@ -63,7 +63,7 @@ const RELOAD_ONLY = 'The games on this phone need a newer version of the app. Re
 
 /** The toast's own status line, where a shown message is said. */
 const toastLine = (): HTMLElement => {
-    const line = document.querySelector<HTMLElement>('.dk-app-toast [role="status"]');
+    const line = document.querySelector<HTMLElement>('.dk-app-toast [role="log"]');
     if (!line) throw new Error('The toast is not on the page.');
     return line;
 };

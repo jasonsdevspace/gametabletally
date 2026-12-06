@@ -34,7 +34,7 @@ describe("the screens' fields and status lines", () => {
         const written = Object.entries(sources).flatMap(([file, source]) =>
             [
                 ...source.matchAll(
-                    /className="dk-(?:field(?:-action|-label|-error)?|input)"|role="status"/g
+                    /className="dk-(?:field(?:-action|-label|-error)?|input)"|role="(?:status|log)"/g
                 ),
             ].map(([found]) => `${file}: ${found}`)
         );
@@ -43,7 +43,7 @@ describe("the screens' fields and status lines", () => {
 
     it('say their words on the kit status line, a moment after they are told', async () => {
         render(<Speaker words="Ann added." />);
-        const line = screen.getByRole('status');
+        const line = screen.getByRole('log');
         expect(line).toHaveTextContent('');
         screen.getByRole('button', { name: 'Say' }).click();
         await waitFor(() => {

@@ -1,9 +1,9 @@
 import { GAMES, type RoundResult } from '@gametabletally/scoring';
 import { attachTable } from '@jasonsdevspace/design-kit/controls';
-import { Button, useArrivalFocus, useStatus } from '@jasonsdevspace/design-kit/react';
+import { Button, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useEffect, useRef } from 'react';
 
-import { navigate, usePlace } from '../navigation.js';
+import { movedHere, navigate, usePlace } from '../navigation.js';
 import type { GameInPlay, Play } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
 import { listOf } from '../website/games.js';
@@ -189,8 +189,7 @@ export const GameTables = ({
     const arrivedFrom = roundIn(search);
     const frame = useRef<HTMLDivElement>(null);
     // A frame whose headings hold buttons brings the one the keyboard reaches clear of the pinned
-    // column, and a page arrived at from a round it changed puts focus back on that round's
-    // heading.
+    // column.
     const columns = columnsOf(game);
     const drawn = columns.length > 0;
     useEffect(() => {
@@ -198,9 +197,23 @@ export const GameTables = ({
         if (!drawn || element === null) return undefined;
         return attachTable(element);
     }, [drawn]);
-    // The round's heading takes focus on arriving from a change to it, as the kit's arrival does
-    // for the press that saved or let go of the change.
-    const arrival = useArrivalFocus<HTMLButtonElement>(arrivedFrom);
+    // The round's heading takes focus on arriving from a change to it. The app moves focus to the
+    // main region as a move begins, and the kit's arrival leaves focus a script moved, so the page
+    // asks for the heading itself. It asks only after a move inside the app, never on the page's
+    // first draw, only while focus is still on the main region, so focus the visitor moved while
+    // the screen loaded stays, and only where that round has a heading to take it, since a request
+    // for one not drawn would go to the frame's fallbacks.
+    const focusAfterDraw = useFocusAfterDraw();
+    const headed =
+        arrivedFrom !== null &&
+        canEnter(game.saved.game) &&
+        columns.some((column) => column.index + 1 === arrivedFrom && column.entered === null);
+    useEffect(() => {
+        const main = document.getElementById('main');
+        if (!headed || !movedHere() || main === null || document.activeElement !== main)
+            return undefined;
+        return focusAfterDraw(`round-${String(arrivedFrom)}`);
+    }, [headed, arrivedFrom, focusAfterDraw]);
 
     /**
      * Opens a saved round on its entry screen, filled with what was entered, to change it, in this
@@ -314,11 +327,6 @@ export const GameTables = ({
                                                     <Button
                                                         text
                                                         id={`round-${String(column.index + 1)}`}
-                                                        ref={
-                                                            column.index + 1 === arrivedFrom
-                                                                ? arrival
-                                                                : undefined
-                                                        }
                                                         onClick={() => void change(column.index)}
                                                     >
                                                         <span className="dk-visually-hidden">

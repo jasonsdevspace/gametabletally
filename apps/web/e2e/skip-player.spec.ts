@@ -52,7 +52,7 @@ test('skips a player for one round by keyboard, and asks for them in the next', 
     await dock(page).getByRole('button', { name: 'Next: Cat' }).click();
     await key(page, '5').click();
     await dock(page).getByRole('button', { name: 'Save the round' }).click();
-    await expect(page.locator('.dk-app-toast').getByRole('status')).toContainText(
+    await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText(
         'Ann out of the round'
     );
 

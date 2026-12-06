@@ -103,7 +103,7 @@ describe('the players screen', () => {
     it('adds a player by name, saved and listed at once', async () => {
         const { open } = await draw();
         addByName(' Cat ');
-        await heard(screen.getByRole('status', { hidden: true }), 'Cat added.');
+        await heard(screen.getByRole('log', { hidden: true }), 'Cat added.');
         expect(rows().map(([name]) => name)).toEqual(['Ann', 'Ben', 'Cat']);
         const store = await open();
         expect(await store.players()).toContainEqual(

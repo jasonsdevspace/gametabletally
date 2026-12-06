@@ -342,4 +342,10 @@ export const seed = async (
 };
 
 /** The status line every screen speaks on, drawn once for the whole app, apart from any toast's. */
-export const appLine = (page: Page): Locator => page.locator('#root > p[role="status"]');
+export const appLine = (page: Page): Locator => page.locator('#root > div[role="log"]');
+
+/**
+ * The messages on the app's status line, each in an element of its own, so a test holds the whole
+ * list. The kit keeps words another part said in the same moment, so the line can hold two.
+ */
+export const messages = (page: Page): Locator => appLine(page).locator(':scope > *');

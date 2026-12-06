@@ -80,7 +80,7 @@ const draw = async (game: SavedGame) => {
 
 const dockButton = (name: string) =>
     within(screen.getByRole('region', { name: 'Actions' })).getByRole('button', { name });
-const toast = () => document.querySelector('.dk-app-toast [role="status"]');
+const toast = () => document.querySelector('.dk-app-toast [role="log"]');
 const screenLine = appLine;
 const count = (id: string): HTMLInputElement | null => {
     const element = document.getElementById(id);

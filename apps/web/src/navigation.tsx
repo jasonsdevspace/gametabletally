@@ -40,14 +40,30 @@ const notify = () => {
     for (const listener of listeners) listener();
 };
 
+/** The address the app last moved to, by a move of its own or by Back and Forward, or none yet. */
+let moved: string | null = null;
+
+const here = (): string => `${window.location.pathname}${window.location.search}`;
+
+const traversed = () => {
+    moved = here();
+    notify();
+};
+
 const subscribe = (listener: () => void): (() => void) => {
     listeners.add(listener);
-    if (listeners.size === 1) window.addEventListener('popstate', notify);
+    if (listeners.size === 1) window.addEventListener('popstate', traversed);
     return () => {
         listeners.delete(listener);
-        if (listeners.size === 0) window.removeEventListener('popstate', notify);
+        if (listeners.size === 0) window.removeEventListener('popstate', traversed);
     };
 };
+
+/**
+ * Whether the address the app shows was reached by a move inside the app, or by Back and Forward,
+ * rather than by the page's own load, so a screen can tell a move from its first draw.
+ */
+export const movedHere = (): boolean => moved !== null && moved === here();
 
 /**
  * Where the app is. In the browser it is the address, and in the prerender the place being
@@ -65,6 +81,7 @@ export const usePlace = (): Place =>
 export const navigate = (href: string, { replace = false } = {}): void => {
     if (replace) window.history.replaceState(null, '', href);
     else window.history.pushState(null, '', href);
+    moved = here();
     window.scrollTo(0, 0);
     notify();
     countMove();
