@@ -184,18 +184,9 @@
     opacity: 0.13;
 }
 
+/* The points stand as the kit's group of sections, more to a row than its default allows. */
 .gtt-points {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--dk-space-6);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* Each point is the kit's stack at a pair's step, its heading over its words. */
-.gtt-points h3 {
-    font-size: var(--dk-text-lead);
+    --dk-sections-least: 14rem;
 }
 
 .gtt-points p {

@@ -100,14 +100,14 @@ export const Start = () => (
             <h2 id="why" className="dk-visually-hidden">
                 Why it is made this way
             </h2>
-            <ul className="gtt-points" role="list">
+            <div className="dk-sections gtt-points">
                 {POINTS.map(({ title, text }) => (
-                    <li key={title} className="dk-stack dk-stack-pair">
+                    <section key={title}>
                         <h3>{title}</h3>
                         <p>{text}</p>
-                    </li>
+                    </section>
                 ))}
-            </ul>
+            </div>
         </section>
 
         <section className="dk-band gtt-band gtt-closing" aria-labelledby="another">
