@@ -210,6 +210,24 @@ test("draws each game's tile on its own ground, apart from the band it sits on",
     for (const [ground, band] of grounds) expect(ground).not.toBe(band);
 });
 
+test("sets the reasons as the kit's group of sections, each a section named by its heading", async ({
+    page,
+}) => {
+    await page.goto('/');
+    const group = page.locator('section[aria-labelledby="why"] > .dk-sections');
+    await expect(group).toHaveCount(1);
+    await expect(group.locator(':scope > section > h3')).toHaveText([
+        'One phone for the table',
+        'No connection needed',
+        'Nothing to sign up for',
+    ]);
+    await expect(group.locator(':scope > :not(section)')).toHaveCount(0);
+    const least = await group.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue('--dk-sections-least').trim()
+    );
+    expect(least).toBe('14rem');
+});
+
 for (const theme of ['light', 'dark'] as const)
     test(`sets the band of reasons apart on the card's ground as the kit does, so what it holds steps to the page's, ${theme}`, async ({
         page,
