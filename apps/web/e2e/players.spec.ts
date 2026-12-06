@@ -54,7 +54,7 @@ test('adds a player, renames them on their page and removes them, with Undo', as
     await page.getByRole('button', { name: 'Remove Catherine' }).click();
     await expect(page).toHaveURL(hrefOf('players'));
     await expect(listed(page)).toHaveText(['Ann', 'Ben']);
-    await expect(page.locator('.dk-app-toast').getByRole('status')).toContainText(
+    await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText(
         'Catherine removed.'
     );
     // The toast closes by a button named Close, as the kit's toast has said since 0.8.0.

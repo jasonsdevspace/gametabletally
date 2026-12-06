@@ -9,7 +9,7 @@ import { heard } from './status.testing.js';
 
 /* The score header on its own, with no game screen around it. */
 
-const status = () => screen.getByRole('status');
+const status = () => screen.getByRole('log');
 
 describe('the score header', () => {
     it("shows the player's name, their total as one image named by the number, and how it adds up", () => {

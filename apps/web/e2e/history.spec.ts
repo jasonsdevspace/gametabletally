@@ -96,7 +96,7 @@ test('lists two finished games, opens one, and deletes the other and puts it bac
     await page.getByRole('button', { name: 'Delete this game' }).click();
     await expect(page).toHaveURL(hrefOf('history'));
     await expect(rows(page)).toHaveText([/^Ann won with 229, Flip 7, November 14, 2026\./]);
-    await expect(toast(page).getByRole('status')).toContainText(
+    await expect(toast(page).getByRole('log')).toContainText(
         'The game of Flip 7 from November 21, 2026 is deleted.'
     );
     await audit(page);

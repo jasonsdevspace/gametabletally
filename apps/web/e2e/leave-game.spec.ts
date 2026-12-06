@@ -78,7 +78,7 @@ test('leaves a game, continues it where it was, discards it and puts it back wit
     await page.getByRole('button', { name: 'Discard the game' }).click();
     await expect(page).toHaveURL(new RegExp(`${hrefOf('play')}$`));
     await expect(inPlay(page)).toHaveCount(0);
-    await expect(toast(page).getByRole('status')).toContainText('The game of Flip 7 is discarded.');
+    await expect(toast(page).getByRole('log')).toContainText('The game of Flip 7 is discarded.');
     await audit(page);
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(inPlay(page)).toContainText("Ben's score is next.");

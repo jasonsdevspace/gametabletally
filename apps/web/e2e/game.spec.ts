@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { appLine, audit, expect, type Page, seed, smallTargets, test } from './support.js';
+import { audit, expect, type Page, said, seed, smallTargets, test } from './support.js';
 
 /*
  * The game in play, as deployed: a round of Flip 7 entered player by player on a phone by tapping
@@ -120,7 +120,7 @@ test('says in words beside the keys why a hand of eight numbers is refused, and 
     for (const card of ['0', '1', '2', '3', '4', '5', '6', '7']) await key(page, card).click();
     const why = 'A round ends at 7 numbers, so a hand holds no more. Take one off.';
     await expect(page.getByText(why)).toBeVisible();
-    await expect(appLine(page)).toHaveText(why);
+    await expect(said(page, why)).toBeAttached();
     // The header keeps the last score the rules took, so a refusal never reads as nothing.
     await expect(total(page)).toHaveAccessibleName('36');
     await audit(page);
@@ -208,12 +208,12 @@ test('keeps focus on the button for the next player as the turn moves on, and sa
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
     await expect(page.getByRole('button', { name: 'Next: Cat' })).toBeFocused();
-    await expect(appLine(page)).toHaveText('Ben is next.');
+    await expect(said(page, 'Ben is next.')).toBeAttached();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Save the round' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
-    await expect(page.locator('.dk-app-toast').getByRole('status')).toContainText('Round 1 saved.');
+    await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText('Round 1 saved.');
     await expect(page.getByRole('button', { name: 'Next: Ben' })).toBeFocused();
 });
 
@@ -276,7 +276,7 @@ test('opens the recap, with focus on it, when the last round of the game is save
     await expect(page.locator('#main')).toBeFocused();
     await expect(page.locator('#main')).toHaveAccessibleName('Recap');
     await expect(page.getByText('This game of Flip 7 is over.')).toBeVisible();
-    await expect(page.locator('.dk-app-toast').getByRole('status')).toContainText('Round 2 saved.');
+    await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText('Round 2 saved.');
 });
 
 const toast = (page: Page) => page.locator('.dk-app-toast');
@@ -301,7 +301,7 @@ test('says what each player scored as a round is saved, and Undo puts it back at
     await enterRound(page);
     await next(page).click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
-    await expect(toast(page).getByRole('status')).toContainText(
+    await expect(toast(page).getByRole('log')).toContainText(
         'Round 1 saved. Ann 20, x2 doubled the numbers. Ben 0, bust. Cat 43, 15 for 7 numbers.'
     );
     await audit(page);
@@ -321,7 +321,7 @@ test("takes back a player's entry within a round with the same toast, at their h
     for (const card of ['5', '+4']) await key(page, card).click();
     await next(page).click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
-    await expect(toast(page).getByRole('status')).toContainText("Ann's entry is in: 9.");
+    await expect(toast(page).getByRole('log')).toContainText("Ann's entry is in: 9.");
     // Undo is reached by the keyboard, as any button is.
     await expect(undo(page)).not.toHaveAttribute('tabindex', '-1');
     await undo(page).focus();
@@ -379,11 +379,11 @@ test('takes the summary away as the next player moves on with no tap, so Undo ta
     await open(page);
     for (const card of ['5', '+4']) await key(page, card).click();
     await next(page).click();
-    await expect(toast(page).getByRole('status')).toContainText("Ann's entry is in: 9.");
+    await expect(toast(page).getByRole('log')).toContainText("Ann's entry is in: 9.");
     // Ben moves on without a card, which is his entry, so the summary now speaks of his.
     await next(page).click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Cat');
-    await expect(toast(page).getByRole('status')).toContainText("Ben's entry is in: 0.");
+    await expect(toast(page).getByRole('log')).toContainText("Ben's entry is in: 0.");
     await undo(page).click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
     await expect(shownToast(page)).not.toHaveAttribute('data-shown');

@@ -1,15 +1,6 @@
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import {
-    appLine,
-    audit,
-    buildGame,
-    expect,
-    type Page,
-    seed,
-    smallTargets,
-    test,
-} from './support.js';
+import { audit, buildGame, expect, type Page, said, seed, smallTargets, test } from './support.js';
 
 /*
  * An earlier round changed from the scores page, as deployed: each saved round's heading opens it
@@ -99,7 +90,7 @@ test('saves a change to the first round, moves every total after it, and goes ba
     await expect(heading(page, 1)).toBeFocused();
     await expect(row(page, 'Ann')).toContainText('Ann, 20 in all');
     const toast = page.locator('.dk-app-toast');
-    await expect(toast.getByRole('status')).toContainText('Round 1 saved. Ann 13.');
+    await expect(toast.getByRole('log')).toContainText('Round 1 saved. Ann 13.');
     await toast.getByRole('button', { name: 'Undo' }).click();
     await expect(row(page, 'Ann')).toContainText('Ann, 10 in all');
     // Undo leaves the round in play as it was, with no round left open to change.
@@ -172,7 +163,7 @@ test('says why a round cannot be opened while the round in play holds an entry',
     await key(page, '4').click();
     await dock(page).getByRole('link', { name: 'Scores' }).click();
     await heading(page, 1).click();
-    await expect(appLine(page)).toHaveText('Save or let go of the round being entered first.');
+    await expect(said(page, 'Save or let go of the round being entered first.')).toBeAttached();
     await expect(page).toHaveURL(/\/scores\//);
 });
 

@@ -165,7 +165,7 @@ describe('the recap', () => {
         const { open } = await draw(won);
         await screen.findByText('Ann wins with 229.');
         fireEvent.click(screen.getByRole('button', { name: 'Delete this game' }));
-        const toast = () => document.querySelector('.dk-app-toast [role="status"]');
+        const toast = () => document.querySelector('.dk-app-toast [role="log"]');
         await waitFor(() => {
             expect(toast()?.textContent).toContain(
                 'The game of Flip 7 from November 14, 2026 is deleted.'

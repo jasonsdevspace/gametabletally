@@ -85,7 +85,7 @@ test('plays a game of Skyjo through, typing totals and adding up cards, to its r
         page.getByText("Ann's 30 doubles to 60, since Ben and Cat have as little or less.")
     ).toBeVisible();
     await dock(page).getByRole('button', { name: 'Save the round' }).click();
-    await expect(page.locator('.dk-app-toast').getByRole('status')).toContainText(
+    await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText(
         'Ann 60, doubled from 30, for ending the round without the lowest score alone.'
     );
     await audit(page);

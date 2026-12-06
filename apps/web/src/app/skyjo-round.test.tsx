@@ -74,7 +74,7 @@ const pad = () => screen.getByRole('toolbar', { name: 'Number pad' });
 const key = (name: string) => within(pad()).getByRole('button', { name });
 const dockButton = (name: string | RegExp) =>
     within(screen.getByRole('region', { name: 'Actions' })).getByRole('button', { name });
-const toast = () => document.querySelector('.dk-app-toast [role="status"]');
+const toast = () => document.querySelector('.dk-app-toast [role="log"]');
 const screenLine = appLine;
 
 /** Waits for a line to say its words, which the kit's line puts in a moment after it is told. */

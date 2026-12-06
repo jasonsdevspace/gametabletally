@@ -1,6 +1,6 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { appLine, audit, buildGame, expect, type Page, seed, test } from './support.js';
+import { audit, buildGame, expect, type Page, said, seed, test } from './support.js';
 
 /*
  * A game of Wizard, as deployed: the one test that plays a game through on a phone, with six
@@ -60,7 +60,7 @@ test('plays a game of Wizard with six players through, from its start to its rec
     await expect(page.getByText('Every trick is in, 1 of 1.')).toBeVisible();
     await audit(page);
     await dock(page).getByRole('button', { name: 'Save the round' }).click();
-    await expect(page.locator('.dk-app-toast').getByRole('status')).toContainText(
+    await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText(
         'Round 1 saved. Ann 30, made a bid of 1. Ben 20, made a bid of 0.'
     );
 
@@ -152,13 +152,13 @@ test('shows the error of a count typed past its range and of one left blank, wit
     await ann.fill('7');
     await ann.press('Tab');
     await expect(page.locator('#bid-ann-range')).toBeVisible();
-    await expect(appLine(page)).toHaveText('Ann deals, bid: Error: Enter a number from 0 to 1.');
+    await expect(said(page, 'Ann deals, bid: Error: Enter a number from 0 to 1.')).toBeAttached();
     // Every count is required, so a blank one is wrong as well.
     const ben = page.getByRole('spinbutton', { name: 'Ben, bid', exact: true });
     await ben.fill('');
     await ben.press('Tab');
     await expect(page.locator('#bid-ben-range')).toBeVisible();
-    await expect(appLine(page)).toHaveText('Ben, bid: Error: Enter a number from 0 to 1.');
+    await expect(said(page, 'Ben, bid: Error: Enter a number from 0 to 1.')).toBeAttached();
     await expect(page.locator('#bid-cat-range')).toBeHidden();
     await audit(page);
     // With Ann's bid put right, the blank alone holds the round.

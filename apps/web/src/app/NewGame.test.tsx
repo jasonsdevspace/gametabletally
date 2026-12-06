@@ -239,7 +239,7 @@ describe('the new game screen', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Add Ben' }));
         fireEvent.click(screen.getByRole('button', { name: 'Remove Ann' }));
         expect(seated()).toEqual(['Ben']);
-        const toast = () => document.querySelector<HTMLElement>('.dk-app-toast [role="status"]');
+        const toast = () => document.querySelector<HTMLElement>('.dk-app-toast [role="log"]');
         await waitFor(() => {
             expect(toast()).toHaveTextContent('Ann is off the seats.');
         });
