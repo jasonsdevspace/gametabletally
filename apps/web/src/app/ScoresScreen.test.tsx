@@ -1,12 +1,13 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { navigate } from '../navigation.js';
 import type { SavedGame, SavedPlayer } from '../store/format.js';
 import { openStore } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { answered, noWakeLock, wakeLockBrowser } from './awake.testing.js';
 import { leadWords, placeWords, standingsOf } from './game-tables.js';
-import { render, screen, waitFor, within } from './render.testing.js';
+import { act, render, screen, waitFor, within } from './render.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 
 /* The scores of a game in play in the app's frame, over a database in memory, and their words. */
@@ -32,9 +33,14 @@ const saved = (game: string, rounds: unknown[], draft: SavedGame['draft'] = null
     changed: '2026-11-14T10:00:00Z',
 });
 
-/** The screen at the game's address, over a database holding the game and its players. */
-const draw = async (game: SavedGame, search = '?id=g-1') => {
-    window.history.replaceState(null, '', `/scores/${search}`);
+/**
+ * The screen at the game's address, over a database holding the game and its players, reached by
+ * the page's own load or, with `moved`, by a move inside the app, with focus put on the main region
+ * as the app's move puts it, before the game is read.
+ */
+const draw = async (game: SavedGame, search = '?id=g-1', moved = false) => {
+    if (moved) navigate(`/scores/${search}`, { replace: true });
+    else window.history.replaceState(null, '', `/scores/${search}`);
     const factory = new IDBFactory();
     const store = await openStore(factory);
     for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
@@ -46,8 +52,30 @@ const draw = async (game: SavedGame, search = '?id=g-1') => {
             <ScoresScreen open={() => openStore(factory)} />
         </AppFrame>
     );
+    document.getElementById('main')?.focus();
     return screen.findByRole('list', { name: 'Standings' });
 };
+
+/** Two frames, by which a request for focus asked as the game was drawn has landed. */
+const frames = () =>
+    act(
+        () =>
+            new Promise<void>((resolve) => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        resolve();
+                    });
+                });
+            })
+    );
+
+/** A game with one round saved and Ann's entry in the second. */
+const inSecondRound = () =>
+    saved('flip-7', [{ entries: { ann: hand([3]), ben: hand([4]), cat: hand([5]) } }], {
+        index: 1,
+        round: { entries: { ann: hand([9]) }, out: [] },
+        step: { part: 'entry', player: 'ben' },
+    });
 
 /** Each standing's words, as its row says them, in order. */
 const standingsSaid = async (game: SavedGame) =>
@@ -240,6 +268,32 @@ describe('the scores screen', () => {
         expect(round).not.toHaveAttribute('tabindex', '-1');
         expect(round.tabIndex).toBe(0);
     });
+
+    it("puts focus on a changed round's heading after a move back to the scores", async () => {
+        await draw(inSecondRound(), '?id=g-1&round=1', true);
+        await waitFor(() => {
+            expect(document.getElementById('round-1')).toHaveFocus();
+        });
+    });
+
+    it("leaves focus on the main region as the page first draws at a changed round's address", async () => {
+        // An address no move in this file went to, since the app keeps the last place it moved to.
+        await draw(inSecondRound(), '?round=1&id=g-1');
+        await frames();
+        expect(document.getElementById('main')).toHaveFocus();
+    });
+
+    it.each([
+        { round: 2, what: 'a round still being entered' },
+        { round: 9, what: 'a round past the last' },
+    ])(
+        'leaves focus on the main region after a move to $what, which has no heading',
+        async ({ round }) => {
+            await draw(inSecondRound(), `?id=g-1&round=${String(round)}`, true);
+            await frames();
+            expect(document.getElementById('main')).toHaveFocus();
+        }
+    );
 
     it('marks a round still being entered as not yet counted, with what stands so far', async () => {
         await draw(

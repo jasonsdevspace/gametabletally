@@ -1,6 +1,6 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
 import type { SavedPlayer } from '../src/store/format.js';
-import { appLine, audit, buildGame, expect, type Page, seed, test } from './support.js';
+import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
 
 /*
  * A game's rule options, as deployed: chosen by keyboard on the screen that starts a game, with the
@@ -128,7 +128,7 @@ test('says which bid the dealer cannot make under Plus or minus one, before it i
     // A press on Ben's stepper lands on the bid he cannot make, which is shown and said with it.
     await page.getByRole('button', { name: "Raise Ben's bid" }).click();
     await expect(shown).toBeVisible();
-    await expect(appLine(page)).toContainText(why);
+    await expect(messages(page)).toHaveText([`1. ${why}`]);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(why);
     await expect(page.locator('#bid-ben')).toHaveAccessibleDescription(new RegExp(why));

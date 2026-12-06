@@ -7,8 +7,8 @@ import {
     audit,
     doubleTheText,
     expect,
+    messages,
     type Page,
-    said,
     seed,
     smallTargets,
     test,
@@ -112,7 +112,7 @@ test('reorders the seats by keyboard, keeping focus on the button and saying eac
     // the seat.
     await expect(down).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByRole('button', { name: 'Move Ann up' })).toBeFocused();
-    await expect(said(page, 'Ann moves to seat 3.')).toBeAttached();
+    await expect(messages(page)).toHaveText(['Ann moves to seat 3.']);
 });
 
 test("draws a seat button's icon at the kit's icon-only size, growing with the text", async ({
@@ -193,7 +193,10 @@ test('moves focus to the name field when the Add button is refused, the field de
     await expect(nameField(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(nameField(page)).toHaveAccessibleDescription(/Ann has a seat already\./);
     // The kit says the field's name and its error, since a screen reader may read the error late.
-    await expect(said(page, "A new player's name: Error: Ann has a seat already.")).toBeAttached();
+    await expect(messages(page)).toHaveText([
+        'Ann takes seat 1.',
+        "A new player's name: Error: Ann has a seat already.",
+    ]);
     await audit(page);
 });
 
@@ -209,7 +212,7 @@ test('puts a removed seat back in the seat it left, from the toast', async ({ pa
     await audit(page);
     await page.locator('.dk-app-toast').getByRole('button', { name: 'Undo' }).click();
     await expect(seated(page)).toHaveText(['Ann', 'Ben', 'Cat']);
-    await expect(said(page, 'Ben takes seat 2 again.')).toBeAttached();
+    await expect(messages(page)).toHaveText(['Ben takes seat 2 again.']);
 });
 
 test('reorders the seats by touch', async ({ page }, info) => {

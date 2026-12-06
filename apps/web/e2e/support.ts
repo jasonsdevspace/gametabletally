@@ -345,8 +345,7 @@ export const seed = async (
 export const appLine = (page: Page): Locator => page.locator('#root > div[role="log"]');
 
 /**
- * A message said on the app's status line, matched whole. The kit puts each message in an element
- * of its own and keeps words another part said in the same moment, so the line can hold two.
+ * The messages on the app's status line, each in an element of its own, so a test holds the whole
+ * list. The kit keeps words another part said in the same moment, so the line can hold two.
  */
-export const said = (page: Page, words: string): Locator =>
-    appLine(page).getByText(words, { exact: true });
+export const messages = (page: Page): Locator => appLine(page).locator(':scope > *');

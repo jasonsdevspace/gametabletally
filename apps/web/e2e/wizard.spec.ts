@@ -1,6 +1,6 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, said, seed, test } from './support.js';
+import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
 
 /*
  * A game of Wizard, as deployed: the one test that plays a game through on a phone, with six
@@ -152,13 +152,16 @@ test('shows the error of a count typed past its range and of one left blank, wit
     await ann.fill('7');
     await ann.press('Tab');
     await expect(page.locator('#bid-ann-range')).toBeVisible();
-    await expect(said(page, 'Ann deals, bid: Error: Enter a number from 0 to 1.')).toBeAttached();
+    await expect(messages(page)).toHaveText(['Ann deals, bid: Error: Enter a number from 0 to 1.']);
     // Every count is required, so a blank one is wrong as well.
     const ben = page.getByRole('spinbutton', { name: 'Ben, bid', exact: true });
     await ben.fill('');
     await ben.press('Tab');
     await expect(page.locator('#bid-ben-range')).toBeVisible();
-    await expect(said(page, 'Ben, bid: Error: Enter a number from 0 to 1.')).toBeAttached();
+    await expect(messages(page)).toHaveText([
+        'Ann deals, bid: Error: Enter a number from 0 to 1.',
+        'Ben, bid: Error: Enter a number from 0 to 1.',
+    ]);
     await expect(page.locator('#bid-cat-range')).toBeHidden();
     await audit(page);
     // With Ann's bid put right, the blank alone holds the round.

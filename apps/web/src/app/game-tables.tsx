@@ -3,7 +3,7 @@ import { attachTable } from '@jasonsdevspace/design-kit/controls';
 import { Button, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useEffect, useRef } from 'react';
 
-import { navigate, usePlace } from '../navigation.js';
+import { movedHere, navigate, usePlace } from '../navigation.js';
 import type { GameInPlay, Play } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
 import { listOf } from '../website/games.js';
@@ -199,13 +199,19 @@ export const GameTables = ({
     }, [drawn]);
     // The round's heading takes focus on arriving from a change to it. The app moves focus to the
     // main region as a move begins, and the kit's arrival leaves focus a script moved, so the page
-    // asks for the heading itself, and only from the main region, which leaves a page's first draw
-    // and focus the visitor moved while the page loaded where they are.
+    // asks for the heading itself. It asks only after a move inside the app, never on the page's
+    // first draw, only while focus is still on the main region, so focus the visitor moved while
+    // the screen loaded stays, and only where that round has a heading to take it, since a request
+    // for one not drawn would go to the frame's fallbacks.
     const focusAfterDraw = useFocusAfterDraw();
-    const headed = drawn && arrivedFrom !== null && canEnter(game.saved.game);
+    const headed =
+        arrivedFrom !== null &&
+        canEnter(game.saved.game) &&
+        columns.some((column) => column.index + 1 === arrivedFrom && column.entered === null);
     useEffect(() => {
         const main = document.getElementById('main');
-        if (!headed || main === null || document.activeElement !== main) return undefined;
+        if (!headed || !movedHere() || main === null || document.activeElement !== main)
+            return undefined;
         return focusAfterDraw(`round-${String(arrivedFrom)}`);
     }, [headed, arrivedFrom, focusAfterDraw]);
 

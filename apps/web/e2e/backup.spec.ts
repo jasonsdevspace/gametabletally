@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { hrefOf } from '../src/routes.js';
 import { DATABASE, GAMES } from '../src/store/store.js';
-import { audit, buildGame, expect, type Page, said, seed, test } from './support.js';
+import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
 
 /*
  * Saving every game to a file and restoring from one, on the about page: a file saved in one
@@ -58,12 +58,9 @@ test('saves every game to a file in one browser and restores it in another, by k
         page.keyboard.press('Enter'),
     ]);
     expect(download.suggestedFilename()).toMatch(/^game-table-tally-\d{4}-\d{2}-\d{2}\.json$/);
-    await expect(
-        said(
-            page,
-            `1 game is ready in ${download.suggestedFilename()}. Your browser saves it with your downloads.`
-        )
-    ).toBeAttached();
+    await expect(messages(page)).toHaveText([
+        `1 game is ready in ${download.suggestedFilename()}. Your browser saves it with your downloads.`,
+    ]);
     const path = await download.path();
     expect(JSON.parse(await readFile(path, 'utf8'))).toMatchObject({
         format: 'gametabletally',
@@ -81,7 +78,7 @@ test('saves every game to a file in one browser and restores it in another, by k
             second.keyboard.press('Enter'),
         ]);
         await chooser.setFiles(path);
-        await expect(said(second, 'Restored 1 game from the file.')).toBeAttached();
+        await expect(messages(second)).toHaveText(['Restored 1 game from the file.']);
         expect(await savedIds(second)).toEqual(['g-moved']);
     } finally {
         await other.close();
@@ -101,11 +98,8 @@ test('says why a file that is not one of the app’s was not read, and changes n
         mimeType: 'application/json',
         buffer: Buffer.from('{"shopping": ["milk"]}'),
     });
-    await expect(
-        said(
-            page,
-            'This is not a file of saved games, so nothing changed. Choose a file this app saved.'
-        )
-    ).toBeAttached();
+    await expect(messages(page)).toHaveText([
+        'This is not a file of saved games, so nothing changed. Choose a file this app saved.',
+    ]);
     expect(await savedIds(page)).toEqual([]);
 });

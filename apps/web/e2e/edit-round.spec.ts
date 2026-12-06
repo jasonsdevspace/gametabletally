@@ -1,6 +1,15 @@
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, said, seed, smallTargets, test } from './support.js';
+import {
+    audit,
+    buildGame,
+    expect,
+    messages,
+    type Page,
+    seed,
+    smallTargets,
+    test,
+} from './support.js';
 
 /*
  * An earlier round changed from the scores page, as deployed: each saved round's heading opens it
@@ -163,7 +172,10 @@ test('says why a round cannot be opened while the round in play holds an entry',
     await key(page, '4').click();
     await dock(page).getByRole('link', { name: 'Scores' }).click();
     await heading(page, 1).click();
-    await expect(said(page, 'Save or let go of the round being entered first.')).toBeAttached();
+    await expect(messages(page)).toHaveText([
+        "Ann's total is 14.",
+        'Save or let go of the round being entered first.',
+    ]);
     await expect(page).toHaveURL(/\/scores\//);
 });
 

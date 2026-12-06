@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, expect, type Page, said, seed, smallTargets, test } from './support.js';
+import { audit, expect, messages, type Page, seed, smallTargets, test } from './support.js';
 
 /*
  * The game in play, as deployed: a round of Flip 7 entered player by player on a phone by tapping
@@ -122,7 +122,7 @@ test('says in words beside the keys why a hand of eight numbers is refused, and 
     // The words beside the keys, apart from the status line, which says them too.
     const shown = page.getByRole('main').getByText(why);
     await expect(shown).toBeVisible();
-    await expect(said(page, why)).toBeAttached();
+    await expect(messages(page)).toHaveText(["Ann's total is 36.", why]);
     // The header keeps the last score the rules took, so a refusal never reads as nothing.
     await expect(total(page)).toHaveAccessibleName('36');
     await audit(page);
@@ -210,7 +210,7 @@ test('keeps focus on the button for the next player as the turn moves on, and sa
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
     await expect(page.getByRole('button', { name: 'Next: Cat' })).toBeFocused();
-    await expect(said(page, 'Ben is next.')).toBeAttached();
+    await expect(messages(page)).toHaveText(['Ben is next.']);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Save the round' })).toBeFocused();
     await page.keyboard.press('Enter');
