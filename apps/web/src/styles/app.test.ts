@@ -113,7 +113,7 @@ const contrast = (one: string, two: string): number => {
 };
 
 describe("the app's sheet over the design kit", () => {
-    it("sets no kit color role, nor any kit property but the typeface, the lip, the tile ground, a button grid's columns and a band's room", () => {
+    it("sets no kit color role, nor any kit property but the typeface, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
         expect(Object.keys(sheets).length).toBeGreaterThan(0);
         expect([...app.keys()].filter((name) => name.startsWith('--dk-')).sort()).toEqual([
             '--dk-band-room',
@@ -122,6 +122,7 @@ describe("the app's sheet over the design kit", () => {
             '--dk-button-shadow',
             '--dk-font-sans',
             '--dk-panel-shadow',
+            '--dk-sections-least',
             '--dk-tile-ground',
             '--dk-tile-shadow',
         ]);
