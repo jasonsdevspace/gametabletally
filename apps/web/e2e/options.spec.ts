@@ -119,13 +119,15 @@ test('says which bid the dealer cannot make under Plus or minus one, before it i
     await page.getByRole('button', { name: "Raise Ann's bid" }).click();
     const why =
         'The bids may not add up to 2, the cards each player holds, so Ben, bidding last, cannot bid 1.';
+    // The words beside the bids, apart from the status line, which says them too.
+    const shown = page.getByRole('region', { name: 'Bids' }).getByText(why);
     // Cat has not bid, so the 0 shown is no bid yet, and nothing is said of Ben's.
-    await expect(page.getByText(why)).toBeHidden();
+    await expect(shown).toBeHidden();
     const save = dock(page).getByRole('button', { name: 'Save the bids' });
     await expect(save).not.toHaveAttribute('aria-disabled');
     // A press on Ben's stepper lands on the bid he cannot make, which is shown and said with it.
     await page.getByRole('button', { name: "Raise Ben's bid" }).click();
-    await expect(page.getByText(why)).toBeVisible();
+    await expect(shown).toBeVisible();
     await expect(appLine(page)).toContainText(why);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(why);

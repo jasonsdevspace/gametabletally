@@ -119,7 +119,9 @@ test('says in words beside the keys why a hand of eight numbers is refused, and 
     await open(page);
     for (const card of ['0', '1', '2', '3', '4', '5', '6', '7']) await key(page, card).click();
     const why = 'A round ends at 7 numbers, so a hand holds no more. Take one off.';
-    await expect(page.getByText(why)).toBeVisible();
+    // The words beside the keys, apart from the status line, which says them too.
+    const shown = page.getByRole('main').getByText(why);
+    await expect(shown).toBeVisible();
     await expect(said(page, why)).toBeAttached();
     // The header keeps the last score the rules took, so a refusal never reads as nothing.
     await expect(total(page)).toHaveAccessibleName('36');
@@ -129,7 +131,7 @@ test('says in words beside the keys why a hand of eight numbers is refused, and 
     );
     await expect(next(page)).toHaveAttribute('aria-disabled', 'true');
     await key(page, '7').click();
-    await expect(page.getByText(why)).toHaveCount(0);
+    await expect(shown).toHaveCount(0);
     await expect(next(page)).not.toHaveAttribute('aria-disabled', 'true');
 });
 
