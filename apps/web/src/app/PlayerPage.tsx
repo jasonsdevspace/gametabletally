@@ -7,13 +7,13 @@ import {
 } from '@jasonsdevspace/design-kit/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
-import { Link, navigate, usePlace } from '../navigation.js';
+import { Link, navigate, usePlace, useRunning } from '../navigation.js';
 import { hrefOf } from '../routes.js';
 import type { SavedPlayer } from '../store/format.js';
 import { openStore, refusalOf, type Store, withStore } from '../store/store.js';
 import { Failure } from './failure.js';
 import { useToast } from './frame-places.js';
-import { NAME_LENGTH, usePlayersRead, useRunning } from './player-parts.js';
+import { NAME_LENGTH, usePlayersRead } from './player-parts.js';
 import { PlayerRecord } from './PlayerRecord.js';
 import { nameRefusal, playersChanged, readPlayers } from './players.js';
 import { cleanName } from './seats.js';

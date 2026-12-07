@@ -9,7 +9,7 @@ import {
 } from '@jasonsdevspace/design-kit/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { navigate, usePlace } from '../navigation.js';
+import { navigate, usePlace, useRunning } from '../navigation.js';
 import { openPlay } from '../play/play.js';
 import { hrefOf } from '../routes.js';
 import type { SavedPlayer } from '../store/format.js';
@@ -20,7 +20,7 @@ import { Failure } from './failure.js';
 import { Dock, useToast } from './frame-places.js';
 import { Icon } from './icon.js';
 import { named, namedFirst, optionsOf, pickOption, shownOf } from './options.js';
-import { AddByName, usePlayersRead, useRunning } from './player-parts.js';
+import { AddByName, usePlayersRead } from './player-parts.js';
 import { moveSeat, playerNamed, seatsProblem } from './seats.js';
 
 /**

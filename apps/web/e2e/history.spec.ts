@@ -109,6 +109,18 @@ test('lists two finished games, opens one, and deletes the other and puts it bac
     await expect(page.getByText('Ben wins with 229.')).toBeVisible();
 });
 
+test('marks the History tab after a recap opened from the history is reloaded', async ({
+    page,
+}) => {
+    await seeded(page, [await won('g-1', 0, '2026-11-14')]);
+    await page.goto(`${hrefOf('recap', 'g-1')}&from=history`);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await expect(page.getByText('Ann wins with 229.')).toBeVisible();
+    await expect(tab(page, 'History')).toHaveAttribute('aria-current', 'true');
+    await expect(tab(page, 'Play')).not.toHaveAttribute('aria-current');
+});
+
 test('goes back past the history after a game deleted from it, never to the history twice', async ({
     page,
 }) => {

@@ -72,6 +72,20 @@ export const movedHere = (): boolean => moved !== null && moved === here();
 export const usePlace = (): Place =>
     useSyncExternalStore(subscribe, read, () => (typeof window === 'undefined' ? drawing : read()));
 
+const subscribeToNothing = () => () => undefined;
+
+/**
+ * Whether the screen is running in the browser past its first draw: false in the prerender and
+ * while the browser takes the prerendered page over, so the two are the same page, and true after.
+ * What the address says beyond the place the prerender drew, such as the query, waits for it.
+ */
+export const useRunning = (): boolean =>
+    useSyncExternalStore(
+        subscribeToNothing,
+        () => true,
+        () => false
+    );
+
 /**
  * Moves to an address inside the app with no reload, at the top of the new screen, and leaves an
  * entry Back returns to, or, with `replace`, puts the new address in the current one's place, as

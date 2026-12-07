@@ -7,12 +7,11 @@ import {
     useSyncExternalStore,
 } from 'react';
 
-import { Link, usePlace } from '../navigation.js';
+import { Link, usePlace, useRunning } from '../navigation.js';
 import { type GameInPlay, openPlay, type Play } from '../play/play.js';
 import { hrefOf } from '../routes.js';
 import { openStore, refusalOf, type Store } from '../store/store.js';
 import { Failure } from './failure.js';
-import { useRunning } from './player-parts.js';
 
 /*
  * A screen about one game in play, the round's or the scores', reads the game named by its address
