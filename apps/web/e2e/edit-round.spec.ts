@@ -119,6 +119,24 @@ test("names the round being changed in the page's title as well as the bar, from
     await expect(page.locator('#main')).toHaveAccessibleName('Changing round 2');
 });
 
+test('takes the page over with no hydration error when the round being changed is reloaded', async ({
+    page,
+}) => {
+    const errors: string[] = [];
+    page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openScores(page);
+    await change(page, 2);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await expect(bar(page)).toHaveText('Changing round 2');
+    await expect(page).toHaveTitle('Changing round 2, Game Table Tally');
+    await expect(page.locator('#main')).toHaveAccessibleName('Changing round 2');
+    expect(errors.filter((text) => /hydrat|#418/i.test(text))).toEqual([]);
+});
+
 test('takes a summary from an earlier save away as a round is opened, so its Undo cannot reach past it', async ({
     page,
 }) => {

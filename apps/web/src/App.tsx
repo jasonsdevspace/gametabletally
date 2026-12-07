@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { forgetFailedLoads, NotLoaded } from './loader.js';
-import { usePlace } from './navigation.js';
+import { usePlace, useRunning } from './navigation.js';
 import { inApp, type Route, routeAt, titleAt, titleOf } from './routes.js';
 import {
     AppScreen,
@@ -155,6 +155,9 @@ export const App = () => {
     const { path, search } = usePlace();
     const route = routeAt(path);
     const place = `${path}${search}`;
+    // The prerender drew each page with no query, so the title a query names, as a round being
+    // changed does, waits until the browser has taken the page over, and the two draw the same.
+    const running = useRunning();
     // The place last arrived at, so the arrival is marked once for each move, and never for the
     // page's first draw, even where a check in development runs the effect twice.
     const arrived = useRef(place);
@@ -189,12 +192,13 @@ export const App = () => {
     // arrives or as it leaves is heard.
     // The frame's own code is loaded with the app's first screen, so until it arrives the page
     // holds the screen's title and a loading line in the website's frame.
-    if (route && inApp(route))
+    if (route && inApp(route)) {
+        const title = titleAt(route, running ? search : '');
         return (
             <StatusProvider>
                 {moving}
                 <Boundary
-                    title={titleAt(route, search)}
+                    title={title}
                     place={place}
                     outer
                     failed={
@@ -205,10 +209,10 @@ export const App = () => {
                     }
                 >
                     <Suspense fallback={<ScreenLoading route={route} />}>
-                        <Frame screen={route.name} search={search} title={titleAt(route, search)}>
+                        <Frame screen={route.name} search={search} title={title}>
                             <Boundary
                                 key={place}
-                                title={titleAt(route, search)}
+                                title={title}
                                 failed={(offline) => (
                                     <>
                                         <ScreenFailed offline={offline} />
@@ -226,6 +230,7 @@ export const App = () => {
                 </Boundary>
             </StatusProvider>
         );
+    }
     return (
         <StatusProvider>
             {moving}

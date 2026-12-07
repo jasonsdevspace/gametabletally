@@ -1,20 +1,13 @@
 import { Button, InputField, useBusy, useFormRefusal } from '@jasonsdevspace/design-kit/react';
-import {
-    type FormEvent,
-    type RefObject,
-    useEffect,
-    useRef,
-    useState,
-    useSyncExternalStore,
-} from 'react';
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { refusalOf, type Store } from '../store/store.js';
 import { PLAYERS_CHANGED } from './players.js';
 import { cleanName } from './seats.js';
 
 /*
- * What the screens that name players share: the longest name, a way to tell the prerender from the
- * running screen, the saved players as read, and the form a new player's name is typed in.
+ * What the screens that name players share: the longest name, the saved players as read, and the
+ * form a new player's name is typed in.
  */
 
 /** The longest name a player can be given, which fits a seat's row and a table of scores. */
@@ -65,19 +58,6 @@ export const usePlayersRead = <Read,>(
     };
     return { read, setRead, unread, tryAgain };
 };
-
-const subscribeToNothing = () => () => undefined;
-
-/**
- * Whether the screen is running in the browser past its first draw: false in the prerender and
- * while the browser takes the prerendered page over, so the two are the same page, and true after.
- */
-export const useRunning = (): boolean =>
-    useSyncExternalStore(
-        subscribeToNothing,
-        () => true,
-        () => false
-    );
 
 /**
  * The form a new player's name is typed in: the kit's field, with its button as the field's
