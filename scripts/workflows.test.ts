@@ -26,6 +26,7 @@ describe('the workflows', () => {
     it('are found', () => {
         expect([...workflows.keys()].sort()).toEqual([
             '.github/workflows/ci.yml',
+            '.github/workflows/deploy.yml',
             '.github/workflows/message.yml',
         ]);
     });
@@ -227,5 +228,29 @@ describe('the jobs and what they run', () => {
             ];
         });
         expect(problems).toEqual([]);
+    });
+});
+
+describe('the deploy job', () => {
+    const deploy =
+        jobsIn(workflows.get('.github/workflows/deploy.yml') ?? '').find(
+            ([id]) => id === 'deploy'
+        )?.[1] ?? '';
+    const steps = deploy.split(/\n(?= {12}- name: )/);
+
+    it('deploys only the commit at the head of main, read as the deploy runs', () => {
+        // Read in the deploy job, since a job run again keeps the outputs its first attempt's
+        // other jobs gave, so an older run run again never puts its build over a newer one.
+        const head = steps.findIndex((step) => /^ {14}id: head$/m.test(step));
+        const pages = steps.findIndex((step) => /uses: actions\/deploy-pages@/.test(step));
+        expect(head).toBeGreaterThan(-1);
+        expect(head).toBeLessThan(pages);
+        expect(steps[head]).toMatch(/gh api [^\n]*git\/ref\/heads\/main/);
+        for (const name of ['Configure Pages', 'Deploy to GitHub Pages', 'Summarize the deploy']) {
+            const at = steps.findIndex((step) => step.includes(`- name: ${name}\n`));
+            expect(at, name).toBeGreaterThan(head);
+            expect(steps[at], name).toContain("if: steps.head.outputs.current == 'true'\n");
+        }
+        expect(deploy).toMatch(/^ {8}permissions:\n {12}contents: read\n/m);
     });
 });
