@@ -235,11 +235,11 @@ describe('the deploy workflow', () => {
     const deployJobs = jobsIn(workflows.get('.github/workflows/deploy.yml') ?? '');
     /** A job of the deploy workflow, by its id. */
     const deployJob = (id: string) => deployJobs.find(([job]) => job === id)?.[1] ?? '';
-    const NEWEST_NEEDS = /^ {8}needs: site\s*$/m;
-    const DEPLOY_NEEDS = /^ {8}needs: \[site, newest\]\s*$/m;
+    const HEAD_NEEDS = /^ {8}needs: site\s*$/m;
+    const DEPLOY_NEEDS = /^ {8}needs: \[site, head\]\s*$/m;
 
-    it('deploy only a commit Pages does not already hold, checked before the deploy job and again in it', () => {
-        const newest = deployJob('newest');
+    it('deploy only the commit at the head of main, checked before the deploy job and again in it', () => {
+        const gate = deployJob('head');
         const deploy = deployJob('deploy');
         /** A job's steps, each from its dash to the next, without comments. */
         const stepsIn = (body: string) =>
@@ -248,37 +248,30 @@ describe('the deploy workflow', () => {
                 .split(/\n(?= {12}- )/)
                 .slice(1)
                 .map((step) => step.trim());
-        const isCheck = (step: string) => /^id: newest$/m.test(step.replace(/^ +/gm, ''));
+        const runs = (step: string, command: string) =>
+            new RegExp(`^ *run: ${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(
+                step
+            );
         // A job of its own with no environment, so a commit left out records no deployment.
-        expect(/^ {8}name: (.+)$/m.exec(newest)?.[1]).toBe('Check the commit is still the newest');
-        expect(newest).not.toMatch(/^ {8}environment:/m);
-        expect(newest).toMatch(
-            /^ {8}permissions:\n {12}contents: read\n {12}deployments: read\n(?! {12})/m
-        );
-        expect(newest).toMatch(/^ {12}newest: \$\{\{ steps\.newest\.outputs\.newest \}\}\s*$/m);
-        expect(newest).toMatch(NEWEST_NEEDS);
+        expect(/^ {8}name: (.+)$/m.exec(gate)?.[1]).toBe('Check the commit is the head of main');
+        expect(gate).not.toMatch(/^ {8}environment:/m);
+        expect(gate).toMatch(/^ {8}permissions:\n {12}contents: read\n(?! {12})/m);
+        expect(gate).toMatch(/^ {12}head: \$\{\{ steps\.head\.outputs\.head \}\}\s*$/m);
+        expect(stepsIn(gate).some((step) => runs(step, 'bash scripts/check-head.sh'))).toBe(true);
+        expect(gate).toMatch(HEAD_NEEDS);
         expect(deploy).toMatch(DEPLOY_NEEDS);
-        expect(deploy).toMatch(/^ {8}if: needs\.newest\.outputs\.newest == 'true'\s*$/m);
-        // Pages is never moved backward: the commit it serves is read from the last successful
-        // deployment, and a commit it already holds is left out.
-        const check = stepsIn(newest).find(isCheck) ?? '';
-        expect(check).toMatch(
-            /gh api "repos\/\$GITHUB_REPOSITORY\/deployments\?environment=github-pages/
-        );
-        expect(check).toMatch(
-            /gh api "repos\/\$GITHUB_REPOSITORY\/compare\/\$served\.\.\.\$GITHUB_SHA"/
-        );
-        expect(check).toMatch(/^ *behind \| identical\)$/m);
-        // Read again as the deploy job's first step, since "Re-run failed jobs" keeps the check
-        // job's first output, and every step after it waits on what it reads.
+        expect(deploy).toMatch(/^ {8}if: needs\.head\.outputs\.head == 'true'\s*$/m);
+        // The same script again as the deploy job's first step after the checkout, failing the job
+        // when the commit is no longer the head, since "Re-run failed jobs" keeps the check job's
+        // first output. Every step after it then runs with no condition of its own.
         const steps = stepsIn(deploy);
-        expect(steps[0]).toBe(check);
-        expect(steps.length).toBeGreaterThan(1);
-        for (const step of steps.slice(1))
-            expect(step).toContain("if: steps.newest.outputs.newest == 'true'\n");
+        const check = steps.findIndex((step) => runs(step, 'bash scripts/check-head.sh --fail'));
+        expect(check).toBe(1);
+        expect(steps[0]).toMatch(/uses: actions\/checkout@/);
+        expect(steps[0]).toMatch(/^ *sparse-checkout: scripts\/check-head\.sh$/m);
         expect(
             steps.findIndex((step) => /uses: actions\/deploy-pages@/.test(step))
-        ).toBeGreaterThan(0);
-        expect(deploy).toMatch(/^ {8}permissions:\n {12}contents: read\n {12}deployments: read\n/m);
+        ).toBeGreaterThan(check);
+        for (const step of steps.slice(check + 1)) expect(step).not.toMatch(/^ *if:/m);
     });
 });
