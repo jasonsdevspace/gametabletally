@@ -231,26 +231,54 @@ describe('the jobs and what they run', () => {
     });
 });
 
-describe('the deploy job', () => {
-    const deploy =
-        jobsIn(workflows.get('.github/workflows/deploy.yml') ?? '').find(
-            ([id]) => id === 'deploy'
-        )?.[1] ?? '';
-    const steps = deploy.split(/\n(?= {12}- name: )/);
+describe('the deploy workflow', () => {
+    const deployJobs = jobsIn(workflows.get('.github/workflows/deploy.yml') ?? '');
+    /** A job of the deploy workflow, by its id. */
+    const deployJob = (id: string) => deployJobs.find(([job]) => job === id)?.[1] ?? '';
+    const NEWEST_NEEDS = /^ {8}needs: site\s*$/m;
+    const DEPLOY_NEEDS = /^ {8}needs: \[site, newest\]\s*$/m;
 
-    it('deploys only the commit at the head of main, read as the deploy runs', () => {
-        // Read in the deploy job, since a job run again keeps the outputs its first attempt's
-        // other jobs gave, so an older run run again never puts its build over a newer one.
-        const head = steps.findIndex((step) => /^ {14}id: head$/m.test(step));
-        const pages = steps.findIndex((step) => /uses: actions\/deploy-pages@/.test(step));
-        expect(head).toBeGreaterThan(-1);
-        expect(head).toBeLessThan(pages);
-        expect(steps[head]).toMatch(/gh api [^\n]*git\/ref\/heads\/main/);
-        for (const name of ['Configure Pages', 'Deploy to GitHub Pages', 'Summarize the deploy']) {
-            const at = steps.findIndex((step) => step.includes(`- name: ${name}\n`));
-            expect(at, name).toBeGreaterThan(head);
-            expect(steps[at], name).toContain("if: steps.head.outputs.current == 'true'\n");
-        }
-        expect(deploy).toMatch(/^ {8}permissions:\n {12}contents: read\n/m);
+    it('deploy only a commit Pages does not already hold, checked before the deploy job and again in it', () => {
+        const newest = deployJob('newest');
+        const deploy = deployJob('deploy');
+        /** A job's steps, each from its dash to the next, without comments. */
+        const stepsIn = (body: string) =>
+            `${body}\n`
+                .replace(/^[ \t]*#.*\n/gm, '')
+                .split(/\n(?= {12}- )/)
+                .slice(1)
+                .map((step) => step.trim());
+        const isCheck = (step: string) => /^id: newest$/m.test(step.replace(/^ +/gm, ''));
+        // A job of its own with no environment, so a commit left out records no deployment.
+        expect(/^ {8}name: (.+)$/m.exec(newest)?.[1]).toBe('Check the commit is still the newest');
+        expect(newest).not.toMatch(/^ {8}environment:/m);
+        expect(newest).toMatch(
+            /^ {8}permissions:\n {12}contents: read\n {12}deployments: read\n(?! {12})/m
+        );
+        expect(newest).toMatch(/^ {12}newest: \$\{\{ steps\.newest\.outputs\.newest \}\}\s*$/m);
+        expect(newest).toMatch(NEWEST_NEEDS);
+        expect(deploy).toMatch(DEPLOY_NEEDS);
+        expect(deploy).toMatch(/^ {8}if: needs\.newest\.outputs\.newest == 'true'\s*$/m);
+        // Pages is never moved backward: the commit it serves is read from the last successful
+        // deployment, and a commit it already holds is left out.
+        const check = stepsIn(newest).find(isCheck) ?? '';
+        expect(check).toMatch(
+            /gh api "repos\/\$GITHUB_REPOSITORY\/deployments\?environment=github-pages/
+        );
+        expect(check).toMatch(
+            /gh api "repos\/\$GITHUB_REPOSITORY\/compare\/\$served\.\.\.\$GITHUB_SHA"/
+        );
+        expect(check).toMatch(/^ *behind \| identical\)$/m);
+        // Read again as the deploy job's first step, since "Re-run failed jobs" keeps the check
+        // job's first output, and every step after it waits on what it reads.
+        const steps = stepsIn(deploy);
+        expect(steps[0]).toBe(check);
+        expect(steps.length).toBeGreaterThan(1);
+        for (const step of steps.slice(1))
+            expect(step).toContain("if: steps.newest.outputs.newest == 'true'\n");
+        expect(
+            steps.findIndex((step) => /uses: actions\/deploy-pages@/.test(step))
+        ).toBeGreaterThan(0);
+        expect(deploy).toMatch(/^ {8}permissions:\n {12}contents: read\n {12}deployments: read\n/m);
     });
 });
