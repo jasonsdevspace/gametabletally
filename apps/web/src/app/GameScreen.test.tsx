@@ -370,7 +370,9 @@ describe('the game screen as the turn moves on', () => {
         await waitFor(() => {
             expect(digits()).toHaveAccessibleName('20');
         });
-        expect(document.querySelector('.gtt-score-line')).toHaveTextContent('20 this round.');
+        expect(document.querySelector('.gtt-score > .dk-muted')).toHaveTextContent(
+            '20 this round.'
+        );
     });
 
     it('says the games could not be read when reading them fails', async () => {

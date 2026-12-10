@@ -113,14 +113,18 @@ const contrast = (one: string, two: string): number => {
 };
 
 describe("the app's sheet over the design kit", () => {
-    it("sets no kit color role, nor any kit property but the typeface, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
+    it("sets no kit color role, nor any kit property but the typefaces, the title sizes, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
         expect(Object.keys(sheets).length).toBeGreaterThan(0);
         expect([...app.keys()].filter((name) => name.startsWith('--dk-')).sort()).toEqual([
             '--dk-band-room',
             '--dk-button-grid-columns',
             '--dk-button-press',
             '--dk-button-shadow',
+            '--dk-display-font',
+            '--dk-display-weight',
             '--dk-font-sans',
+            '--dk-hero-title-size',
+            '--dk-page-title-size',
             '--dk-panel-shadow',
             '--dk-sections-least',
             '--dk-tile-ground',

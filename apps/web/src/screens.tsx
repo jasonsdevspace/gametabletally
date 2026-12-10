@@ -159,8 +159,8 @@ export const Screen = ({ route }: { readonly route: Route }) => (
 /** A page of the website whose code is on its way, in the website's frame with its title. */
 export const ScreenLoading = ({ route }: { readonly route: Route }) => (
     <Website current={isRouteName(route.name) ? route.name : undefined}>
-        <div className="dk-page gtt-page" aria-busy="true">
-            <h1 className="gtt-display gtt-display-page">{route.title}</h1>
+        <div className="dk-page" aria-busy="true">
+            <h1>{route.title}</h1>
             <p className="dk-loading">Loading the page.</p>
         </div>
     </Website>
@@ -194,8 +194,8 @@ const Notice = ({
     readonly children: ReactNode;
 }) => (
     <Website reload={reload}>
-        <div className="dk-page gtt-page">
-            <h1 className="gtt-display gtt-display-page">{title}</h1>
+        <div className="dk-page">
+            <h1>{title}</h1>
             {children}
         </div>
     </Website>

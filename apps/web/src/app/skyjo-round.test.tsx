@@ -200,7 +200,9 @@ describe('a round of Skyjo', () => {
         expect(within(strip).getAllByRole('button')).toHaveLength(3);
         fireEvent.click(within(strip).getByRole('button', { name: 'Take out 7' }));
         expect(screen.getByRole('toolbar', { name: 'Cards tapped in, 10 in all' })).toBeTruthy();
-        expect(document.querySelector('.gtt-score-line')?.textContent).toBe('10 this round.');
+        expect(document.querySelector('.gtt-score > .dk-muted')?.textContent).toBe(
+            '10 this round.'
+        );
     });
 
     it('says beside the pad why a total is refused, and leaves it out of the total', async () => {
@@ -212,7 +214,9 @@ describe('a round of Skyjo', () => {
         ).toBeTruthy();
         expect(dockButton('Next: Ben')).toHaveAttribute('aria-disabled', 'true');
         // The header keeps the last total the rules took, so the refusal is said once.
-        expect(document.querySelector('.gtt-score-line')?.textContent).toBe('99 this round.');
+        expect(document.querySelector('.gtt-score > .dk-muted')?.textContent).toBe(
+            '99 this round.'
+        );
     });
 
     it('asks who ended the round among those who played it, and saves only once one is named', async () => {
@@ -320,7 +324,9 @@ describe('a round of Skyjo', () => {
         fireEvent.click(key('5'));
         fireEvent.click(screen.getByRole('tab', { name: 'Add it up for me' }));
         fireEvent.click(screen.getByRole('tab', { name: 'Type a total' }));
-        expect(document.querySelector('.gtt-score-line')?.textContent).toBe('25 this round.');
+        expect(document.querySelector('.gtt-score > .dk-muted')?.textContent).toBe(
+            '25 this round.'
+        );
         await waitFor(async () => {
             const store = await open();
             const saved = await store.game('g-1');
@@ -334,7 +340,9 @@ describe('a round of Skyjo', () => {
         const group = await screen.findByRole('toolbar', { name: 'Number pad' });
         for (const typed of ['-', '1', '2', 'Backspace', '4'])
             fireEvent.keyDown(key('1'), { key: typed });
-        expect(document.querySelector('.gtt-score-line')?.textContent).toBe('-14 this round.');
+        expect(document.querySelector('.gtt-score > .dk-muted')?.textContent).toBe(
+            '-14 this round.'
+        );
         expect(group).toBeTruthy();
     });
 

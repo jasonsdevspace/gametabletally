@@ -87,7 +87,7 @@ describe('the score header', () => {
 
     it('draws no line under the total when it is given none', () => {
         const { container } = render(<ScoreHeader name="Ann" total={0} line="" />);
-        expect(container.querySelector('.gtt-score-line')).toBeNull();
+        expect(container.querySelector('.gtt-score > .dk-muted')).toBeNull();
     });
 
     it('passes the axe audit', async () => {

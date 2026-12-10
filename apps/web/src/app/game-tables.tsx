@@ -149,13 +149,12 @@ const columnsOf = (game: GameInPlay): Column[] => {
 /** A player's score in a round, or why there is none, as the cell says it. */
 const Cell = ({ column, player }: { readonly column: Column; readonly player: string }) => {
     const { result, entered } = column;
-    if (result.out.includes(player))
-        return <td className="dk-table-number gtt-score-quiet">Out</td>;
+    if (result.out.includes(player)) return <td className="dk-table-number dk-muted">Out</td>;
     const score = result.scores[player];
     const waiting = entered !== null && !entered.has(player);
     if (score === undefined || waiting)
         return (
-            <td className="dk-table-number gtt-score-quiet">
+            <td className="dk-table-number dk-muted">
                 <span className="dk-visually-hidden">{waiting ? 'Nothing yet' : 'No score'}</span>
             </td>
         );
@@ -338,10 +337,14 @@ export const GameTables = ({
                                                     <>Round {column.index + 1}</>
                                                 )}
                                                 {column.result.state === 'scored' ? null : (
-                                                    <span className="gtt-round-note">
-                                                        {' '}
-                                                        not yet counted
-                                                    </span>
+                                                    <>
+                                                        <span className="dk-visually-hidden">
+                                                            ,{' '}
+                                                        </span>
+                                                        <div className="dk-note">
+                                                            not yet counted
+                                                        </div>
+                                                    </>
                                                 )}
                                             </th>
                                         ))}
@@ -353,13 +356,13 @@ export const GameTables = ({
                                             <th scope="row">
                                                 {nameOf(player)}
                                                 <span className="dk-visually-hidden">, </span>
-                                                <span className="gtt-row-total">
+                                                <div className="dk-note">
                                                     {result.totals[player] ?? 0}
                                                     <span className="dk-visually-hidden">
                                                         {' '}
                                                         in all
                                                     </span>
-                                                </span>
+                                                </div>
                                             </th>
                                             {columns.map((column) => (
                                                 <Cell

@@ -6,25 +6,6 @@
  * roles, and it names no kit class.
  */
 
-/*
- * The game in play is the kit's raised panel, which spaces what it holds, and its lip is set in
- * app.css. It is a grid with no gap of its own, so the button to continue spans the panel and the
- * kit's step is the only space between its parts. The game's name is the kit's panel title, and
- * shares the kit's split row with its round, the round in figures of one width.
- */
-.gtt-continue {
-    display: grid;
-}
-
-.gtt-continue-round {
-    font-variant-numeric: tabular-nums;
-}
-
-/* The seat's place under the name, in figures of one width, so a column of seats lines up. */
-.gtt-seat {
-    font-variant-numeric: tabular-nums;
-}
-
 /* A player's page: their name, large, as the page is about them. */
 .gtt-player-name {
     margin: 0;
@@ -39,10 +20,6 @@
 .gtt-score-name {
     font-size: var(--dk-text-display);
     font-weight: var(--dk-weight-strong);
-}
-
-.gtt-score-line {
-    color: var(--dk-muted);
 }
 
 /*
@@ -149,7 +126,7 @@
     color: var(--dk-muted);
 }
 
-/* The scores: a player's total under their name in the pinned cell, and a round not yet counted. */
+/* The scores and the recap, their parts a step apart. */
 .gtt-scores {
     display: grid;
     gap: var(--dk-space-5);
@@ -158,21 +135,6 @@
 /* Each part is as wide as the screen, so the table's frame scrolls rather than widen the page. */
 .gtt-scores > * {
     min-width: 0;
-}
-
-.gtt-row-total {
-    display: block;
-    font-variant-numeric: tabular-nums;
-    color: var(--dk-muted);
-}
-
-.gtt-round-note {
-    display: block;
-    font-weight: var(--dk-weight-normal);
-}
-
-.gtt-score-quiet {
-    color: var(--dk-muted);
 }
 
 /*

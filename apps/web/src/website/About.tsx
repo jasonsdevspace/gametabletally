@@ -22,12 +22,12 @@ export const About = () => {
     const names = GAMES.map((game) => game.name);
     return (
         <Website current="about">
-            <div className="dk-page gtt-page">
-                <h1 className="gtt-display gtt-display-page">About</h1>
-                <p className="dk-lead gtt-lead">
+            <div className="dk-page">
+                <h1>About</h1>
+                <p className="dk-lead dk-muted">
                     Game Table Tally keeps score at the game table, for free.
                 </p>
-                <dl className="gtt-facts">
+                <dl className="dk-terms">
                     <div>
                         <dt>What it is</dt>
                         <dd>

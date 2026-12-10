@@ -80,7 +80,7 @@ test('plays a game of Flip 7 through, from its start to its recap and playing ag
     await expect(page).toHaveURL(/\/game\/\?id=/);
     await expect(bar(page)).toHaveText('Game in play');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
-    await expect(page.locator('.gtt-score-line')).toHaveText('0 this round.');
+    await expect(page.locator('.gtt-score > .dk-muted')).toHaveText('0 this round.');
     await dock(page).getByRole('link', { name: 'Scores' }).click();
     await expect(page.getByRole('list', { name: 'Standings' }).getByRole('listitem')).toHaveText([
         'Ann, 0 points',
