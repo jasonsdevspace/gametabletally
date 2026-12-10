@@ -42,10 +42,10 @@ const GamePanel = ({
         fetchGameAhead(game.game);
     }, [game.game]);
     return (
-        <li className="dk-panel dk-panel-raised gtt-continue">
+        <li className="dk-panel dk-panel-raised">
             <div className="dk-split">
                 <h3 className="dk-panel-title">{game.name}</h3>
-                <p className="dk-note gtt-continue-round">Round {game.round}</p>
+                <p className="dk-note dk-figures">Round {game.round}</p>
             </div>
             <p>
                 {game.changing === null
@@ -55,7 +55,7 @@ const GamePanel = ({
             {game.changing === null ? (
                 <>
                     <Link
-                        className="dk-button dk-button-accent dk-button-tall"
+                        className="dk-button dk-button-accent dk-button-tall dk-button-full"
                         href={hrefOf('game', game.id)}
                     >
                         Continue the game{' '}
@@ -63,33 +63,37 @@ const GamePanel = ({
                             of {game.name}, round {game.round}
                         </span>
                     </Link>
-                    <Button
-                        ref={discardButton}
-                        text
-                        busy={discarding ? 'Discarding the game.' : false}
-                        onClick={onDiscard}
-                    >
-                        Discard{' '}
-                        <span className="dk-visually-hidden">
-                            the game of {game.name}, round {game.round}
-                        </span>
-                    </Button>
+                    <p className="dk-actions">
+                        <Button
+                            ref={discardButton}
+                            text
+                            busy={discarding ? 'Discarding the game.' : false}
+                            onClick={onDiscard}
+                        >
+                            Discard{' '}
+                            <span className="dk-visually-hidden">
+                                the game of {game.name}, round {game.round}
+                            </span>
+                        </Button>
+                    </p>
                 </>
             ) : (
                 <>
                     <Link
-                        className="dk-button dk-button-accent dk-button-tall"
+                        className="dk-button dk-button-accent dk-button-tall dk-button-full"
                         href={changingRoundOf(game.id, game.changing)}
                     >
                         Continue changing round {game.round}{' '}
                         <span className="dk-visually-hidden">of {game.name}</span>
                     </Link>
-                    <Button text onClick={onLetGo}>
-                        Cancel the change{' '}
-                        <span className="dk-visually-hidden">
-                            to round {game.round} of {game.name}
-                        </span>
-                    </Button>
+                    <p className="dk-actions">
+                        <Button text onClick={onLetGo}>
+                            Cancel the change{' '}
+                            <span className="dk-visually-hidden">
+                                to round {game.round} of {game.name}
+                            </span>
+                        </Button>
+                    </p>
                 </>
             )}
         </li>

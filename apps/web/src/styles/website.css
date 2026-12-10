@@ -31,38 +31,17 @@
     line-gap-override: 0%;
 }
 
-:root {
-    --gtt-font-display: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
-    /* The app's name on the first visit, and every other display line, a page's or a band's. */
-    --gtt-text-hero: clamp(3rem, 2rem + 5vw, 5rem);
-    --gtt-text-display: clamp(2rem, 1.6rem + 2vw, 3rem);
-}
-
-.gtt-display {
-    font-family: var(--gtt-font-display);
-    font-weight: var(--dk-weight-normal);
-    line-height: var(--dk-leading-tight);
-    text-wrap: balance;
-}
-
-.gtt-display-hero {
-    font-size: var(--gtt-text-hero);
-}
-
-.gtt-display-page,
-.gtt-display-section {
-    font-size: var(--gtt-text-display);
-}
-
-/* The footer stays at the bottom of a short page rather than in the middle of the screen. */
-#root:has(> .gtt-site) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100svh;
-}
-
+/*
+ * The website's titles and band headings, set in the serif through the kit's display face, at the
+ * kit's normal weight, with the app's name on the first visit and a page's title at sizes of the
+ * website's own. Set on the website's frame alone, so a screen for keeping score never asks for
+ * the serif.
+ */
 .gtt-site {
-    flex: 1;
+    --dk-display-font: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
+    --dk-display-weight: var(--dk-weight-normal);
+    --dk-hero-title-size: clamp(3rem, 2rem + 5vw, 5rem);
+    --dk-page-title-size: clamp(2rem, 1.6rem + 2vw, 3rem);
 }
 
 /* The header is the kit's site header. The app's mark keeps its own corners and strokes. */
@@ -81,13 +60,13 @@
     stroke-linecap: round;
 }
 
+/* The line under the app's name, in the display face, as the website's own look. */
 .gtt-hero-line {
+    font-family: var(--dk-display-font);
+    font-weight: var(--dk-display-weight);
     font-size: var(--dk-text-heading);
-}
-
-/* The lead is the kit's, in the muted color as the website's own look. */
-.gtt-lead {
-    color: var(--dk-muted);
+    line-height: var(--dk-leading-tight);
+    text-wrap: balance;
 }
 
 /* The ticks under the opening, the kit's note, in a row that wraps. */
@@ -178,62 +157,22 @@
     position: absolute;
     top: var(--dk-space-3);
     right: var(--dk-space-5);
-    font-family: var(--gtt-font-display);
+    font-family: var(--dk-display-font);
     font-size: 7rem;
     line-height: 1;
     opacity: 0.13;
 }
 
+/*
+ * A band's heading at a page title's size, the website's display size. The kit sets a band's
+ * heading at its heading size and names no property a page sets for it, so the website sets it
+ * here.
+ */
+.gtt-band-heading {
+    font-size: var(--dk-page-title-size);
+}
+
 /* The points stand as the kit's group of sections, more to a row than its default allows. */
 .gtt-points {
     --dk-sections-least: 14rem;
-}
-
-.gtt-points p {
-    color: var(--dk-muted);
-}
-
-.gtt-closing {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--dk-space-5);
-}
-
-/* The closing heading sits a short step under its eyebrow, by the kit, with no room under it. */
-.gtt-closing h2 {
-    margin-block-end: 0;
-}
-
-.gtt-closing > p {
-    margin: 0;
-}
-
-/*
- * A page of reading, the install page, the about page and the notices, is the kit's content page,
- * which spaces its blocks and sections. It keeps the room above the footer the first visit's last
- * band ends on.
- */
-.gtt-page {
-    padding-block-end: var(--dk-space-8);
-}
-
-.gtt-facts {
-    max-width: var(--dk-measure);
-    margin-inline: 0;
-    border-top: 1px solid var(--dk-line);
-}
-
-.gtt-facts > div {
-    padding-block: var(--dk-space-4);
-    border-bottom: 1px solid var(--dk-line);
-}
-
-.gtt-facts dt {
-    font-weight: var(--dk-weight-strong);
-}
-
-.gtt-facts dd {
-    margin: var(--dk-space-1) 0 0;
 }

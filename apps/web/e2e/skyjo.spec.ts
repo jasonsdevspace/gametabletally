@@ -128,7 +128,7 @@ test('opens a saved round again with what was entered and who ended it', async (
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
     await page.getByRole('button', { name: 'Change Round 1' }).click();
     await expect(scoring(page)).toHaveText('Ann');
-    await expect(page.locator('.gtt-score-line')).toHaveText('5 this round.');
+    await expect(page.locator('.gtt-score > .dk-muted')).toHaveText('5 this round.');
     await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
     await expect(page.getByRole('tab', { name: 'Add it up for me' })).toHaveAttribute(
         'aria-selected',

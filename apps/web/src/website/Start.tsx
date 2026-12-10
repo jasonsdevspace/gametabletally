@@ -40,9 +40,9 @@ export const Start = () => (
             <div className="dk-band-hero">
                 <div className="dk-stack">
                     <p className="dk-eyebrow">For game night</p>
-                    <h1 className="gtt-display gtt-display-hero">{ROUTES[0].title}</h1>
-                    <p className="gtt-display gtt-hero-line">Keep the score. Stay in the moment.</p>
-                    <p className="dk-lead gtt-lead">
+                    <h1>{ROUTES[0].title}</h1>
+                    <p className="gtt-hero-line">Keep the score. Stay in the moment.</p>
+                    <p className="dk-lead dk-muted">
                         One phone, passed around the table. Tap in each round, and the app adds it
                         up by the rules of {NAMES}.
                     </p>
@@ -79,7 +79,7 @@ export const Start = () => (
 
         <section className="dk-band gtt-band" aria-labelledby="games">
             <p className="dk-eyebrow">Your table, your game</p>
-            <h2 id="games" className="gtt-display gtt-display-section">
+            <h2 id="games" className="gtt-band-heading">
                 The games it scores
             </h2>
             <ul className="gtt-tiles" role="list" aria-labelledby="games">
@@ -104,16 +104,16 @@ export const Start = () => (
                 {POINTS.map(({ title, text }) => (
                     <section key={title}>
                         <h3>{title}</h3>
-                        <p>{text}</p>
+                        <p className="dk-muted">{text}</p>
                     </section>
                 ))}
             </div>
         </section>
 
-        <section className="dk-band gtt-band gtt-closing" aria-labelledby="another">
-            <div>
+        <section className="dk-band dk-band-split gtt-band" aria-labelledby="another">
+            <div className="dk-stack">
                 <p className="dk-eyebrow">Another round?</p>
-                <h2 id="another" className="gtt-display gtt-display-section">
+                <h2 id="another" className="gtt-band-heading">
                     Good company, great games
                 </h2>
             </div>

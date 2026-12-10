@@ -74,7 +74,7 @@ export const Website = ({
 }) => {
     const Way = reload ? 'a' : Link;
     return (
-        <>
+        <div className="dk-footer-page gtt-site">
             <SkipLink target="main" />
             <header className="dk-site-header">
                 <Way className="dk-site-brand" href={hrefOf('start')}>
@@ -97,7 +97,7 @@ export const Website = ({
                     </ul>
                 </nav>
             </header>
-            <main id="main" tabIndex={-1} className="gtt-site">
+            <main id="main" tabIndex={-1}>
                 {children}
             </main>
             <footer className="dk-footer">
@@ -109,6 +109,6 @@ export const Website = ({
                     says how it works, what it counts and who made it. {NOT_AFFILIATED}
                 </p>
             </footer>
-        </>
+        </div>
     );
 };

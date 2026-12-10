@@ -113,14 +113,18 @@ const contrast = (one: string, two: string): number => {
 };
 
 describe("the app's sheet over the design kit", () => {
-    it("sets no kit color role, nor any kit property but the typeface, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
+    it("sets no kit color role, nor any kit property but the typefaces, the title sizes, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
         expect(Object.keys(sheets).length).toBeGreaterThan(0);
         expect([...app.keys()].filter((name) => name.startsWith('--dk-')).sort()).toEqual([
             '--dk-band-room',
             '--dk-button-grid-columns',
             '--dk-button-press',
             '--dk-button-shadow',
+            '--dk-display-font',
+            '--dk-display-weight',
             '--dk-font-sans',
+            '--dk-hero-title-size',
+            '--dk-page-title-size',
             '--dk-panel-shadow',
             '--dk-sections-least',
             '--dk-tile-ground',
@@ -154,7 +158,9 @@ describe("the app's sheet over the design kit", () => {
         const drawn = rules.replace(/@font-face\s*\{[^}]*\}/g, '').match(/font-weight:[^;]+;/g);
         expect(drawn?.length).toBeGreaterThan(0);
         for (const weight of drawn ?? [])
-            expect(weight).toMatch(/^font-weight: var\(--dk-weight-[a-z]+\);$/);
+            expect(weight).toMatch(/^font-weight: var\(--dk-(?:weight-[a-z]+|display-weight)\);$/);
+        // The display weight the website reads is one of the kit's weights too.
+        expect(app.get('--dk-display-weight')).toMatch(/^var\(--dk-weight-[a-z]+\)$/);
     });
 
     it("sets DM Sans on the kit's sans role, from the app's own files", () => {
@@ -222,12 +228,23 @@ describe("the app's sheet over the design kit", () => {
         expect(rules).not.toMatch(/--gtt-inset-|padding-inline:[^;]*--dk-band-/);
     });
 
-    it("leaves the website's header, its lead's size and the spacing of its pages to the kit", () => {
+    it("leaves the website's header and the spacing of its pages to the kit, and sets its titles by the kit's properties at sizes that grow with the text", () => {
         expect(rules).not.toMatch(/\.gtt-(?:site-header|brand)\b/);
-        // No rule that reaches into the whole website, nor any that sizes or spaces its lead.
-        expect(rules).not.toMatch(/\.gtt-site\b[^{]*\{[^}]*margin/);
-        expect(rules).not.toMatch(/\.gtt-lead\b[^{]*\{[^}]*(?:font-size|line-height|max-width)/);
-        expect(rules).not.toMatch(/\.gtt-display(?:-hero)?\b[^{]*\{[^}]*line-height:\s*1;/);
+        // The website's frame sets the kit's properties and nothing else, so no rule reaches into
+        // the whole website to size or space what it holds.
+        const site = [...rules.matchAll(/\.gtt-site\s*\{([^}]*)\}/g)].map(([, body = '']) => body);
+        expect(site.length).toBeGreaterThan(0);
+        for (const body of site)
+            for (const line of body
+                .split(';')
+                .map((one) => one.trim())
+                .filter(Boolean))
+                expect(line).toMatch(/^--dk-[a-z-]+:/);
+        // Each title size keeps a rem term, so a title grows with the reader's text size.
+        for (const size of ['--dk-page-title-size', '--dk-hero-title-size'])
+            expect(app.get(size)).toMatch(/^clamp\([\d.]+rem, [\d.]+rem \+ [\d.]+vw, [\d.]+rem\)$/);
+        // The line under the app's name never sets a line height that clips the serif.
+        expect(rules).not.toMatch(/\.gtt-hero-line\b[^{]*\{[^}]*line-height:\s*1;/);
     });
 
     it('gives every mark the sheet draws itself no words for a screen reader', () => {

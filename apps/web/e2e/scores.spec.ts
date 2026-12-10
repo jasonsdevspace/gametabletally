@@ -115,7 +115,7 @@ for (const theme of ['light', 'dark'] as const)
         ]);
         await expect(table(page).getByRole('columnheader')).toHaveText([
             'Player and total',
-            'Round 3 not yet counted',
+            'Round 3, not yet counted',
             'Change Round 2',
             'Change Round 1',
         ]);

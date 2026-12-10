@@ -58,7 +58,7 @@ test('enters a round of Flip 7 by tapping cards, player by player, and saves it 
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
     for (const card of ['3', '7', '+4']) await key(page, card).click();
     await expect(total(page)).toHaveAccessibleName('14');
-    await expect(page.locator('.gtt-score-line')).toHaveText('14 this round.');
+    await expect(page.locator('.gtt-score > .dk-muted')).toHaveText('14 this round.');
     await expect(key(page, '7')).toHaveAttribute('aria-pressed', 'true');
     await audit(page);
     await expect(next(page)).toHaveText('Next: Ben');
@@ -81,7 +81,7 @@ test('enters a round of Flip 7 by tapping cards, player by player, and saves it 
 
     await expect(page.locator('.gtt-score-name')).toHaveText('Cat');
     for (const card of ['0', '1', '2', '3', '4', '5', '6']) await key(page, card).click();
-    await expect(page.locator('.gtt-score-line')).toHaveText(
+    await expect(page.locator('.gtt-score > .dk-muted')).toHaveText(
         '36 this round, with 15 for 7 numbers.'
     );
     await expect(total(page)).toHaveAccessibleName('36');
@@ -91,7 +91,7 @@ test('enters a round of Flip 7 by tapping cards, player by player, and saves it 
     // The next round opens at the first seat, with the saved round in the totals.
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
     await expect(total(page)).toHaveAccessibleName('14');
-    await expect(page.locator('.gtt-score-line')).toHaveText(
+    await expect(page.locator('.gtt-score > .dk-muted')).toHaveText(
         '14 before this round, and 0 this round.'
     );
 });

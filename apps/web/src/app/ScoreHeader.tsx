@@ -117,7 +117,7 @@ export const ScoreHeader = ({ name, total, line, round, next }: ScoreHeaderProps
                     })}
                 </span>
             </div>
-            {line === '' ? null : <p className="gtt-score-line">{line}</p>}
+            {line === '' ? null : <p className="dk-muted">{line}</p>}
         </div>
     );
 };
