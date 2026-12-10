@@ -107,3 +107,53 @@ test('lists two games in play by name and whose turn it is, each to continue or 
     ).toBeVisible();
     await audit(page);
 });
+
+/** The panel's link across its width, and its text button on a row of its own under it. */
+const expectLaidOut = async (page: Page, link: string, button: string) => {
+    const panel = inPlay(page).locator('.dk-panel');
+    const content = await panel.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+            left: box.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth),
+            right: box.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
+        };
+    });
+    const across = await panel.getByRole('link', { name: link }).boundingBox();
+    const under = await panel.getByRole('button', { name: button }).boundingBox();
+    expect(Math.round(across?.x ?? 0)).toBe(Math.round(content.left));
+    expect(Math.round((across?.x ?? 0) + (across?.width ?? 0))).toBe(Math.round(content.right));
+    expect(under?.y ?? 0).toBeGreaterThan((across?.y ?? 0) + (across?.height ?? 0));
+    expect(Math.round(under?.x ?? 0)).toBe(Math.round(content.left));
+};
+
+test('spans the panel with the link to continue a game, or a change to its round, with its text button under it', async ({
+    page,
+}) => {
+    await seeded(page, [await flip7()]);
+    await page.goto(hrefOf('play'));
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await expectLaidOut(
+        page,
+        'Continue the game of Flip 7, round 2',
+        'Discard the game of Flip 7, round 2'
+    );
+
+    const changing = await buildGame(
+        { id: 'g-1', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
+        async (model) => {
+            for (const one of [hand([3]), hand([4]), hand([5])]) await model.enter('g-1', one);
+            await model.saveRound('g-1');
+            await model.reopen('g-1', 0);
+        }
+    );
+    await seed(page, [changing], NAMES.map(player));
+    await page.goto(hrefOf('play'));
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await expect(inPlay(page).getByText('Round 1 is being changed.')).toBeVisible();
+    await expectLaidOut(
+        page,
+        'Continue changing round 1 of Flip 7',
+        'Cancel the change to round 1 of Flip 7'
+    );
+});

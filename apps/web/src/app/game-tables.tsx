@@ -356,7 +356,7 @@ export const GameTables = ({
                                             <th scope="row">
                                                 {nameOf(player)}
                                                 <span className="dk-visually-hidden">, </span>
-                                                <div className="dk-note">
+                                                <div className="dk-muted">
                                                     {result.totals[player] ?? 0}
                                                     <span className="dk-visually-hidden">
                                                         {' '}

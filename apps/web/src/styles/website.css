@@ -63,7 +63,7 @@
 /* The line under the app's name, in the display face, as the website's own look. */
 .gtt-hero-line {
     font-family: var(--dk-display-font);
-    font-weight: var(--dk-weight-normal);
+    font-weight: var(--dk-display-weight);
     font-size: var(--dk-text-heading);
     line-height: var(--dk-leading-tight);
     text-wrap: balance;
@@ -161,6 +161,15 @@
     font-size: 7rem;
     line-height: 1;
     opacity: 0.13;
+}
+
+/*
+ * A band's heading at a page title's size, the website's display size. The kit sets a band's
+ * heading at its heading size and names no property a page sets for it, so the website sets it
+ * here.
+ */
+.gtt-band-heading {
+    font-size: var(--dk-page-title-size);
 }
 
 /* The points stand as the kit's group of sections, more to a row than its default allows. */

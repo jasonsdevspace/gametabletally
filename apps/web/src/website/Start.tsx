@@ -79,7 +79,9 @@ export const Start = () => (
 
         <section className="dk-band gtt-band" aria-labelledby="games">
             <p className="dk-eyebrow">Your table, your game</p>
-            <h2 id="games">The games it scores</h2>
+            <h2 id="games" className="gtt-band-heading">
+                The games it scores
+            </h2>
             <ul className="gtt-tiles" role="list" aria-labelledby="games">
                 {GAMES.map((game) => {
                     const { line, mark } = cardOf(game.id);
@@ -111,7 +113,9 @@ export const Start = () => (
         <section className="dk-band dk-band-split gtt-band" aria-labelledby="another">
             <div className="dk-stack">
                 <p className="dk-eyebrow">Another round?</p>
-                <h2 id="another">Good company, great games</h2>
+                <h2 id="another" className="gtt-band-heading">
+                    Good company, great games
+                </h2>
             </div>
             <p className="dk-actions">
                 <Link className="dk-button dk-button-accent dk-button-large" href={hrefOf('play')}>
