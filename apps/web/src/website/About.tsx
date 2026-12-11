@@ -12,9 +12,26 @@ import { NOT_AFFILIATED, Website } from './Website.js';
 /** The GitHub profile of the app's maker, which the about page links to. */
 export const MAKER = 'https://github.com/jasonsdevspace';
 
+/** The app's repository on GitHub, where questions about privacy are asked as issues. */
+const SOURCE = 'https://github.com/jasonsdevspace/gametabletally';
+
+/** GitHub's privacy statement, under which GitHub Pages logs each request for the site. */
+const GITHUB_PRIVACY =
+    'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
+
+/**
+ * The month what the Privacy section says took effect, written as a date and in words. It moves
+ * only when what the section says changes, never for a fix to its wording.
+ */
+const PRIVACY_IN_EFFECT = { date: '2026-12', words: 'December 2026' };
+
+/** The history on main of the file that holds the Privacy section's words. */
+const HISTORY = `${SOURCE}/commits/main/apps/web/src/website/About.tsx`;
+
 /**
  * What the app is, whose games it names and does not own, the games saved on the phone, what is
- * counted and what never leaves the phone, who made it, and the switch for light and dark.
+ * counted and what never leaves the phone, how to delete games and clear what the app keeps, who
+ * hosts the site and who to ask, who made it, and the switch for light and dark.
  */
 export const About = () => {
     const theme = useRef<HTMLDivElement>(null);
@@ -64,6 +81,23 @@ export const About = () => {
                         yourself.
                     </p>
                     <p>
+                        The theme you choose under Light and dark on this page is saved on the phone
+                        too, in the browser&apos;s storage for this site, and is never sent
+                        anywhere.
+                    </p>
+                    <p>
+                        To delete a finished game, open its recap and choose Delete this game. To
+                        delete a game still going, choose Discard beside it under Games in play,
+                        where the app opens.
+                    </p>
+                    <p>
+                        Clearing the site&apos;s data for gametabletally.com in your browser&apos;s
+                        settings removes everything the app keeps on the phone: your games, the
+                        counts waiting to be sent, the theme and the pages saved so the app works
+                        with no connection. It cannot be undone, so save your games to a file first
+                        if you want to keep them.
+                    </p>
+                    <p>
                         To see how many people use it, the app counts visits with a service called
                         Plausible. Plausible sets no cookies and does not follow you to other sites.
                     </p>
@@ -81,6 +115,21 @@ export const About = () => {
                         the phone and sent once the connection is back. If too many are waiting, new
                         ones are dropped. If your browser sends Global Privacy Control, a setting
                         that asks sites not to track you, nothing is counted at all.
+                    </p>
+                    <p>
+                        GitHub Pages serves the site, and GitHub logs the IP address of each request
+                        for security, as{' '}
+                        <a href={GITHUB_PRIVACY}>GitHub&apos;s privacy statement</a> says.
+                    </p>
+                    <p>
+                        <a href={`${SOURCE}/issues`}>Open an issue on GitHub</a> to ask about any of
+                        this.
+                    </p>
+                    <p>
+                        In effect since{' '}
+                        <time dateTime={PRIVACY_IN_EFFECT.date}>{PRIVACY_IN_EFFECT.words}</time>.
+                        Every change to this page is listed in{' '}
+                        <a href={HISTORY}>the repository&apos;s history</a>.
                     </p>
                 </section>
                 <section aria-labelledby="maker">

@@ -168,6 +168,40 @@ test("offers the browser's own prompt, and shows it when pressed", async ({ page
     await expect(page.getByRole('main').getByRole('link', { name: 'Open the app' })).toBeFocused();
 });
 
+test("gives the about page's Privacy section its host's statement, a contact and the month it took effect", async ({
+    page,
+}) => {
+    await page.goto(hrefOf('about'));
+    const privacy = page.getByRole('region', { name: 'Privacy' });
+    await expect(privacy.getByRole('link', { name: "GitHub's privacy statement" })).toHaveAttribute(
+        'href',
+        'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'
+    );
+    await expect(privacy.getByRole('link', { name: 'Open an issue on GitHub' })).toHaveAttribute(
+        'href',
+        'https://github.com/jasonsdevspace/gametabletally/issues'
+    );
+    // The history of the file that holds the section's words alone, not the whole repository's.
+    await expect(privacy.getByRole('link', { name: "the repository's history" })).toHaveAttribute(
+        'href',
+        'https://github.com/jasonsdevspace/gametabletally/commits/main/apps/web/src/website/About.tsx'
+    );
+    // The month the section's words took effect, a valid month string, written in words in the
+    // sentence that introduces it.
+    const since = privacy.locator('time');
+    const month = await since.getAttribute('datetime');
+    expect(month).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+    const words = new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(`${month ?? ''}-01T00:00:00Z`));
+    await expect(since).toHaveText(words);
+    await expect(since.locator('xpath=..')).toContainText(
+        new RegExp(`^In effect since ${words}\\.`)
+    );
+});
+
 test('switches between light and dark from the about page', async ({ page }) => {
     await page.goto(hrefOf('about'));
     await page.getByRole('radio', { name: 'Dark' }).check();
