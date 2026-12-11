@@ -81,7 +81,7 @@ export const Start = () => (
             <p className="dk-eyebrow">Your table, your game</p>
             <h2 id="games">The games it scores</h2>
             <ul
-                className="dk-rows dk-rows-tiles dk-rows-columns"
+                className="dk-rows dk-rows-tiles dk-rows-columns gtt-games"
                 role="list"
                 aria-labelledby="games"
             >

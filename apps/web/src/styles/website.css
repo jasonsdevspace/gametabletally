@@ -105,6 +105,14 @@
     border-top: 1px solid var(--dk-line);
 }
 
+/*
+ * The games stand as the kit's cards, wide enough that the band's widest column holds three of
+ * them and never four, so the three games fill a row on a wide screen.
+ */
+.gtt-games {
+    --dk-tile-least: 17.5rem;
+}
+
 /* The points stand as the kit's group of sections, more to a row than its default allows. */
 .gtt-points {
     --dk-sections-least: 14rem;
