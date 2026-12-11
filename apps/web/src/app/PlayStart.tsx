@@ -177,7 +177,7 @@ export const PlayStart = ({ open = openStore }: { readonly open?: () => Promise<
                         >
                             <span className="dk-row-text">
                                 <span className="dk-row-title">{game.name}</span>
-                                <span className="dk-visually-hidden">, </span>
+                                <span className="dk-visually-hidden">,</span>{' '}
                                 <span className="dk-row-detail">
                                     {cardOf(game.id).line} {playersOf(game)}.
                                 </span>

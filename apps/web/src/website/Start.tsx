@@ -79,17 +79,26 @@ export const Start = () => (
 
         <section className="dk-band gtt-band" aria-labelledby="games">
             <p className="dk-eyebrow">Your table, your game</p>
-            <h2 id="games" className="gtt-band-heading">
-                The games it scores
-            </h2>
-            <ul className="gtt-tiles" role="list" aria-labelledby="games">
+            <h2 id="games">The games it scores</h2>
+            <ul
+                className="dk-rows dk-rows-tiles dk-rows-columns gtt-games"
+                role="list"
+                aria-labelledby="games"
+            >
                 {GAMES.map((game) => {
                     const { line, mark } = cardOf(game.id);
                     return (
-                        <li key={game.id} className="gtt-tile" data-game={game.id} data-mark={mark}>
-                            <h3>{game.name}</h3>
-                            {line === '' ? null : <p>{line}</p>}
-                            <p className="gtt-tile-players">{playersOf(game)}</p>
+                        <li key={game.id}>
+                            <div className="dk-row gtt-ground" data-game={game.id}>
+                                <span className="dk-row-mark" aria-hidden="true">
+                                    <span>{mark}</span>
+                                </span>
+                                <div className="dk-row-text">
+                                    <h3 className="dk-row-title">{game.name}</h3>
+                                    {line === '' ? null : <p className="dk-row-detail">{line}</p>}
+                                    <p className="dk-row-detail">{playersOf(game)}</p>
+                                </div>
+                            </div>
                         </li>
                     );
                 })}
@@ -113,9 +122,7 @@ export const Start = () => (
         <section className="dk-band dk-band-split gtt-band" aria-labelledby="another">
             <div className="dk-stack">
                 <p className="dk-eyebrow">Another round?</p>
-                <h2 id="another" className="gtt-band-heading">
-                    Good company, great games
-                </h2>
+                <h2 id="another">Good company, great games</h2>
             </div>
             <p className="dk-actions">
                 <Link className="dk-button dk-button-accent dk-button-large" href={hrefOf('play')}>

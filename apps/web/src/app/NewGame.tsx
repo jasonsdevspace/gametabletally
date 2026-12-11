@@ -83,7 +83,7 @@ const SeatRow = ({
             <div className="dk-row">
                 <span className="dk-row-text">
                     <span className="dk-row-title">{name}</span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-detail dk-figures">Seat {at + 1}</span>
                 </span>
                 <span className="dk-row-actions">

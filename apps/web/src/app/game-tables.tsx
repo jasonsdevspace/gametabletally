@@ -273,7 +273,7 @@ export const GameTables = ({
                                     <span className="dk-row-title">{nameOf(player)}</span>
                                     {place === 0 ? null : (
                                         <>
-                                            <span className="dk-visually-hidden">, </span>
+                                            <span className="dk-visually-hidden">,</span>{' '}
                                             <span className="dk-row-detail">
                                                 {shared ? 'Level for ' : ''}
                                                 {placeWords(place)}
@@ -283,10 +283,10 @@ export const GameTables = ({
                                         </>
                                     )}
                                 </span>
-                                <span className="dk-visually-hidden">, </span>
+                                <span className="dk-visually-hidden">,</span>{' '}
                                 <span className="dk-row-figure">
-                                    {total}
-                                    <span className="dk-visually-hidden"> {pointsOf(total)}</span>
+                                    {total}{' '}
+                                    <span className="dk-visually-hidden">{pointsOf(total)}</span>
                                 </span>
                             </div>
                         </li>
@@ -329,8 +329,8 @@ export const GameTables = ({
                                                         onClick={() => void change(column.index)}
                                                     >
                                                         <span className="dk-visually-hidden">
-                                                            Change{' '}
-                                                        </span>
+                                                            Change
+                                                        </span>{' '}
                                                         Round {column.index + 1}
                                                     </Button>
                                                 ) : (
@@ -339,8 +339,8 @@ export const GameTables = ({
                                                 {column.result.state === 'scored' ? null : (
                                                     <>
                                                         <span className="dk-visually-hidden">
-                                                            ,{' '}
-                                                        </span>
+                                                            ,
+                                                        </span>{' '}
                                                         <div className="dk-note">
                                                             not yet counted
                                                         </div>
@@ -355,11 +355,10 @@ export const GameTables = ({
                                         <tr key={player}>
                                             <th scope="row">
                                                 {nameOf(player)}
-                                                <span className="dk-visually-hidden">, </span>
+                                                <span className="dk-visually-hidden">,</span>{' '}
                                                 <div className="dk-muted">
-                                                    {result.totals[player] ?? 0}
+                                                    {result.totals[player] ?? 0}{' '}
                                                     <span className="dk-visually-hidden">
-                                                        {' '}
                                                         in all
                                                     </span>
                                                 </div>

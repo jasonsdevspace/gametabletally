@@ -198,7 +198,7 @@ test("draws each game's tile on its own ground, apart from the band it sits on",
 }) => {
     await page.goto('/');
     const grounds = await page
-        .locator('.gtt-tile[data-game]')
+        .locator('.gtt-ground[data-game]')
         .evaluateAll((tiles) =>
             tiles.map((tile) => [
                 getComputedStyle(tile).backgroundColor,

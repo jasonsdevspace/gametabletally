@@ -62,7 +62,7 @@ const Finished = ({
                     <Link className="dk-row" href={recapFromHistory(game.id)}>
                         <span className="dk-row-text">
                             <span className="dk-row-title">{game.won}</span>
-                            <span className="dk-visually-hidden">, </span>
+                            <span className="dk-visually-hidden">,</span>{' '}
                             <span className="dk-row-detail">
                                 {game.game}, {game.date}. {game.players}.
                                 {game.rules === '' ? null : ` ${game.rules}`}

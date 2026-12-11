@@ -34,14 +34,15 @@
 /*
  * The website's titles and band headings, set in the serif through the kit's display face, at the
  * kit's normal weight, with the app's name on the first visit and a page's title at sizes of the
- * website's own. Set on the website's frame alone, so a screen for keeping score never asks for
- * the serif.
+ * website's own, and a band's heading at a page title's size. Set on the website's frame alone, so
+ * a screen for keeping score never asks for the serif.
  */
 .gtt-site {
     --dk-display-font: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
     --dk-display-weight: var(--dk-weight-normal);
     --dk-hero-title-size: clamp(3rem, 2rem + 5vw, 5rem);
     --dk-page-title-size: clamp(2rem, 1.6rem + 2vw, 3rem);
+    --dk-band-heading-size: var(--dk-page-title-size);
 }
 
 /* The header is the kit's site header. The app's mark keeps its own corners and strokes. */
@@ -104,72 +105,12 @@
     border-top: 1px solid var(--dk-line);
 }
 
-/* The games, each on a tile with its own ground and the lip under it. */
-.gtt-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--dk-space-5);
-    margin: var(--dk-space-6) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.gtt-tile {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 14rem;
-    padding: var(--dk-space-5);
-    overflow: hidden;
-    border: 1px solid var(--dk-line);
-    border-radius: var(--dk-radius-large);
-    background: var(--dk-tile-ground, var(--dk-surface));
-    box-shadow: var(--gtt-lip);
-    color: var(--dk-fg);
-}
-
-.gtt-tile h3 {
-    margin: 0;
-    font-size: var(--dk-text-title);
-}
-
-.gtt-tile p {
-    margin-block: var(--dk-space-1) 0;
-    color: var(--dk-muted);
-    font-size: var(--dk-text-small);
-}
-
-.gtt-tile .gtt-tile-players {
-    margin-block-start: var(--dk-space-3);
-    font-family: var(--dk-font-mono);
-    font-size: var(--dk-text-caption);
-}
-
 /*
- * A mark drawn large and faint, which says nothing a reader needs. It is drawn by the sheet, with
- * no words for a screen reader, so it is neither read aloud nor held to the contrast of text. The
- * first content is for a browser that cannot read the empty alternative text and drops the second.
+ * The games stand as the kit's cards, wide enough that the band's widest column holds three of
+ * them and never four, so the three games fill a row on a wide screen.
  */
-.gtt-tile::before {
-    content: attr(data-mark);
-    content: attr(data-mark) / '';
-    position: absolute;
-    top: var(--dk-space-3);
-    right: var(--dk-space-5);
-    font-family: var(--dk-display-font);
-    font-size: 7rem;
-    line-height: 1;
-    opacity: 0.13;
-}
-
-/*
- * A band's heading at a page title's size, the website's display size. The kit sets a band's
- * heading at its heading size and names no property a page sets for it, so the website sets it
- * here.
- */
-.gtt-band-heading {
-    font-size: var(--dk-page-title-size);
+.gtt-games {
+    --dk-tile-least: 17.5rem;
 }
 
 /* The points stand as the kit's group of sections, more to a row than its default allows. */

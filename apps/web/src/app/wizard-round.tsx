@@ -516,8 +516,7 @@ const HandView = ({
                         ) : null}
                     </span>
                     <span className="dk-numeral">
-                        <span className="dk-visually-hidden">, bid </span>
-                        {countOf(one) ?? 0}
+                        <span className="dk-visually-hidden">, bid</span> {countOf(one) ?? 0}
                     </span>
                 </li>
             ))}
