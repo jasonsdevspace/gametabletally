@@ -237,7 +237,7 @@ describe("the website's pages", () => {
         expect(screen.getByRole('button', { name: 'Install the app' })).toBeVisible();
     });
 
-    it('says on the about page what is counted, and that games and players are never sent', () => {
+    it('says on the about page what is counted, that games and players are never sent, and how to delete them', () => {
         at('/about/');
         const privacy = screen.getByRole('region', { name: 'Privacy' }).textContent;
         for (const words of [
@@ -250,6 +250,17 @@ describe("the website's pages", () => {
             'how long',
             'how far it was scrolled',
             'Global Privacy Control',
+            'The theme you choose',
+            'saved on the phone',
+            'Delete this game',
+            'Discard',
+            'Save to a file',
+            "Clearing the site's data",
+            'the counts waiting to be sent',
+            'the pages saved',
+            'cannot be undone',
+            'GitHub Pages',
+            'In effect since',
         ])
             expect(privacy).toContain(words);
     });

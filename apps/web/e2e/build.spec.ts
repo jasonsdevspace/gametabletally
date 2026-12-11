@@ -320,7 +320,7 @@ test('has each page fetch the shell and its own screen, and no other screen', ()
  */
 const FILE_BUDGET: Readonly<Record<string, number>> = {
     [SCREEN_FILES.start]: 1500,
-    [SCREEN_FILES.about]: 4500,
+    [SCREEN_FILES.about]: 5250,
     [SCREEN_FILES.install]: 1500,
     [SCREEN_FILES.play]: 1500,
     [SCREEN_FILES.new]: 3500,
