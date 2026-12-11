@@ -173,6 +173,12 @@ test("gives the about page's Privacy section its host's statement, a contact and
 }) => {
     await page.goto(hrefOf('about'));
     const privacy = page.getByRole('region', { name: 'Privacy' });
+    await expect(
+        privacy.getByRole('link', { name: "GitHub's Pages documentation" })
+    ).toHaveAttribute(
+        'href',
+        'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection'
+    );
     await expect(privacy.getByRole('link', { name: "GitHub's privacy statement" })).toHaveAttribute(
         'href',
         'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'

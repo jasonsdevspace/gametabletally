@@ -15,7 +15,11 @@ export const MAKER = 'https://github.com/jasonsdevspace';
 /** The app's repository on GitHub, where questions about privacy are asked as issues. */
 const SOURCE = 'https://github.com/jasonsdevspace/gametabletally';
 
-/** GitHub's privacy statement, under which GitHub Pages logs each request for the site. */
+/** GitHub's note on what GitHub Pages logs of each visit to a site it serves. */
+const PAGES_LOG =
+    'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection';
+
+/** GitHub's privacy statement, under which GitHub handles what it logs. */
 const GITHUB_PRIVACY =
     'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 
@@ -86,16 +90,16 @@ export const About = () => {
                         anywhere.
                     </p>
                     <p>
-                        To delete a finished game, open its recap and choose Delete this game. To
-                        delete a game still going, choose Discard beside it under Games in play,
-                        where the app opens.
+                        To delete a finished game, open its recap and press Delete this game. To
+                        delete a game still going, press Discard beside it on the screen the app
+                        opens to.
                     </p>
                     <p>
                         Clearing the site&apos;s data for gametabletally.com in your browser&apos;s
                         settings removes everything the app keeps on the phone: your games, the
                         counts waiting to be sent, the theme and the pages saved so the app works
-                        with no connection. It cannot be undone, so save your games to a file first
-                        if you want to keep them.
+                        with no connection. It cannot be undone, so press Save to a file under Your
+                        games first if you want to keep them.
                     </p>
                     <p>
                         To see how many people use it, the app counts visits with a service called
@@ -117,18 +121,19 @@ export const About = () => {
                         that asks sites not to track you, nothing is counted at all.
                     </p>
                     <p>
-                        GitHub Pages serves the site, and GitHub logs the IP address of each request
-                        for security, as{' '}
-                        <a href={GITHUB_PRIVACY}>GitHub&apos;s privacy statement</a> says.
+                        GitHub Pages serves the site, and GitHub keeps a record of each
+                        connection&apos;s address for security, as{' '}
+                        <a href={PAGES_LOG}>GitHub&apos;s Pages documentation</a> says, under{' '}
+                        <a href={GITHUB_PRIVACY}>GitHub&apos;s privacy statement</a>.
                     </p>
                     <p>
                         <a href={`${SOURCE}/issues`}>Open an issue on GitHub</a> to ask about any of
-                        this.
+                        this. You need a free GitHub account to open one.
                     </p>
                     <p>
                         In effect since{' '}
                         <time dateTime={PRIVACY_IN_EFFECT.date}>{PRIVACY_IN_EFFECT.words}</time>.
-                        Every change to this page is listed in{' '}
+                        Every change to this Privacy section is listed in{' '}
                         <a href={HISTORY}>the repository&apos;s history</a>.
                     </p>
                 </section>

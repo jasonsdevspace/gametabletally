@@ -254,7 +254,7 @@ describe("the website's pages", () => {
             'saved on the phone',
             'Delete this game',
             'Discard',
-            'Games in play',
+            'Save to a file',
             "Clearing the site's data",
             'the counts waiting to be sent',
             'the pages saved',
