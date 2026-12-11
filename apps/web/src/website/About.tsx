@@ -17,7 +17,7 @@ const SOURCE = 'https://github.com/jasonsdevspace/gametabletally';
 
 /** GitHub's note on what GitHub Pages logs of each visit to a site it serves. */
 const PAGES_LOG =
-    'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection';
+    'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection';
 
 /** GitHub's privacy statement, under which GitHub handles what it logs. */
 const GITHUB_PRIVACY =

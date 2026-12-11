@@ -177,7 +177,7 @@ test("gives the about page's Privacy section its host's statement, a contact and
         privacy.getByRole('link', { name: "GitHub's Pages documentation" })
     ).toHaveAttribute(
         'href',
-        'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection'
+        'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection'
     );
     await expect(privacy.getByRole('link', { name: "GitHub's privacy statement" })).toHaveAttribute(
         'href',
