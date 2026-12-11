@@ -216,8 +216,8 @@ export const RoundDock = ({
             <div className="dk-app-dock-inline">
                 {changing ? (
                     <Button tall off={off} onClick={onCancel}>
-                        Cancel
-                        <span className="dk-visually-hidden"> the change to round {index + 1}</span>
+                        Cancel{' '}
+                        <span className="dk-visually-hidden">the change to round {index + 1}</span>
                     </Button>
                 ) : (
                     <Link className="dk-button dk-button-tall" href={hrefOf('scores', id)}>

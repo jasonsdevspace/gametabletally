@@ -113,9 +113,10 @@ const contrast = (one: string, two: string): number => {
 };
 
 describe("the app's sheet over the design kit", () => {
-    it("sets no kit color role, nor any kit property but the typefaces, the title sizes, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
+    it("sets no kit color role, nor any kit property but the typefaces, the title and band heading sizes, the lip, the tile ground, a button grid's columns, a band's room and a group's least width", () => {
         expect(Object.keys(sheets).length).toBeGreaterThan(0);
         expect([...app.keys()].filter((name) => name.startsWith('--dk-')).sort()).toEqual([
+            '--dk-band-heading-size',
             '--dk-band-room',
             '--dk-button-grid-columns',
             '--dk-button-press',
@@ -174,7 +175,11 @@ describe("the app's sheet over the design kit", () => {
         expect(app.get('--dk-panel-shadow')).toBe('var(--gtt-lip)');
         expect(app.get('--dk-tile-shadow')).toBe('var(--gtt-lip)');
         expect(app.get('--dk-button-press')).toBe('0 var(--gtt-lip-depth)');
-        expect(kit.has('--dk-button-shadow') || tokens.includes('--dk-button-shadow')).toBe(false);
+        // The kit gives the property no value of its own. Its one declaration keeps a host page's
+        // value out of a widget, and sets it to initial.
+        expect(
+            [...tokens.matchAll(/--dk-button-shadow\s*:\s*([^;]+);/g)].map(([, value]) => value)
+        ).toEqual(['initial']);
     });
 
     it.each(['--dk-bg', '--dk-surface', '--dk-raised'])(
@@ -200,7 +205,7 @@ describe("the app's sheet over the design kit", () => {
     const grounds = new Map(
         [
             ...rules.matchAll(
-                /:where\(\.gtt-tile, \.gtt-ground\)\[data-game='([a-z0-9-]+)'\]\s*\{[^}]*--dk-tile-ground:\s*var\((--[a-z0-9-]+)\)/g
+                /:where\(\.gtt-ground\)\[data-game='([a-z0-9-]+)'\]\s*\{[^}]*--dk-tile-ground:\s*var\((--[a-z0-9-]+)\)/g
             ),
         ].map(([, id = '', ground = '']) => [id, ground])
     );

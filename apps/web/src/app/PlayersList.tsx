@@ -81,7 +81,7 @@ export const PlayersList = ({
                             <Link className="dk-row" href={hrefOf('player', player.id)}>
                                 <span className="dk-row-text">
                                     <span className="dk-row-title">{player.name}</span>
-                                    <span className="dk-visually-hidden">, </span>
+                                    <span className="dk-visually-hidden">,</span>{' '}
                                     <span className="dk-row-detail">
                                         {gamesOf(read.played.get(player.id) ?? 0)}
                                     </span>
