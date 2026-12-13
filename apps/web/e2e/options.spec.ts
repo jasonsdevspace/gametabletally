@@ -1,6 +1,6 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
 import type { SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
+import { audit, buildGame, expect, type Page, recordLine, seed, test } from './support.js';
 
 /*
  * A game's rule options, as deployed: chosen by keyboard on the screen that starts a game, with the
@@ -116,22 +116,44 @@ test('says which bid the dealer cannot make under Plus or minus one, before it i
     await seed(page, [game], NAMES.map(player));
     await page.goto(hrefOf('game', 'g-1'));
     await expect(page.locator('.gtt-wizard-round')).toHaveText('Round 2 of 20');
-    await page.getByRole('button', { name: "Raise Ann's bid" }).click();
     const why =
         'The bids may not add up to 2, the cards each player holds, so Ben, bidding last, cannot bid 1.';
     // The words beside the bids, apart from the status line, which says them too.
     const shown = page.getByRole('region', { name: 'Bids' }).getByText(why);
-    // Cat has not bid, so the 0 shown is no bid yet, and nothing is said of Ben's.
-    await expect(shown).toBeHidden();
     const save = dock(page).getByRole('button', { name: 'Save the bids' });
-    await expect(save).not.toHaveAttribute('aria-disabled');
-    // A press on Ben's stepper lands on the bid he cannot make, which is shown and said with it.
-    await page.getByRole('button', { name: "Raise Ben's bid" }).click();
+    // The kit shows a stepper's buttons once it has attached it, so a press is heard.
+    for (const name of ["Raise Ann's bid", "Raise Ben's bid"])
+        await expect(page.getByRole('button', { name })).toBeVisible();
+    const said = await recordLine(page);
+    // Ann's press and Ben's in one task, the closest two presses can come, with what the bids
+    // show between them read in the same task.
+    const between = await page.evaluate((words) => {
+        const raise = (name: string) => {
+            const button = document.querySelector(
+                `button[aria-controls="bid-${name}"].dk-stepper-up`
+            );
+            if (!(button instanceof HTMLButtonElement)) throw new Error(`No raise for ${name}.`);
+            button.click();
+        };
+        raise('ann');
+        const bids = document.querySelector('[aria-label="Bids"]');
+        const save = [...document.querySelectorAll('button')].find(
+            (button) => button.textContent === 'Save the bids'
+        );
+        const state = {
+            shown: bids?.textContent.includes(words) ?? false,
+            held: save?.getAttribute('aria-disabled') ?? null,
+        };
+        raise('ben');
+        return state;
+    }, why);
+    // Cat has not bid, so the 0 shown is no bid yet, and nothing is said of Ben's.
+    expect(between).toEqual({ shown: false, held: null });
+    // A press on Ben's stepper lands on the bid he cannot make, which is shown at once.
     await expect(shown).toBeVisible();
-    // Each stepper's words stay on the line for their own time, so Ann's press is still there
-    // beside Ben's. Each says the words for the value it set, so hers says her bid alone, however
-    // soon his press came after it.
-    await expect(messages(page)).toHaveText(['1', `1. ${why}`]);
+    // Each press says its value alone, and the round says the bid Ben cannot make once, after the
+    // presses rest.
+    await expect.poll(said).toEqual(['1', '1', why]);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription(why);
     await expect(page.locator('#bid-ben')).toHaveAccessibleDescription(new RegExp(why));
