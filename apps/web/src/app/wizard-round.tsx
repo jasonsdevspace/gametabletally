@@ -611,7 +611,7 @@ const CountsView = ({
     );
 };
 
-/** How long a run of presses rests before the tricks still to enter are said, in milliseconds. */
+/** How long presses or typing rest before the round says what a count means, in milliseconds. */
 const SETTLE = 700;
 
 /**

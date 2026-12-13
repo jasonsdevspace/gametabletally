@@ -43,8 +43,8 @@ round lands on it, and a value only passed through says nothing of it.
 
 ## Consequences
 
-- The sentence comes about 0.7 seconds after the value, the round's settle, where it came with the
-  value before.
+- The sentence comes about 0.7 seconds after the last press, the round's settle, where it came with
+  the value before.
 - A dealer who steps onto the barred bid and off it before the presses rest hears nothing of it,
   and one who leaves it and lands on it again hears it again.
 - The words said for a count follow the round as drawn, so a press and a count typed say the same

@@ -434,7 +434,7 @@ describe('a round of Wizard', () => {
         expect(line.textContent).toBe('');
     });
 
-    /** Round 2 at its tricks, Ann and Ben each bid 1 and Cat 0, its tricks entered once rested. */
+    /** Round 2 at its tricks, Ann and Ben each bid 1 and Cat 0, its opening words said. */
     const tricksOf = async () => {
         await draw(
             wizard(
