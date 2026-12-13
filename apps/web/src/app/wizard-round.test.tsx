@@ -243,6 +243,24 @@ describe('a round of Wizard', () => {
         await heard(screenLine(), barredWords(1));
     });
 
+    it('says each press with the words for the value it set, however soon the next press comes', async () => {
+        await draw(plusMinusOne());
+        const ann = screen.getByRole('button', { name: "Raise Ann's bid" });
+        await waitFor(() => {
+            expect(ann).not.toHaveAttribute('aria-disabled', 'true');
+        });
+        // Both presses come before either message is put on the line, so Ann's is read once Ben's
+        // press has landed him on the bid he cannot make.
+        fireEvent.click(ann);
+        fireEvent.click(screen.getByRole('button', { name: "Raise Ben's bid" }));
+        await waitFor(() => {
+            expect([...screenLine().children].map((said) => said.textContent)).toEqual([
+                '1',
+                `1. ${barredWords(1)}`,
+            ]);
+        });
+    });
+
     it('says the barred bid once a bid typed lands the dealer on it', async () => {
         await draw(plusMinusOne());
         setCount('bid-ann', 1);

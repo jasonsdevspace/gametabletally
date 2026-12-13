@@ -257,7 +257,7 @@ const Count = ({
     readonly off: boolean;
     readonly onText: (text: string) => void;
     /** The page's words said after the value of each press, read as the press is said. */
-    readonly pressWords?: (() => string) | undefined;
+    readonly pressWords?: ((value: string) => string) | undefined;
     /** The id of the page's own words that describe the count too, such as a bid it cannot be. */
     readonly describedBy?: string | undefined;
     /** Called as focus moves into the stepper, its buttons or its value. */
@@ -291,7 +291,10 @@ const Count = ({
         () =>
             field.current === null
                 ? undefined
-                : attachStepper(field.current, { say, words: () => words.current?.() ?? '' }),
+                : attachStepper(field.current, {
+                      say,
+                      words: (value) => words.current?.(value) ?? '',
+                  }),
         [say]
     );
     return (
@@ -557,8 +560,8 @@ const CountsView = ({
     /** The bid the last to bid cannot make, in words, or an empty string. */
     readonly barred: string;
     readonly onText: (player: string, text: string) => void;
-    /** The words said after each press's value: the tricks still to enter, or a bid barred. */
-    readonly pressWords?: (() => string) | undefined;
+    /** The words a player's press says after the value it set: the tricks left, or a bid barred. */
+    readonly pressWords?: ((player: string, value: string) => string) | undefined;
     /** Called as focus moves into the dealer's stepper. */
     readonly onDealerFocus: () => void;
 }) => {
@@ -615,7 +618,7 @@ const CountsView = ({
                         onText={(text) => {
                             onText(one, text);
                         }}
-                        pressWords={pressWords}
+                        pressWords={(value) => pressWords?.(one, value) ?? ''}
                         describedBy={one === dealer && barred !== '' ? 'bids-barred' : undefined}
                         onFocusIn={one === dealer ? onDealerFocus : undefined}
                     />
@@ -663,10 +666,6 @@ const useBarred = ({
     const { blocked } = now;
     // The words as last said, so a press and the typing that follows it say them once.
     const spoken = useRef('');
-    const latest = useRef({ words, blocked });
-    useEffect(() => {
-        latest.current = { words, blocked };
-    });
     useEffect(() => {
         if (!blocked) spoken.current = '';
         if (!blocked || spoken.current === words) return undefined;
@@ -683,15 +682,20 @@ const useBarred = ({
             live = false;
         };
     }, [words, blocked, say]);
-    const pressWords = (): string => {
-        if (!latest.current.blocked) return '';
-        spoken.current = latest.current.words;
-        return latest.current.words;
+    /** The words a press says after its value, for the counts given: the bid barred, or nothing. */
+    const wordsFor = (countOf: (player: string) => number | null): string => {
+        if (phase !== 'bids') return '';
+        const set = barredNow({ game, playing, dealer, countOf, nameOf });
+        return set.blocked ? set.words : '';
+    };
+    /** Marks the words a press says as said, so the typing that follows says them once. */
+    const said = (pressed: string) => {
+        if (pressed !== '') spoken.current = pressed;
     };
     const onDealerFocus = () => {
         setFocusedAt(index);
     };
-    return { words, blocked, pressWords, onDealerFocus };
+    return { words, blocked, wordsFor, said, onDealerFocus };
 };
 
 /**
@@ -746,16 +750,22 @@ export const WizardRound = ({
     // words are marked said only as they are put on the line, so words the line dropped are said
     // with the next change.
     const spoken = useRef(left);
-    const leftNow = useRef(left);
-    const tricksNow = useRef(phase === 'tricks');
-    useEffect(() => {
-        leftNow.current = left;
-        tricksNow.current = phase === 'tricks';
-    });
-    const pressWords = () => {
-        if (!tricksNow.current) return barred.pressWords();
-        spoken.current = leftNow.current;
-        return leftNow.current;
+
+    // The words each player's last change says after its value, worked out from the counts that
+    // change set and kept with the count it set. A press is said a moment after it lands, so words
+    // read from the page as drawn by then would belong to a press on another stepper in between.
+    const pressed = useRef(
+        new Map<
+            string,
+            { readonly text: string; readonly words: string; readonly tricks: boolean }
+        >()
+    );
+    const pressWords = (one: string, value: string): string => {
+        const set = pressed.current.get(one);
+        if (set?.text !== value) return '';
+        if (set.tricks) spoken.current = set.words;
+        else barred.said(set.words);
+        return set.words;
     };
     useEffect(() => {
         if (phase !== 'tricks' || spoken.current === left) return undefined;
@@ -795,6 +805,21 @@ export const WizardRound = ({
     const change = (one: string, text: string) => {
         if (actionsOf.held()) return;
         summary.clear();
+        const all = counts.withText(one, text);
+        const countOf = (each: string) => countIn(all[each] ?? '', dealt);
+        pressed.current.set(
+            one,
+            phase === 'tricks'
+                ? {
+                      text,
+                      words: tricksLeftWords(
+                          playing.reduce((sum, each) => sum + (countOf(each) ?? 0), 0),
+                          dealt
+                      ),
+                      tricks: true,
+                  }
+                : { text, words: barred.wordsFor(countOf), tricks: false }
+        );
         counts.set(one, text);
         const texts = counts.setWith(one, text);
         const values = valuesOf(
