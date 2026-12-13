@@ -236,6 +236,7 @@ The choices with a real alternative, each with the option rejected and what it c
 3. [Rule options belong to the scoring package, and the published rule is the default](docs/decisions/0003-rule-options-belong-to-the-scoring-package.md)
 4. [Screens load on demand](docs/decisions/0004-screens-load-on-demand.md)
 5. [Every change to how a game scores is a new version of its rule set](docs/decisions/0005-every-change-to-scoring-is-a-new-version.md)
+6. [A press says its value, and the round says what it means once the presses rest](docs/decisions/0006-a-press-says-its-value.md)
 
 ## Names and trademarks
 

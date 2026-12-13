@@ -349,3 +349,24 @@ export const appLine = (page: Page): Locator => page.locator('#root > div[role="
  * list. The kit keeps words another part said in the same moment, so the line can hold two.
  */
 export const messages = (page: Page): Locator => appLine(page).locator(':scope > *');
+
+/**
+ * Records every message the app's status line adds from now on, in the order added, and gives a
+ * function that reads them, so a test holds all that was said rather than what is on the line at
+ * one moment.
+ */
+export const recordLine = async (page: Page) => {
+    await appLine(page).evaluate((line) => {
+        const added: string[] = [];
+        new MutationObserver((changes) => {
+            for (const change of changes)
+                for (const node of change.addedNodes) added.push(node.textContent ?? '');
+        }).observe(line, { childList: true });
+        Object.assign(window, { saidOnLine: added });
+    });
+    return () =>
+        page.evaluate(() => {
+            const added: unknown = Reflect.get(window, 'saidOnLine');
+            return Array.isArray(added) ? added.map(String) : [];
+        });
+};

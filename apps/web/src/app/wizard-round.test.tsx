@@ -91,6 +91,35 @@ const setCount = (id: string, value: number) => {
     if (input === null) throw new Error(`There is no count ${id}.`);
     fireEvent.change(input, { target: { value: String(value) } });
 };
+/** A stepper's button, once the kit has attached it and it takes a press. */
+const pressable = async (name: string) => {
+    const button = screen.getByRole('button', { name });
+    await waitFor(() => {
+        expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    });
+    return button;
+};
+/**
+ * Every message the screen's status line adds, in the order added, so a test holds all that was
+ * said rather than what is on the line at one moment.
+ */
+const recordLine = (): string[] => {
+    const added: string[] = [];
+    new MutationObserver((changes) => {
+        for (const change of changes)
+            for (const node of change.addedNodes) added.push(node.textContent ?? '');
+    }).observe(screenLine(), { childList: true });
+    return added;
+};
+/** Fakes the page's timers, and only those, so the database in memory keeps its own. */
+const fakeTimers = () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+};
+/** Lets the presses rest: every timer set runs out, and the line says all it was to say. */
+const rest = () =>
+    act(async () => {
+        await vi.runAllTimersAsync();
+    });
 
 describe('the words and numbers of a Wizard round', () => {
     it('reads a count typed as a whole number from nothing to the most, and nothing else', () => {
@@ -223,7 +252,7 @@ describe('a round of Wizard', () => {
         expect(await screen.findByText(barredWords(2))).toBeTruthy();
     });
 
-    it("says the barred bid with the value a press of the dealer's stepper lands on", async () => {
+    it("says the barred bid once a press of the dealer's stepper lands on it and rests", async () => {
         await draw(plusMinusOne());
         setCount('bid-ann', 1);
         fireEvent.click(screen.getByRole('button', { name: "Raise Cat's bid" }));
@@ -241,6 +270,51 @@ describe('a round of Wizard', () => {
         });
         fireEvent.click(raise);
         await heard(screenLine(), barredWords(1));
+    });
+
+    it('says the value of two presses in one moment, then the barred bid once they rest', async () => {
+        await draw(plusMinusOne());
+        const ann = await pressable("Raise Ann's bid");
+        const ben = await pressable("Raise Ben's bid");
+        const added = recordLine();
+        fakeTimers();
+        fireEvent.click(ann);
+        fireEvent.click(ben);
+        await rest();
+        expect(added).toEqual(['1', '1', barredWords(1)]);
+    });
+
+    it('says nothing of a barred bid the dealer only passes through', async () => {
+        await draw(plusMinusOne());
+        const ann = await pressable("Raise Ann's bid");
+        const ben = await pressable("Raise Ben's bid");
+        const added = recordLine();
+        fakeTimers();
+        fireEvent.click(ann);
+        fireEvent.click(ben);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(300);
+        });
+        fireEvent.click(ben);
+        await rest();
+        expect(added).toEqual(['1', '1', '2, the most']);
+    });
+
+    it('says the barred bid again each time the dealer lands on it after leaving it', async () => {
+        await draw(plusMinusOne());
+        const ann = await pressable("Raise Ann's bid");
+        const raise = await pressable("Raise Ben's bid");
+        const lower = screen.getByRole('button', { name: "Lower Ben's bid" });
+        const added = recordLine();
+        fakeTimers();
+        fireEvent.click(ann);
+        fireEvent.click(raise);
+        await rest();
+        fireEvent.click(raise);
+        await rest();
+        fireEvent.click(lower);
+        await rest();
+        expect(added).toEqual(['1', '1', barredWords(1), '2, the most', '1', barredWords(1)]);
     });
 
     it('says the barred bid once a bid typed lands the dealer on it', async () => {
@@ -360,7 +434,8 @@ describe('a round of Wizard', () => {
         expect(line.textContent).toBe('');
     });
 
-    it('says the tricks still to enter with the value a press sets, in one message', async () => {
+    /** Round 2 at its tricks, Ann and Ben each bid 1 and Cat 0, its opening words said. */
+    const tricksOf = async () => {
         await draw(
             wizard(
                 at(
@@ -373,9 +448,26 @@ describe('a round of Wizard', () => {
                 [saved({ ann: [1, 1], ben: [0, 0], cat: [0, 0] })]
             )
         );
+        fakeTimers();
         fireEvent.click(dockButton('Enter the tricks'));
+        await rest();
+    };
+
+    it("says a press's value alone, then the tricks still to enter once the presses rest", async () => {
+        await tricksOf();
+        const added = recordLine();
         fireEvent.click(screen.getByRole('button', { name: "Lower Ben's tricks" }));
-        await heard(screenLine(), tricksLeftWords(1, 2));
+        await rest();
+        expect(added).toEqual(['0, the least', tricksLeftWords(1, 2)]);
+    });
+
+    it('says the value of two presses on the tricks in one moment, then the tricks left once', async () => {
+        await tricksOf();
+        const added = recordLine();
+        fireEvent.click(screen.getByRole('button', { name: "Lower Ann's tricks" }));
+        fireEvent.click(screen.getByRole('button', { name: "Lower Ben's tricks" }));
+        await rest();
+        expect(added).toEqual(['0, the least', '0, the least', tricksLeftWords(0, 2)]);
     });
 
     it('lets go of the tricks still to enter, not yet said, once the round is saved', async () => {

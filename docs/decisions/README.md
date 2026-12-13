@@ -17,3 +17,6 @@ choice costs, and the test behind it. Each is written when the decision is made.
    set](0005-every-change-to-scoring-is-a-new-version.md): a correction to a wrong rule is a new
    version too, so a version means the same rules on every build, and every released answer is
    pinned.
+6. [A press says its value, and the round says what it means once the presses
+   rest](0006-a-press-says-its-value.md): the barred bid and the tricks still to enter are said by
+   the round's settle, once for each time the round lands on them.
