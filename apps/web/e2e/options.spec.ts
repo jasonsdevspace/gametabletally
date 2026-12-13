@@ -125,6 +125,11 @@ test('says which bid the dealer cannot make under Plus or minus one, before it i
     await expect(shown).toBeHidden();
     const save = dock(page).getByRole('button', { name: 'Save the bids' });
     await expect(save).not.toHaveAttribute('aria-disabled');
+    // Ann's press says her bid alone. Each stepper's words stay on the line for their own time,
+    // whatever is said after them, so Ben's press would share the line with Ann's for all but the
+    // moment between the two presses. Her words leave first, so the line holds his press alone.
+    await expect(messages(page)).toHaveText(['1']);
+    await expect(messages(page)).toHaveCount(0);
     // A press on Ben's stepper lands on the bid he cannot make, which is shown and said with it.
     await page.getByRole('button', { name: "Raise Ben's bid" }).click();
     await expect(shown).toBeVisible();
