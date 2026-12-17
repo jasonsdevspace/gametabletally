@@ -1,13 +1,13 @@
 /**
- * What the repository checks share: the files they read, whether a check was
- * run directly, what counts as a Dockerfile, and the workspace's packages.
+ * What the tests that read the whole repository share with the lint
+ * settings: the files they read and the workspace's packages.
  *
- * A check reads the repository its own file sits in, from the top, wherever
+ * A test reads the repository its own file sits in, from the top, wherever
  * it is started. It reads tracked files and new ones not yet added, and skips
  * whatever the repository ignores.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
  * Only the paths `wanted` keeps are opened, and a listed folder, such as a
  * submodule, is passed over.
  *
- * @param {string} scriptUrl the checking script's `import.meta.url`
+ * @param {string} scriptUrl the reading file's `import.meta.url`
  * @param {(path: string) => boolean} wanted
  * @returns {Map<string, string>}
  */
@@ -44,16 +44,6 @@ export const repositoryFiles = (scriptUrl, wanted) => {
     );
     return new Map(paths.map((path) => [path, readFileSync(path, 'utf8')]));
 };
-
-/**
- * Whether a script was run directly rather than imported, compared by real
- * path so a checkout reached through a symlink still runs.
- *
- * @param {string} scriptUrl the script's `import.meta.url`
- * @returns {boolean}
- */
-export const isRunDirectly = (scriptUrl) =>
-    process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(scriptUrl);
 
 /**
  * Every workspace package, as its path from the root, in the folders the

@@ -214,10 +214,11 @@ title and the body to the same check the commit hook runs.
     - `e2e/` holds the browser tests, and `scripts/` the scripts that draw the icons, write the
       pages ahead of time, list what the worker caches, serve the build and run the audit.
 - `docs/` holds the decision records and the shape of a saved game.
-- `scripts/` holds the Node version check, the shared file that lists the files each check reads,
-  and the tests that read the whole repository: the source condition and the workflows. The prose
-  check and the commit message check come from the `@jasonsdevspace/prose-check` package, run as
-  `npm run prose` and by the commit hook. The lint, format and TypeScript settings come from the
+- `scripts/` holds the shared file that lists the files each test reads, and the tests that read
+  the whole repository: the source condition and the workflows. The prose check and the commit
+  message check come from the `@jasonsdevspace/prose-check` package, run as `npm run prose` and by
+  the commit hook. The Node version check and the install check come from the
+  `@jasonsdevspace/repo-check` package, run as `npm run node-check` and `npm run installs`. The lint, format and TypeScript settings come from the
   `@jasonsdevspace/config` package, and `eslint.config.js` adds only the rules that name this
   repository's folders.
 - `.github/` holds the contributing guide, the security policy, the issue and pull request
