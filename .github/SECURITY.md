@@ -22,9 +22,9 @@ serve something other than the app's own files.
 
 ## Dependencies and licenses
 
-What ships is the app, which carries React and the design kit, and the scoring package, which
-depends on nothing, all under the MIT license. The tools used to build and check the project are
-not shipped. Among them, the accessibility checker and a CSS parser are under the Mozilla Public
+What ships is the app, which carries React and design-kit, and the scoring package, which depends
+on nothing, all under the MIT license. The tools used to build and check the project are not
+shipped. Among them, the accessibility checker and a CSS parser are under the Mozilla Public
 License, a lint plugin is under the GNU Lesser General Public License, and a package the
 Lighthouse audit depends on is under the Functional Source License. All are accepted for tools
 that run only in development.

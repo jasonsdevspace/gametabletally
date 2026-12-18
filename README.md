@@ -145,10 +145,10 @@ again.
 
 The app is drawn from
 [`@jasonsdevspace/design-kit`](https://www.npmjs.com/package/@jasonsdevspace/design-kit) with
-its colors as they are. `apps/web/src/styles/app.css` lays the app's typeface, the lip under a key
-and the grounds of the games over it, `apps/web/src/styles/website.css` lays out the website's
-pages and sets their display serif, and `apps/web/src/styles/screens.css` lays out what the screens
-for keeping score hold inside its app frame and tab bar.
+design-kit's colors as they are. `apps/web/src/styles/app.css` lays the app's typeface, the lip
+under a key and the grounds of the games over design-kit, `apps/web/src/styles/website.css` lays
+out the website's pages and sets their display serif, and `apps/web/src/styles/screens.css` lays
+out what the screens for keeping score hold inside design-kit's app frame and tab bar.
 
 <details>
 <summary>What CI checks on every pull request, and how a merge is deployed</summary>
