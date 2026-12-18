@@ -11,7 +11,8 @@ It keeps score for card games people already own: Flip 7, Skyjo and Wizard. One 
 around, each player's round goes in with a few taps, and the app keeps the running totals and says
 who is ahead. It is free at [gametabletally.com](https://gametabletally.com), installs from there
 to a phone's home screen, and works with no connection after the first visit. Games and players are
-saved on the phone. It is built on my [design kit](https://github.com/jasonsdevspace/design-kit).
+saved on the phone. It is built on my design system,
+[design-kit](https://github.com/jasonsdevspace/design-kit).
 
 **[Open the app](https://gametabletally.com/play/)** ·
 [Read how it was built](https://jasonsdevspace.com/projects/gametabletally/) ·
@@ -143,11 +144,11 @@ change to that file and a run of `npm run icons`, and a test fails where the ico
 again.
 
 The app is drawn from
-[`@jasonsdevspace/design-kit`](https://www.npmjs.com/package/@jasonsdevspace/design-kit) with the
-kit's colors as they are. `apps/web/src/styles/app.css` lays the app's typeface, the lip under a key
-and the grounds of the games over the kit, `apps/web/src/styles/website.css` lays out the website's
-pages and sets their display serif, and `apps/web/src/styles/screens.css` lays out what the screens
-for keeping score hold inside the kit's app frame and tab bar.
+[`@jasonsdevspace/design-kit`](https://www.npmjs.com/package/@jasonsdevspace/design-kit) with
+design-kit's colors as they are. `apps/web/src/styles/app.css` lays the app's typeface, the lip
+under a key and the grounds of the games over design-kit, `apps/web/src/styles/website.css` lays
+out the website's pages and sets their display serif, and `apps/web/src/styles/screens.css` lays
+out what the screens for keeping score hold inside design-kit's app frame and tab bar.
 
 <details>
 <summary>What CI checks on every pull request, and how a merge is deployed</summary>
