@@ -71,8 +71,31 @@ of a game or a player never leaves the phone, and no other address, a local buil
 them, is counted. Beside page views it counts a game started and a game finished, each with the
 game's name and nothing else, and an install where the browser reports one.
 
+The rest of this page is for engineers.
+
+## The gotchas, and the test behind each
+
+- Each game is scored by its published rules, Skyjo's doubling and Wizard's bids among them. Held to
+  the cases in [`packages/scoring/cases`](packages/scoring/cases) by
+  [`cases.test.ts`](packages/scoring/src/cases.test.ts).
+- A change to a saved round moves every total after it, and Undo puts it back. Tested in
+  [`edit-round.spec.ts`](apps/web/e2e/edit-round.spec.ts).
+- No total is saved, so a saved game and its score cannot disagree. Tested in
+  [`play.test.ts`](apps/web/src/play/play.test.ts).
+- A game goes on under the version of the rules it was started with. Tested in
+  [`play.test.ts`](apps/web/src/play/play.test.ts).
+- After one visit, every address opens with the connection off. Tested in
+  [`offline.spec.ts`](apps/web/e2e/offline.spec.ts).
+- A backup restores in another browser, and a merge is saved whole or not at all. Tested in
+  [`backup.spec.ts`](apps/web/e2e/backup.spec.ts) and
+  [`store.test.ts`](apps/web/src/store/store.test.ts).
+- What is counted never carries a player's name, a score or a game's id. Tested in
+  [`analytics.spec.ts`](apps/web/e2e/analytics.spec.ts).
+
+## How counting works
+
 <details>
-<summary>How counting works, offline too</summary>
+<summary>What is sent, what waits offline and when it is dropped</summary>
 
 With each page, Plausible also notes how long it stayed open and how far it was scrolled, and works
 out the country, browser and kind of device from the request without keeping the connection's
@@ -88,8 +111,6 @@ where Global Privacy Control is turned on while it is open. Marking the events a
 is done by hand in its dashboard.
 
 </details>
-
-The rest of this page is for engineers.
 
 ## Dev setup
 
@@ -162,18 +183,8 @@ npm run lighthouse
 ```
 
 `npm run e2e` runs the browser tests on a desktop and a phone profile, against the built files
-served as GitHub Pages serves them. They cover:
-
-- every address with no script, the not-found page and its 404
-- the sitemap and robots.txt served from the root with their own types, and the app's own screens
-  asking not to be indexed
-- an axe audit and a target size check of each page
-- the move between screens, and the start screen's game in play and its tab bar
-- a game of each kind started from the new game screen
-- a player added, renamed and removed with Undo
-- a backup saved in one browser and restored in another
-- each page fetching only its own screen's code, a screen still loading and one whose file is gone
-- every address opening with the connection off after one visit
+served as GitHub Pages serves them. They play each game through to its recap, open every address
+with the connection off, restore a backup in a second browser, and audit the pages with axe.
 
 Service workers are blocked in every browser test but those of the worker, so no other test reads a
 cached page. `npm run lighthouse` holds every page to a hundred for accessibility, and to ninety for
@@ -215,13 +226,13 @@ title and the body to the same check the commit hook runs.
     - `e2e/` holds the browser tests, and `scripts/` the scripts that draw the icons, write the
       pages ahead of time, list what the worker caches, serve the build and run the audit.
 - `docs/` holds the decision records and the shape of a saved game.
-- `scripts/` holds the shared file that lists the files each test reads, and the tests that read
-  the whole repository: the source condition and the workflows. The prose check and the commit
-  message check come from the `@jasonsdevspace/prose-check` package, run as `npm run prose` and by
-  the commit hook. The Node version check and the install check come from the
-  `@jasonsdevspace/repo-check` package, run as `npm run node-check` and `npm run installs`. The lint, format and TypeScript settings come from the
-  `@jasonsdevspace/config` package, and `eslint.config.js` adds only the rules that name this
-  repository's folders.
+- `scripts/` holds the shared file that lists the files each test reads, and the tests that read the
+  whole repository: the source condition, the workflows and the boundary between the packages. The
+  prose check and the commit message check come from the `@jasonsdevspace/prose-check` package, run
+  as `npm run prose` and by the commit hook. The Node version check and the install check come from
+  the `@jasonsdevspace/repo-check` package, run as `npm run node-check` and `npm run installs`. The
+  lint, format and TypeScript settings come from the `@jasonsdevspace/config` package, and
+  `eslint.config.js` adds only the rules that name this repository's folders.
 - `.github/` holds the contributing guide, the security policy, the issue and pull request
   templates, the README's mark, drawn by `npm run icons`, and its picture of a round, taken by hand
   from the live app, in `readme/`, and the workflows.
