@@ -81,7 +81,7 @@ The rest of this page is for engineers.
 - A change to a saved round moves every total after it, and Undo puts it back. Tested in
   [`edit-round.spec.ts`](apps/web/e2e/edit-round.spec.ts).
 - No total is saved, so a saved game and its score cannot disagree. Tested in
-  [`format.test.ts`](apps/web/src/store/format.test.ts).
+  [`play.test.ts`](apps/web/src/play/play.test.ts).
 - A game goes on under the version of the rules it was started with. Tested in
   [`play.test.ts`](apps/web/src/play/play.test.ts).
 - After one visit, every address opens with the connection off. Tested in
@@ -95,7 +95,7 @@ The rest of this page is for engineers.
 ## How counting works
 
 <details>
-<summary>How counting works, offline too</summary>
+<summary>What is sent, what waits offline and when it is dropped</summary>
 
 With each page, Plausible also notes how long it stayed open and how far it was scrolled, and works
 out the country, browser and kind of device from the request without keeping the connection's
@@ -227,7 +227,7 @@ title and the body to the same check the commit hook runs.
       pages ahead of time, list what the worker caches, serve the build and run the audit.
 - `docs/` holds the decision records and the shape of a saved game.
 - `scripts/` holds the shared file that lists the files each test reads, and the tests that read the
-  whole repository: the source condition, the boundary between the packages and the workflows. The
+  whole repository: the source condition, the workflows and the boundary between the packages. The
   prose check and the commit message check come from the `@jasonsdevspace/prose-check` package, run
   as `npm run prose` and by the commit hook. The Node version check and the install check come from
   the `@jasonsdevspace/repo-check` package, run as `npm run node-check` and `npm run installs`. The
