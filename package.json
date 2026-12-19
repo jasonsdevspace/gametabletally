@@ -28,7 +28,8 @@
         "prepare": "husky || true",
         "cases:outside-node": "npm run cases:outside-node --workspace=@gametabletally/scoring",
         "e2e": "npm run build && npm run e2e --workspace=@gametabletally/web",
-        "lighthouse": "npm run build && npm run lighthouse --workspace=@gametabletally/web"
+        "lighthouse": "npm run build && npm run lighthouse --workspace=@gametabletally/web",
+        "icons": "npm run icons --workspace=@gametabletally/web"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
