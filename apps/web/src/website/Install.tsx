@@ -69,7 +69,7 @@ export const Install = () => {
         <Website current="install">
             <div className="dk-page">
                 <p className="dk-eyebrow">A seat at every table</p>
-                <h1>Install the app</h1>
+                <h1 className="gtt-page-title">Install the app</h1>
                 <p className="dk-lead dk-muted">
                     Put Game Table Tally on your phone&apos;s home screen and it opens like any
                     other app, ready whenever the cards come out.

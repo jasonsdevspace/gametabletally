@@ -44,7 +44,7 @@ export const About = () => {
     return (
         <Website current="about">
             <div className="dk-page">
-                <h1>About</h1>
+                <h1 className="gtt-page-title">About</h1>
                 <p className="dk-lead dk-muted">
                     Game Table Tally keeps score at the game table, for free.
                 </p>

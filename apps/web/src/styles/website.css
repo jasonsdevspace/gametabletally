@@ -45,6 +45,26 @@
     --dk-band-heading-size: var(--dk-page-title-size);
 }
 
+/*
+ * design-kit holds a title to a share of a narrow phone's column that leaves a wide face room. The
+ * serif is much narrower and lighter, and at that share a section's heading in the sans reads as
+ * the larger of the two at a large text size. So the website's titles take a larger share, with
+ * design-kit's own floor, the body's size.
+ */
+.gtt-page-title {
+    font-size: min(
+        var(--dk-page-title-size),
+        max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 6)
+    );
+}
+
+.gtt-hero h1 {
+    font-size: min(
+        var(--dk-hero-title-size),
+        max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 6)
+    );
+}
+
 /* The header is the kit's site header. The app's mark keeps its own corners and strokes. */
 .gtt-mark {
     flex: none;
@@ -61,11 +81,18 @@
     stroke-linecap: round;
 }
 
-/* The line under the app's name, in the display face, as the website's own look. */
+/*
+ * The line under the app's name, in the display face, as the website's own look. On a narrow phone at
+ * a large text size the name is held to a share of the column, so the line is held to a smaller
+ * one and stays under it. It never goes under the body's size, as the name does not.
+ */
 .gtt-hero-line {
     font-family: var(--dk-display-font);
     font-weight: var(--dk-display-weight);
-    font-size: var(--dk-text-heading);
+    font-size: min(
+        var(--dk-text-heading),
+        max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 8)
+    );
     line-height: var(--dk-leading-tight);
     text-wrap: balance;
 }

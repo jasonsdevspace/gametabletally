@@ -160,7 +160,7 @@ export const Screen = ({ route }: { readonly route: Route }) => (
 export const ScreenLoading = ({ route }: { readonly route: Route }) => (
     <Website current={isRouteName(route.name) ? route.name : undefined}>
         <div className="dk-page" aria-busy="true">
-            <h1>{route.title}</h1>
+            <h1 className="gtt-page-title">{route.title}</h1>
             <p className="dk-loading">Loading the page.</p>
         </div>
     </Website>
@@ -195,7 +195,7 @@ const Notice = ({
 }) => (
     <Website reload={reload}>
         <div className="dk-page">
-            <h1>{title}</h1>
+            <h1 className="gtt-page-title">{title}</h1>
             {children}
         </div>
     </Website>
