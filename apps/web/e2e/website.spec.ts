@@ -104,6 +104,23 @@ for (const width of [320, 280])
         expect(line).toBeGreaterThanOrEqual(await sizeOf(page.locator('body')));
     });
 
+// The serif is lighter than the sans the sections' headings are set in, so a title only a little
+// larger than one of them reads as the lesser of the two.
+test("keeps the install page's title well over its sections' headings at twice the text size on the narrowest phone", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(hrefOf('install'));
+    await doubleTheText(page, page.getByRole('main').locator('.dk-eyebrow').first(), 'height');
+    const sizeOf = (level: 1 | 2) =>
+        page
+            .getByRole('main')
+            .getByRole('heading', { level })
+            .first()
+            .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    expect((await sizeOf(1)) / (await sizeOf(2))).toBeGreaterThanOrEqual(1.15);
+});
+
 test('marks the current page in the header by more than its color', async ({ page }) => {
     await page.goto(hrefOf('about'));
     const style = (name: string) =>
