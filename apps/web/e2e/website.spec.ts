@@ -88,17 +88,21 @@ for (const width of [320, 1280])
         }
     });
 
-test("draws the app's name larger than the line under it at twice the text size on the narrowest phone", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/');
-    await doubleTheText(page, page.getByRole('main').locator('.dk-eyebrow').first(), 'height');
-    const sizeOf = (locator: ReturnType<typeof page.locator>) =>
-        locator.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-    const name = await sizeOf(page.getByRole('heading', { level: 1 }));
-    expect(name).toBeGreaterThan(await sizeOf(page.locator('.gtt-hero-line')));
-});
+// On a phone the name is limited by the screen, so the line under it is held to less. On a screen
+// narrower still that share comes under the body's size, which the line keeps.
+for (const width of [320, 280])
+    test(`draws the line under the app's name smaller than the name and no smaller than the body, at twice the text size on a screen ${width} wide`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        await doubleTheText(page, page.getByRole('main').locator('.dk-eyebrow').first(), 'height');
+        const sizeOf = (locator: ReturnType<typeof page.locator>) =>
+            locator.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+        const line = await sizeOf(page.locator('.gtt-hero-line'));
+        expect(await sizeOf(page.getByRole('heading', { level: 1 }))).toBeGreaterThan(line);
+        expect(line).toBeGreaterThanOrEqual(await sizeOf(page.locator('body')));
+    });
 
 test('marks the current page in the header by more than its color', async ({ page }) => {
     await page.goto(hrefOf('about'));

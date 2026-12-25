@@ -64,12 +64,15 @@
 /*
  * The line under the app's name, in the display face, as the website's own look. On a narrow phone at
  * a large text size design-kit holds the name to a share of the column, so the line is held to a
- * smaller one and stays under it.
+ * smaller one and stays under it. It never goes under the body's size, as the name does not.
  */
 .gtt-hero-line {
     font-family: var(--dk-display-font);
     font-weight: var(--dk-display-weight);
-    font-size: min(var(--dk-text-heading), (100vw - 2 * var(--dk-space-4-held)) / 8);
+    font-size: min(
+        var(--dk-text-heading),
+        max(var(--dk-text-body), (100vw - 2 * var(--dk-space-4-held)) / 8)
+    );
     line-height: var(--dk-leading-tight);
     text-wrap: balance;
 }
