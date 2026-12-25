@@ -1,12 +1,13 @@
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf } from '../src/routes.js';
-import { audit, expect, fontsReady, test } from './support.js';
+import { audit, doubleTheText, expect, fontsReady, test } from './support.js';
 
 /*
  * The website's pages, the first visit, the install page and the about page, with the not-found
  * page beside them: read with no script, laid out at the narrowest phone and a laptop, the header's
- * links in view and the current one marked, and the browser's offer to install where it makes one.
+ * links in view and the current one marked, the app's name over its line at a large text size, and
+ * the browser's offer to install where it makes one.
  */
 
 const PAGES = ['/', '/install/', '/about/', '/no-such-page/'] as const;
@@ -86,6 +87,18 @@ for (const width of [320, 1280])
                 });
         }
     });
+
+test("draws the app's name larger than the line under it at twice the text size on the narrowest phone", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    await doubleTheText(page, page.getByRole('main').locator('.dk-eyebrow').first(), 'height');
+    const sizeOf = (locator: ReturnType<typeof page.locator>) =>
+        locator.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    const name = await sizeOf(page.getByRole('heading', { level: 1 }));
+    expect(name).toBeGreaterThan(await sizeOf(page.locator('.gtt-hero-line')));
+});
 
 test('marks the current page in the header by more than its color', async ({ page }) => {
     await page.goto(hrefOf('about'));
