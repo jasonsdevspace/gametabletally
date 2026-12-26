@@ -1,4 +1,4 @@
-import { hrefOf, NOT_FOUND_FILE, ROUTES } from '../src/routes.js';
+import { hrefOf, NOT_FOUND_FILE, ROUTES, titleOf } from '../src/routes.js';
 import { audit, expect, fontsReady, smallTargets, test } from './support.js';
 
 /*
@@ -21,24 +21,24 @@ test.describe('with no script', () => {
             await expect(page.locator('[aria-busy="true"], .dk-loading')).toHaveCount(0);
         });
 
-    test('an address that is not one serves the not-found page, with a 404 and a way to the start', async ({
+    test('an address that is not one serves the not-found page, with a 404, its title and its two ways on', async ({
         page,
     }) => {
         const response = await page.goto('/no-such-page/');
         expect(response?.status()).toBe(404);
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nothing at this address');
-        await expect(page.getByRole('link', { name: 'Back to the start' })).toHaveAttribute(
-            'href',
-            '/'
-        );
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+        await expect(page).toHaveTitle('Page not found, Game Table Tally');
+        const main = page.getByRole('main');
+        for (const [name, href] of [
+            ['Open the app', hrefOf('play')],
+            ['Back to the start', hrefOf('start')],
+        ] as const)
+            await expect(main.getByRole('link', { name })).toHaveAttribute('href', href);
     });
 });
 
-for (const { path, title } of [
-    ...ADDRESSES,
-    { path: '/no-such-page/', title: 'Nothing at this address' },
-])
-    test(`${path} takes over its page with no error, and passes the axe audit and the target size check`, async ({
+for (const { path, title } of [...ADDRESSES, { path: '/no-such-page/', title: 'Page not found' }])
+    test(`${path} takes over its page with its title and no error, and passes the axe audit and the target size check`, async ({
         page,
     }) => {
         // A page the browser draws differently from the prerender says so in the console.
@@ -54,6 +54,7 @@ for (const { path, title } of [
         });
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+        await expect(page).toHaveTitle(titleOf(title));
         await audit(page);
         expect(await smallTargets(page)).toEqual([]);
         // The not-found page's own 404 is the one error a browser reports, and only there.
@@ -93,7 +94,7 @@ test('moves between screens with no reload, and Back returns to the screen befor
     expect(await page.evaluate(() => 'stayed' in window)).toBe(true);
     await page.goBack();
     await expect(page).toHaveURL('/no-such-page/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nothing at this address');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
     expect(await page.evaluate(() => 'stayed' in window)).toBe(true);
 });
 

@@ -144,3 +144,8 @@
 .gtt-points {
     --dk-sections-least: 14rem;
 }
+
+/* The lip under each card the not-found page draws, in the color of the lip under a key. */
+.gtt-card-lip {
+    fill: var(--gtt-lip-color);
+}

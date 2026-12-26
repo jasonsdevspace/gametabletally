@@ -240,7 +240,7 @@ export const App = () => {
             {moving}
             <Boundary
                 key={place}
-                title={route?.title ?? 'Nothing at this address'}
+                title={route?.title ?? 'Page not found'}
                 failed={
                     <>
                         <ErrorPage />

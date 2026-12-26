@@ -38,16 +38,32 @@ describe('the app', () => {
         }
     );
 
-    it('draws the not-found page for an address that is not one, with a way to the start', () => {
+    it('draws the not-found page for an address that is not one: its words, the two ways on, then the cards and their caption', () => {
         window.history.pushState(null, '', '/no-such-page/');
         render(<App />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-            'Nothing at this address'
-        );
-        expect(screen.getByRole('link', { name: 'Back to the start' })).toHaveAttribute(
-            'href',
-            '/'
-        );
+        const main = screen.getByRole('main');
+        const drawing = within(main).getByRole('img', {
+            name: 'Three numbered cards in blue, green and gold that read 4, 0, 4',
+        });
+        const [app, start, ...others] = within(main).getAllByRole('link');
+        expect(others).toEqual([]);
+        expect(app).toHaveAttribute('href', '/play/');
+        expect(start).toHaveAttribute('href', '/');
+        // Each piece in the order the markup holds it, with the drawing by its name.
+        const pieces = [...main.querySelectorAll('p:not(:has(a)), h1, a, svg, figcaption')];
+        expect(
+            pieces.map((piece) =>
+                piece === drawing ? drawing.getAttribute('aria-label') : piece.textContent
+            )
+        ).toEqual([
+            'Error 404',
+            'Page not found',
+            'The page might have moved, or the link might have a typo in it.',
+            'Open the app',
+            'Back to the start',
+            'Three numbered cards in blue, green and gold that read 4, 0, 4',
+            "This page wasn't in the deck.",
+        ]);
     });
 
     it("keeps the app's frame and its toast as the visitor moves between screens for keeping score", () => {

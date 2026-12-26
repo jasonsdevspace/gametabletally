@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 /*
- * The app's icons are the kit's, which set their size by the text and their stroke by the kit's
- * own measure, so no icon in the app sets a width, a height or a stroke width of its own. The
- * app's mark, in the website's frame, is a drawing, not an icon, and keeps its own.
+ * The app's icons are design-kit's, which set their size by the text and their stroke by
+ * design-kit's own measure, so no icon in the app sets a width, a height or a stroke width of its
+ * own. The app's mark and the not-found page's cards, both in Website.tsx, are drawings, not icons,
+ * and keep their own.
  */
 
 const sources = import.meta.glob<string>(
