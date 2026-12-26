@@ -81,7 +81,7 @@ export const AddByName = ({
     const [adding, setAdding] = useState(false);
     const addButton = useBusy<HTMLButtonElement>();
     const [form, refuse] = useFormRefusal<HTMLFormElement>({
-        invalid: (failures) => {
+        onInvalid: (failures) => {
             setError(failures[0]?.words ?? '');
         },
     });

@@ -50,7 +50,7 @@ const RenameField = ({
     const [error, setError] = useState('');
     const say = useStatus();
     const [form, refuse] = useFormRefusal<HTMLFormElement>({
-        invalid: (failures) => {
+        onInvalid: (failures) => {
             setError(failures[0]?.words ?? '');
         },
     });
