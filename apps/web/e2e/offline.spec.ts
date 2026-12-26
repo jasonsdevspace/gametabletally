@@ -53,7 +53,8 @@ test('after one visit, every address opens with the connection off', async ({ pa
     const missing = await page.goto('/no-such-page/');
     expect(missing?.fromServiceWorker()).toBe(true);
     expect(missing?.status()).toBe(404);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nothing at this address');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+    await expect(page.getByRole('main').getByRole('img', { name: /4, 0, 4/ })).toBeVisible();
     // The app's script came from the cache too, so the page is taken over offline.
     await page.waitForFunction(() => document.documentElement.dataset['ready'] === 'true');
 });

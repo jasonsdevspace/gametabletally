@@ -5,7 +5,7 @@ import { type Loader, loader } from './loader.js';
 import { Link } from './navigation.js';
 import { FRAME_FILE, SCREEN_FILES } from './own-files.js';
 import { hrefOf, inApp, type Route, type RouteName, ROUTES } from './routes.js';
-import { Website } from './website/Website.js';
+import { LostCards, Website } from './website/Website.js';
 
 /**
  * The screens, one for each address. The website's pages, the first visit, the install page and
@@ -183,32 +183,40 @@ export const ScreenFailed = ({ offline = false }: { readonly offline?: boolean }
     </>
 );
 
-/** A page of the website that is not one of its addresses: its heading and its text. */
-const Notice = ({
-    title,
-    reload = false,
-    children,
-}: {
-    readonly title: string;
-    readonly reload?: boolean;
-    readonly children: ReactNode;
-}) => (
-    <Website reload={reload}>
-        <div className="dk-page">
-            <h1 className="gtt-page-title">{title}</h1>
-            {children}
+/**
+ * The page for an address that is not one, in the website's frame. The words and the ways on come
+ * before the drawing, so a phone shows both buttons without scrolling. The app is the first of
+ * them, since its start screen lists the games in play, each one press from its round.
+ */
+export const NotFound = () => (
+    <Website>
+        <div className="dk-band">
+            <div className="dk-band-hero">
+                <div className="dk-stack">
+                    <p className="dk-eyebrow">Error 404</p>
+                    <h1 className="gtt-page-title">Page not found</h1>
+                    <p className="dk-lead dk-muted">
+                        The page might have moved, or the link might have a typo in it.
+                    </p>
+                    <p className="dk-actions">
+                        <Link
+                            className="dk-button dk-button-accent dk-button-large"
+                            href={hrefOf('play')}
+                        >
+                            Open the app
+                        </Link>
+                        <Link className="dk-button dk-button-large" href={hrefOf('start')}>
+                            Back to the start
+                        </Link>
+                    </p>
+                </div>
+                <figure className="dk-stack">
+                    <LostCards />
+                    <figcaption className="dk-note">This page wasn&apos;t in the deck.</figcaption>
+                </figure>
+            </div>
         </div>
     </Website>
-);
-
-/** The page for an address that is not one, in the website's frame, with a way to the start. */
-export const NotFound = () => (
-    <Notice title="Nothing at this address">
-        <p>The page might have moved, or the link might have a typo in it.</p>
-        <p>
-            <Link href={ROUTES[0].path}>Back to the start</Link>
-        </p>
-    </Notice>
 );
 
 /**
@@ -216,13 +224,16 @@ export const NotFound = () => (
  * loads the start afresh, since whatever failed may still be held in memory.
  */
 export const ErrorPage = () => (
-    <Notice title="Something went wrong" reload>
-        <p>
-            This page could not be shown. Your saved games are still on this phone. Go back to the
-            start and try again.
-        </p>
-        <p>
-            <a href={ROUTES[0].path}>Back to the start</a>
-        </p>
-    </Notice>
+    <Website reload>
+        <div className="dk-page">
+            <h1 className="gtt-page-title">Something went wrong</h1>
+            <p>
+                This page could not be shown. Your saved games are still on this phone. Go back to
+                the start and try again.
+            </p>
+            <p>
+                <a href={ROUTES[0].path}>Back to the start</a>
+            </p>
+        </div>
+    </Website>
 );

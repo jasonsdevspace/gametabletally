@@ -58,7 +58,7 @@ export const prerender = async (): Promise<Prerendered[]> => {
         })),
         {
             file: NOT_FOUND_FILE,
-            title: titleOf('Nothing at this address'),
+            title: titleOf('Page not found'),
             markup: draw(`/${NOT_FOUND_FILE}`),
             files: [],
             noindex: false,
