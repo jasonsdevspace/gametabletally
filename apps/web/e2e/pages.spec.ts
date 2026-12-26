@@ -131,6 +131,49 @@ test('a page reached by its own file keeps the screen the build drew in it', asy
     expect(errors).toEqual([]);
 });
 
+for (const { width, height } of [
+    { width: 320, height: 568 },
+    { width: 1280, height: 800 },
+])
+    test(`a link opens its page at the top at ${width} wide, and Back returns to where the page was`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height });
+        const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+        const main = page.locator('#main');
+        await page.goto('/install/');
+        await page.waitForFunction(() => document.documentElement.dataset['ready'] === 'true');
+        await fontsReady(page);
+        // The footer's link leaves from the foot of the page, a scroll for Back to return to.
+        await page.getByRole('contentinfo').getByRole('link', { name: 'About the app' }).focus();
+        const left = await scrolled();
+        expect(left).toBeGreaterThan(0);
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL('/about/');
+        // The loading screen has the page's title too, and this heading only the page itself.
+        await expect(main.getByRole('heading', { name: 'How it works' })).toBeVisible();
+        await expect(main).toBeFocused();
+        expect(await scrolled()).toBe(0);
+        // The page is longer than the screen, so it could have opened further down.
+        expect(
+            await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+        ).toBeGreaterThan(200);
+
+        await page.goBack();
+        await expect(page).toHaveURL('/install/');
+        await expect(main).toBeFocused();
+        await expect.poll(scrolled).toBe(left);
+
+        await page.goForward();
+        await expect(page).toHaveURL('/about/');
+        await expect(main).toBeFocused();
+        // The next Tab starts from the new page's main region, and shows what it reaches.
+        await page.keyboard.press('Tab');
+        const reached = main.locator(':focus');
+        await expect(reached).toHaveCount(1);
+        await expect(reached).toBeInViewport({ ratio: 1 });
+    });
+
 test('runs with no service worker, so no test here reads a page a worker cached', async ({
     page,
 }) => {

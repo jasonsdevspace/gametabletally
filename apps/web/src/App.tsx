@@ -92,8 +92,10 @@ class Boundary extends Component<
 /**
  * Starts a move as a page load would: the code the new place draws is fetched, the frame's and the
  * screen's together, focus moves to the main region at once, as before the move the bar names the
- * new screen, and a wait that outlasts the kit's loading delay is said on the status line, since
- * the loading line itself is not heard. The page's first draw is no move.
+ * new screen, and a wait that outlasts design-kit's loading delay is said on the status line, since
+ * the loading line itself is not heard. Focus scrolls nothing, here or once the screen has drawn,
+ * since a move opens a page at its top, header included, and Back at the scroll it was left at. The
+ * page's first draw is no move.
  */
 const Moving = ({
     place,
@@ -113,7 +115,7 @@ const Moving = ({
         const stillWaiting = begin(place);
         if (!stillWaiting) return;
         if (route) fetchAt(route);
-        document.getElementById('main')?.focus();
+        document.getElementById('main')?.focus({ preventScroll: true });
         say(() => (stillWaiting() ? 'Loading the screen.' : null), { settle: 400 });
     }, [place, route, say, begin]);
     return null;
@@ -140,7 +142,7 @@ const Arrived = ({
         if (found) screenFound();
         if (!arrive(place)) return;
         const main = document.getElementById('main');
-        if (main && !main.contains(document.activeElement)) main.focus();
+        if (main && !main.contains(document.activeElement)) main.focus({ preventScroll: true });
     }, [place, arrive, found]);
     return null;
 };
