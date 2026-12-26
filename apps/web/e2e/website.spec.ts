@@ -6,8 +6,9 @@ import { audit, doubleTheText, expect, fontsReady, test } from './support.js';
 /*
  * The website's pages, the first visit, the install page and the about page, with the not-found
  * page beside them: read with no script, laid out at the narrowest phone and a laptop, the header's
- * links in view and the current one marked, the app's name over its line at a large text size, and
- * the browser's offer to install where it makes one.
+ * links in view and the current one marked, the app's name over its line at a large text size,
+ * the not-found page's cards readable in every theme, and the browser's offer to install where it
+ * makes one.
  */
 
 const PAGES = ['/', '/install/', '/about/', '/no-such-page/'] as const;
@@ -87,6 +88,110 @@ for (const width of [320, 1280])
                 });
         }
     });
+
+for (const width of [320, 1280])
+    test(`at ${width} wide the not-found page never scrolls sideways at twice the text size`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/no-such-page/');
+        await doubleTheText(page, page.getByRole('main').locator('.dk-eyebrow'), 'height');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+            width
+        );
+    });
+
+test('shows both ways on from the not-found page before its drawing, with no scrolling on the smallest phone', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/no-such-page/');
+    await fontsReady(page);
+    const main = page.getByRole('main');
+    const drawing = await main.getByRole('img').boundingBox();
+    for (const name of ['Open the app', 'Back to the start']) {
+        const way = main.getByRole('link', { name });
+        await expect(way).toBeInViewport({ ratio: 1 });
+        const box = await way.boundingBox();
+        expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(drawing?.y ?? 0);
+    }
+});
+
+// In a contrast theme the ground is the system's while a drawing keeps the page's own colors, so
+// the cards are read against each ground under each theme a visitor can have saved.
+for (const forcedColors of ['none', 'active'] as const)
+    for (const colorScheme of ['light', 'dark'] as const)
+        for (const theme of ['light', 'dark'] as const)
+            test(`keeps the not-found page's cards readable in the ${theme} theme on a ${colorScheme} system${forcedColors === 'active' ? ' in a contrast theme' : ''}`, async ({
+                page,
+            }) => {
+                await page.emulateMedia({ colorScheme, forcedColors });
+                await page.addInitScript(
+                    ([key, value]) => {
+                        localStorage.setItem(key, value);
+                    },
+                    [THEME_KEY, theme] as const
+                );
+                await page.goto('/no-such-page/');
+                await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+                const cards = await page
+                    .getByRole('main')
+                    .getByRole('img')
+                    .evaluate((drawing) => {
+                        type Color = readonly [number, number, number];
+                        const read = (color: string): Color => {
+                            const parts = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+                            if (!parts) throw new Error(`${color} is not a solid color`);
+                            return [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+                        };
+                        const luminance = (color: Color) => {
+                            const [r, g, b] = color.map((channel) => {
+                                const value = channel / 255;
+                                return value <= 0.04045
+                                    ? value / 12.92
+                                    : ((value + 0.055) / 1.055) ** 2.4;
+                            });
+                            return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+                        };
+                        const contrast = (one: Color, two: Color) => {
+                            const [a, b] = [luminance(one), luminance(two)];
+                            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+                        };
+                        const ground = read(getComputedStyle(document.body).backgroundColor);
+                        return [...drawing.querySelectorAll('g > g')].map((card) => {
+                            const drawn = getComputedStyle(
+                                card.querySelector('rect:not(.gtt-card-lip)') ?? card
+                            );
+                            const face = read(drawn.fill);
+                            return {
+                                // The card is told from the page by its face or by its edge.
+                                card: Math.max(
+                                    contrast(face, ground),
+                                    contrast(read(drawn.stroke), ground)
+                                ),
+                                // The number and each symbol, a see-through one as it is seen.
+                                marks: [...card.querySelectorAll('path')].map((mark) => {
+                                    const { fill, opacity } = getComputedStyle(mark);
+                                    const [r, g, b] = read(fill);
+                                    const over = Number(opacity);
+                                    const mix = (top: number, under: number) =>
+                                        top * over + under * (1 - over);
+                                    return contrast(
+                                        [mix(r, face[0]), mix(g, face[1]), mix(b, face[2])],
+                                        face
+                                    );
+                                }),
+                            };
+                        });
+                    });
+                expect(cards).toHaveLength(3);
+                // WCAG's least for a large number and for a shape that carries meaning.
+                for (const { card, marks } of cards) {
+                    expect(card).toBeGreaterThanOrEqual(3);
+                    expect(marks.length).toBeGreaterThan(1);
+                    for (const mark of marks) expect(mark).toBeGreaterThanOrEqual(3);
+                }
+            });
 
 // On a phone the name is limited by the screen, so the line under it is held to less. On a screen
 // narrower still that share comes under the body's size, which the line keeps.
