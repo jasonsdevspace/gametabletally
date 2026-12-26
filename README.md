@@ -167,9 +167,9 @@ again.
 The app is drawn from
 [`@jasonsdevspace/design-kit`](https://www.npmjs.com/package/@jasonsdevspace/design-kit) with
 design-kit's colors as they are. `apps/web/src/styles/app.css` lays the app's typeface, the lip
-under a key, the grounds of the games and the colors of the drawn cards over design-kit,
-`apps/web/src/styles/website.css` lays out the website's pages and sets their display serif, and
-`apps/web/src/styles/screens.css` lays out what the screens for keeping score hold inside
+under a key, the grounds of the games and the colors of the cards drawn on the not-found page over
+design-kit, `apps/web/src/styles/website.css` lays out the website's pages and sets their display
+serif, and `apps/web/src/styles/screens.css` lays out what the screens for keeping score hold inside
 design-kit's app frame and tab bar.
 
 <details>

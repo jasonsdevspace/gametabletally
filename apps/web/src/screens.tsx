@@ -186,7 +186,7 @@ export const ScreenFailed = ({ offline = false }: { readonly offline?: boolean }
 /**
  * The page for an address that is not one, in the website's frame. The words and the ways on come
  * before the drawing, so a phone shows both buttons without scrolling. The app is the first of
- * them, since its start screen lists the games in play, one press from a player's round.
+ * them, since its start screen lists the games in play, each one press from its round.
  */
 export const NotFound = () => (
     <Website>

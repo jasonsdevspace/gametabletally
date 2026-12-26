@@ -38,7 +38,7 @@ test.describe('with no script', () => {
 });
 
 for (const { path, title } of [...ADDRESSES, { path: '/no-such-page/', title: 'Page not found' }])
-    test(`${path} takes over its page with no error, and passes the axe audit and the target size check`, async ({
+    test(`${path} takes over its page with its title and no error, and passes the axe audit and the target size check`, async ({
         page,
     }) => {
         // A page the browser draws differently from the prerender says so in the console.

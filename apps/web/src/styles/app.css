@@ -1,10 +1,10 @@
 /*
- * The app's look: the design kit's, with the few things the app adds laid over it through the
- * kit's own roles. The kit's colors stay as they are, so no rule here sets a kit color role, and
- * no rule names a kit class. This sheet adds the typeface, the lip under a key, a raised panel and
- * a tile, the grounds of the games as the kit's tile ground, and the colors of the drawn cards.
- * website.css lays out the website's pages, and screens.css lays out what the screens for keeping
- * score hold.
+ * The app's look: design-kit's, with the few things the app adds laid over it through design-kit's
+ * own roles. design-kit's colors stay as they are, so no rule here sets one of its color roles, and
+ * no rule names a dk- class. This sheet adds the typeface, the lip under a key, a raised panel
+ * and a tile, the grounds of the games as design-kit's tile ground, and the colors of the cards
+ * drawn on the not-found page. website.css lays out the website's pages, and screens.css lays out
+ * what the screens for keeping score hold.
  */
 @import '@jasonsdevspace/design-kit/tokens.css';
 @import '@jasonsdevspace/design-kit/base.css';

@@ -7,8 +7,8 @@ import { audit, doubleTheText, expect, fontsReady, test } from './support.js';
  * The website's pages, the first visit, the install page and the about page, with the not-found
  * page beside them: read with no script, laid out at the narrowest phone and a laptop, the header's
  * links in view and the current one marked, the app's name over its line at a large text size,
- * the not-found page's cards readable in every theme, and the browser's offer to install where it
- * makes one.
+ * the not-found page's two ways on in view and its cards readable in every theme, and the browser's
+ * offer to install where it makes one.
  */
 
 const PAGES = ['/', '/install/', '/about/', '/no-such-page/'] as const;
@@ -169,7 +169,7 @@ for (const forcedColors of ['none', 'active'] as const)
                                     contrast(face, ground),
                                     contrast(read(drawn.stroke), ground)
                                 ),
-                                // The number and each symbol, a see-through one as it is seen.
+                                // The number and the symbols, a see-through one as it is seen.
                                 marks: [...card.querySelectorAll('path')].map((mark) => {
                                     const { fill, opacity } = getComputedStyle(mark);
                                     const [r, g, b] = read(fill);

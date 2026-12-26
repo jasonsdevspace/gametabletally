@@ -93,8 +93,9 @@ const Card = ({
 /**
  * The not-found page's drawing: three cards that read 4, 0, 4, in the blue, green and gold of the
  * front page's photo. It is drawn in the page's own markup rather than served as a picture, so it
- * is sharp at any size and opens with no connection as part of the page. The numbers are outlines,
- * so they need no font. The colors are the card colors app.css holds.
+ * is sharp at any size, takes its colors from the style sheets, and adds no file for the service
+ * worker to save on every phone. The numbers are outlines, so they need no font. The colors are the
+ * card colors app.css holds.
  */
 export const LostCards = () => (
     <svg
