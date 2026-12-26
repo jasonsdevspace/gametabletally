@@ -149,7 +149,8 @@ for (const { width, height } of [
         expect(left).toBeGreaterThan(0);
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL('/about/');
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('About');
+        // The loading screen has the page's title too, and this heading only the page itself.
+        await expect(main.getByRole('heading', { name: 'How it works' })).toBeVisible();
         await expect(main).toBeFocused();
         expect(await scrolled()).toBe(0);
         // The page is longer than the screen, so it could have opened further down.
