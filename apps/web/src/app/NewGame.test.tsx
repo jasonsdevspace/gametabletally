@@ -265,7 +265,8 @@ describe('the new game screen', () => {
 
     it('says which seat deals first in Wizard, as the scoring package deals, and in no other game', async () => {
         await draw(undefined, '/new/?game=wizard');
-        const words = /^In Wizard, seat (\d+) deals the first round\.$/;
+        const words =
+            /^In Wizard, put the first dealer in seat (\d+), then go around to the left\.$/;
         const line = screen.getByText(words);
         // Read before the first control that seats a player.
         const add = screen.getByRole('button', { name: 'Add Ben' });
@@ -283,7 +284,7 @@ describe('the new game screen', () => {
         ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         for (const other of ['Flip 7', 'Skyjo']) {
             fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${other}`) }));
-            expect(screen.queryByText(/deals the first round/)).toBeNull();
+            expect(screen.queryByText(/first dealer/)).toBeNull();
         }
     });
 

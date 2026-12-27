@@ -195,7 +195,9 @@ const NONE: readonly SavedPlayer[] = [];
  */
 const FirstDealer = ({ game }: { readonly game: Game | undefined }) =>
     game?.id === 'wizard' ? (
-        <p className="dk-field-hint">In Wizard, seat 1 deals the first round.</p>
+        <p className="dk-note">
+            In Wizard, put the first dealer in seat 1, then go around to the left.
+        </p>
     ) : null;
 
 /**
