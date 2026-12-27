@@ -7,24 +7,6 @@
  */
 
 /*
- * The frame's bar. Its mark is for looks alone, so where the bar is short for its text, as on a
- * phone at twice the text size, the mark gives its room to the title and the screen's action, and
- * no word of the title breaks. Under 16rem wide design-kit gives the title a row of its own, and
- * the mark keeps its place over it.
- */
-.gtt-bar {
-    container-type: inline-size;
-}
-
-@media (width >= 16rem) {
-    @container (width < 11rem) {
-        .gtt-bar > .gtt-mark {
-            display: none;
-        }
-    }
-}
-
-/*
  * A section a link in the rules leads to stops short of the panel's edge, so its ring shows whole.
  */
 .gtt-rules :is(h3, h4) {
