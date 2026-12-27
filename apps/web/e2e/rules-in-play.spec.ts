@@ -264,6 +264,39 @@ for (const [way, leave] of Object.entries({
         await expect(page).toHaveURL(hrefOf('play'));
     });
 
+test('keeps the panel open where Rules is pressed before a leftover mark is left', async ({
+    page,
+}) => {
+    await openGame(page, await newGame('skyjo'));
+    await openRules(page);
+    // The press lands once the page has asked to go back off the mark, and before it has gone.
+    await page.addInitScript(() => {
+        const back = window.history.back.bind(window.history);
+        window.history.back = () => {
+            window.history.back = back;
+            window.addEventListener('popstate', () => {
+                document.documentElement.dataset['landed'] = '';
+            });
+            back();
+            queueMicrotask(() => {
+                document.querySelector<HTMLElement>('header [aria-haspopup="dialog"]')?.click();
+            });
+        };
+    });
+    const entries = await page.evaluate(() => window.history.length);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('html')).toHaveAttribute('data-landed');
+    await expect(panel(page)).toBeVisible();
+    await expect(title(page)).toBeFocused();
+    expect(await page.evaluate((): unknown => window.history.state)).toEqual({ over: true });
+    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+    await page.goBack();
+    await closed(page);
+    await expect(page).toHaveURL(hrefOf('game', 'g-1'));
+    await expect(rules(page)).toBeFocused();
+});
+
 test.describe('with the worker', () => {
     test.use({ serviceWorkers: 'allow' });
 
@@ -366,16 +399,138 @@ for (const { state, offline } of [
         await expect(page.locator('.dk-toast[data-shown]')).toHaveCount(0);
     });
 
-test("leaves the round as it was where the panel's own file did not load", async ({ page }) => {
-    await page.route(`**${scriptOf(RULES_PANEL_FILE)}`, (route) => route.abort());
-    await page.goto('/');
-    await seed(page, [await newGame('skyjo')], PLAYERS);
-    const refused = page.waitForEvent('requestfailed');
-    await page.goto(hrefOf('game', 'g-1'));
-    await refused;
+/** Opens a game of Skyjo whose panel's file did not load, and loads once it is let. */
+const openWithNoPanel = async (page: Page) => {
+    const panelFile = { asked: 0, loads: false, wait: Promise.resolve() };
+    await page.route(`**${scriptOf(RULES_PANEL_FILE)}`, async (route) => {
+        panelFile.asked += 1;
+        await panelFile.wait;
+        if (panelFile.loads) await route.continue();
+        else await route.abort();
+    });
+    await openGame(page, await newGame('skyjo'));
+    return panelFile;
+};
+
+/** Taps a lone minus, which only the screen holds, and returns what holds the round to it. */
+const tapMinus = async (page: Page) => {
+    const minus = page
+        .getByRole('toolbar', { name: 'Number pad' })
+        .getByRole('button', { name: 'Minus' });
+    await minus.click();
+    return () => expect(minus).toHaveAttribute('aria-pressed', 'true');
+};
+
+const toast = (page: Page) => page.locator('.dk-toast[data-shown]');
+const NOT_SHOWN = 'The rules could not be shown.';
+
+test("opens the rules from one press where the panel's own file did not load at first", async ({
+    page,
+}) => {
+    const panelFile = await openWithNoPanel(page);
+    const kept = await tapMinus(page);
+    // No one has asked for the rules yet, so nothing is said of them. Read once and not waited for,
+    // since a toast with no action leaves by itself.
+    expect(await page.getByText(NOT_SHOWN).count()).toBe(0);
+    expect(await toast(page).count()).toBe(0);
+    panelFile.loads = true;
+    await rules(page).click();
+    await expect(title(page)).toBeFocused();
+    await expect(panel(page).getByRole('heading', { name: 'Setting up' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expect(rules(page)).toBeFocused();
+    await kept();
+    // From then on the button is the panel's own.
+    await openRules(page);
+    await page.goBack();
+    await closed(page);
+    await expect(rules(page)).toBeFocused();
+});
+
+for (const { state, offline } of [
+    { state: 'online', offline: false },
+    { state: 'with no connection', offline: true },
+])
+    test(`says over the round that the panel's own file did not load again ${state}, and keeps the button`, async ({
+        page,
+        context,
+    }) => {
+        const panelFile = await openWithNoPanel(page);
+        const kept = await tapMinus(page);
+        await context.setOffline(offline);
+        await rules(page).click();
+        const message = toast(page).locator('.dk-toast-message');
+        await expect(message).toHaveText(
+            offline ? `${NOT_SHOWN} They need a connection the first time.` : NOT_SHOWN
+        );
+        await expect(rules(page)).toBeFocused();
+        await kept();
+        await audit(page);
+        panelFile.loads = true;
+        await context.setOffline(false);
+        await rules(page).click();
+        await expect(title(page)).toBeFocused();
+    });
+
+test('asks for the panel once however often Rules is pressed while it is on its way', async ({
+    page,
+}) => {
+    const panelFile = await openWithNoPanel(page);
+    const { asked } = panelFile;
+    let release = (): void => undefined;
+    panelFile.wait = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await rules(page).click();
+    // The second press lands on a button that says it is off, which a click would wait out.
+    await rules(page).click({ force: true });
+    await expect(rules(page)).toHaveAttribute('aria-disabled', 'true');
+    // Counts each message as it is shown, since the second would read the same as the first.
+    await page.locator('.dk-toast').evaluate((one) => {
+        one.dataset['told'] = '0';
+        new MutationObserver((changes) => {
+            if (changes.some(({ addedNodes }) => addedNodes.length > 0))
+                one.dataset['told'] = String(Number(one.dataset['told']) + 1);
+        }).observe(one.querySelector('.dk-toast-message') ?? one, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+        });
+    });
+    release();
+    await expect(toast(page)).toContainText(NOT_SHOWN);
+    expect(panelFile.asked).toBe(asked + 1);
+    await expect(page.locator('.dk-toast')).toHaveAttribute('data-told', '1');
+});
+
+test('keeps a waiting Undo beside the words that the rules did not load', async ({ page }) => {
+    const panelFile = await openWithNoPanel(page);
+    await page
+        .getByRole('toolbar', { name: 'Number pad' })
+        .getByRole('button', { name: '5', exact: true })
+        .click();
+    await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
+    await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
+    const message = toast(page).locator('.dk-toast-message');
+    const undo = toast(page).getByRole('button', { name: 'Undo' });
+    const summary = (await message.textContent()) ?? '';
+    for (const press of ['the first', 'the second'])
+        await test.step(press, async () => {
+            await rules(page).click();
+            await expect(message).toHaveText(`${NOT_SHOWN} ${summary}`);
+            await expect(undo).toBeVisible();
+            await expect(rules(page)).toBeFocused();
+        });
+    // Once the rules do load, the summary is as it was.
+    panelFile.loads = true;
+    await rules(page).click();
+    await expect(title(page)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expect(message).toHaveText(summary);
+    await undo.click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
-    await expect(page.getByText('could not be shown')).toHaveCount(0);
-    await expect(rules(page)).toHaveCount(0);
 });
 
 for (const theme of ['light', 'dark'] as const)

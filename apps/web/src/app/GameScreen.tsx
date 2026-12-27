@@ -12,6 +12,7 @@ import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
 import { type GameWithDraft, isChanging } from './round.js';
+import { RulesAgain } from './rules-failed.js';
 import { type Summary, useDiscard, useSummary } from './summary.js';
 
 /*
@@ -68,13 +69,36 @@ const GameActions = ({
     );
 };
 
-/**
- * The way to the game's rules, in the bar once its panel's file is in. One that did not load leaves
- * the bar as it was and the round alone, and is asked for again the next time the screen opens.
- */
-const Rules = ({ saved }: { readonly saved: SavedGame }) => {
+/** The button and its panel, once their file is in. */
+const Panel = ({ saved, opened }: { readonly saved: SavedGame; readonly opened: boolean }) => {
     const { RulesPanel } = use(RULES_PANEL.load());
-    return <RulesPanel saved={saved} />;
+    return <RulesPanel saved={saved} opened={opened} />;
+};
+
+/**
+ * The way to the game's rules, in the bar once the first try at its panel's file is over. Where
+ * the file did not load, the round is left alone, and a press on the button fetches it again and
+ * opens the panel.
+ */
+const Rules = ({ saved, tell }: { readonly saved: SavedGame; readonly tell: Summary['tell'] }) => {
+    const [opened, setOpened] = useState(false);
+    return (
+        <Contained
+            failed={(again) => (
+                <RulesAgain
+                    tell={tell}
+                    onLoaded={() => {
+                        setOpened(true);
+                        again();
+                    }}
+                />
+            )}
+        >
+            <Suspense fallback={null}>
+                <Panel saved={saved} opened={opened} />
+            </Suspense>
+        </Contained>
+    );
 };
 
 /** The round being entered of one game, drawn from the model as it stands. */
@@ -131,11 +155,7 @@ const Entry = ({
     // the screen around it stays drawn.
     return (
         <>
-            <Contained failed={() => null}>
-                <Suspense fallback={null}>
-                    <Rules saved={game.saved} />
-                </Suspense>
-            </Contained>
+            <Rules saved={game.saved} tell={summary.tell} />
             <Suspense
                 fallback={
                     <div aria-busy="true">

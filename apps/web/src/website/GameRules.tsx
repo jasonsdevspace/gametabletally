@@ -26,7 +26,7 @@ export const GameRules = ({
 }) => {
     const game = gameOf(id);
     // With no option given, which is the published rules.
-    const words = wordsOf({});
+    const words = wordsOf({}, 'choosing');
     return (
         <Website current={`rules-${id}`}>
             <div className="dk-page">

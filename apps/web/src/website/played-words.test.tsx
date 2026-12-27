@@ -2,11 +2,11 @@ import { type Game, GAMES, score, type WizardEntry } from '@gametabletally/scori
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { changedFromPublished } from '../app/options.js';
+import { changedFromPublished } from '../app/changed-options.js';
 import { flip7Words } from './Flip7Rules.js';
 import { type Played, RulesContents, RulesSections, type WordsOf } from './RulesSections.js';
 import { skyjoWords } from './SkyjoRules.js';
-import { wizardWords } from './WizardRules.js';
+import { WizardRules, wizardWords } from './WizardRules.js';
 
 /*
  * A game's rules as the panel over a round draws them, told the options the game was started with
@@ -30,7 +30,7 @@ const gameNamed = (id: string): Game => {
 
 /** A game's rules as the panel draws them, with a way to read the words of one section. */
 const drawn = (id: string, played: Played) => {
-    const words = WORDS[id]?.(played);
+    const words = WORDS[id]?.(played, 'playing');
     if (!words) throw new Error(`No rules are named ${id}.`);
     const { container } = render(
         <>
@@ -114,7 +114,7 @@ describe("a game's rules over a round", () => {
         expect(overAt(game.id, total - step, played)).toBe(false);
     });
 
-    /** Whether the package takes a second round of two cards with these bids, by its dealer, b. */
+    /** Whether the package takes a second round of two cards with these bids, in which b deals. */
     const takes = (played: Played, lead: 'a' | 'b', bids: readonly [number, number, number]) => {
         const entry = (bid: number, tricks?: number): WizardEntry =>
             tricks === undefined ? { bid } : { bid, tricks };
@@ -140,10 +140,11 @@ describe("a game's rules over a round", () => {
         {
             on: 'nothing',
             played: {},
-            answer: 'They can add up to more, fewer or the same. Two options in the app can stop them',
+            answer: 'No. They can add up to more, fewer or the same.',
             chosen: 'This game follows the published rules, which let anyone bid any number.',
             line: [],
-            // The same bids three times: a dealer ahead, one behind, and one ahead who bids 0.
+            // Bids that add up to the tricks: from a dealer ahead who bids 1, from one behind who
+            // bids 1, and from one ahead who bids 0.
             taken: [true, true, true],
         },
         {
@@ -180,6 +181,28 @@ describe("a game's rules over a round", () => {
             takes(one.played, 'a', [1, 1, 0]),
             takes(one.played, 'b', [1, 0, 1]),
         ]).toEqual(one.taken);
+    });
+
+    it('leave out what Wizard says only to someone choosing a game, which its page says', () => {
+        const { section } = drawn('wizard', {});
+        expect(section('setup')).toContain('The deal then passes to the left each round.');
+        const { container } = render(<WizardRules />);
+        const page = (name: string) =>
+            container.querySelector(`#${name}`)?.closest('section')?.textContent ?? '';
+        for (const [name, words] of [
+            [
+                'setup',
+                ' When you add the players to the app, start with the first dealer and go to the left.',
+            ],
+            [
+                'questions',
+                ' Two options in the app can stop them from adding up to exactly that number.',
+            ],
+        ] as const) {
+            expect(page(name)).toContain(words);
+            // Nothing else of the section differs, so what is left reads on without the sentence.
+            expect(section(name)).toBe(page(name).replace(words, ''));
+        }
     });
 
     it.each(GAMES.map(({ name, id }) => [name, id] as const))(

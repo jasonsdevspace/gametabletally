@@ -1,9 +1,9 @@
 /**
- * Back closes a dialog opened over the screen, as a phone's Back and an iPhone's swipe are used to,
- * rather than leaving the screen under it. Opening one adds an entry to the history with the same
- * address and a mark in its state, and a Back off the mark closes the dialog. Closed any other way,
- * the dialog goes back off the mark itself, so no later Back does nothing. A mark arrived at with
- * the dialog closed, as after a reload or by Forward, is left the same way.
+ * Back closes a dialog opened over the screen, as people expect of a phone's Back button and an
+ * iPhone's swipe, rather than leaving the screen under it. Opening one adds an entry to the history
+ * with the same address and a mark in its state, and a Back off the mark closes the dialog. Closed
+ * any other way, the dialog goes back off the mark itself, so no later Back does nothing. A mark
+ * arrived at with the dialog closed, as after a reload or by Forward, is left the same way.
  */
 
 const marked = (): boolean => {
@@ -17,7 +17,7 @@ let leaving = false;
 const leave = (): void => {
     if (leaving || !marked()) return;
     leaving = true;
-    // Added after each dialog's own listener, so those still read who asked.
+    // Added after the listener of the dialog that asked, so that one still reads who asked.
     window.addEventListener(
         'popstate',
         () => {
@@ -34,7 +34,6 @@ const mark = (): void => {
 
 /** Has Back close a dialog until the signal aborts, and returns what marks it as opened. */
 export const attachBack = (dialog: HTMLDialogElement, signal: AbortSignal): (() => void) => {
-    leave();
     window.addEventListener(
         'popstate',
         () => {
@@ -51,5 +50,7 @@ export const attachBack = (dialog: HTMLDialogElement, signal: AbortSignal): (() 
     dialog.addEventListener('close', leave, { signal });
     // A dialog taken off the page while it is open closes with no event of its own.
     signal.addEventListener('abort', leave, { once: true });
+    // A mark left by a reload, once the listener above is there to keep a dialog opened meanwhile.
+    leave();
     return mark;
 };

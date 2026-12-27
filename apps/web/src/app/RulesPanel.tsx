@@ -16,18 +16,20 @@ import { isPlainClick } from '../navigation.js';
 import type { SavedGame } from '../store/format.js';
 import { gameOf, RulesContents, RulesSections } from '../website/RulesSections.js';
 import { attachBack } from './back-closes.js';
+import { changedFromPublished } from './changed-options.js';
 import { Contained } from './contained.js';
 import { type Entered, isEntered, RULES } from './entries.js';
 import { Failure } from './failure.js';
 import { BarAction } from './frame-places.js';
-import { changedFromPublished } from './options.js';
+import { rulesNotShown } from './rules-failed.js';
 
 /*
  * The rules of the game in play, in a panel over the round, from a button at the end of the bar.
  * The round is never taken down, so what the screen alone holds, such as a count out of range, is
- * there when the panel closes. The words are the website's page's own, told the options this game
- * was started with. They are fetched as the game opens, and a panel opened before they are in, or
- * whose file did not load, says so in their place.
+ * there when the panel closes. The words are the ones on the game's page of the website, told the
+ * options this game was started with. They are fetched with the game's round entry, before a game
+ * opens from the start or the new game's screen, and a panel opened before they are in, or whose
+ * words did not load, says so in their place.
  */
 
 const TITLE = 'rules-title';
@@ -60,7 +62,7 @@ const Words = ({
     readonly saved: SavedGame;
     readonly onDrawn: () => void;
 }) => {
-    const words = use(RULES[id].load())(saved.options);
+    const words = use(RULES[id].load())(saved.options, 'playing');
     useLayoutEffect(onDrawn, [onDrawn]);
     return (
         <div className="dk-sections gtt-rules" onClick={toSection}>
@@ -98,13 +100,7 @@ const Failed = ({
     readonly onTryAgain: () => void;
 }) => {
     useLayoutEffect(onDrawn, [onDrawn]);
-    return (
-        <Failure
-            words={`The rules could not be shown.${offline ? ' They need a connection the first time.' : ''}`}
-            onTryAgain={onTryAgain}
-            focus={TITLE}
-        />
-    );
+    return <Failure words={rulesNotShown(offline)} onTryAgain={onTryAgain} focus={TITLE} />;
 };
 
 /**
@@ -145,36 +141,48 @@ const Body = ({ id, saved }: { readonly id: Entered; readonly saved: SavedGame }
     );
 };
 
-const Panel = ({ id, saved }: { readonly id: Entered; readonly saved: SavedGame }) => {
+const Panel = ({
+    id,
+    saved,
+    opened,
+}: {
+    readonly id: Entered;
+    readonly saved: SavedGame;
+    readonly opened: boolean;
+}) => {
     const { name } = gameOf(id);
     const dialog = useRef<HTMLDialogElement>(null);
-    const show = useRef<((event: MouseEvent) => void) | null>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const show = useRef<((event?: MouseEvent) => void) | null>(null);
     const [open, setOpen] = useState(false);
     useEffect(() => {
         const element = dialog.current;
         if (!element) return undefined;
         const attached = new AbortController();
         const { signal } = attached;
-        const openOver = attachDialog(element, { signal });
+        const openOver = attachDialog(element, { signal, returnTo: () => button.current });
         const mark = attachBack(element, signal);
         show.current = (event) => {
             // Handed the press, since Safari gives a pressed button no focus to go back to.
             openOver(event);
             mark();
+            setOpen(true);
         };
+        // The button that was pressed has gone, so focus goes back to this one.
+        if (opened) show.current();
         return () => {
             attached.abort();
         };
-    }, []);
+    }, [opened]);
     return (
         <>
             <BarAction>
                 <Button
+                    ref={button}
                     text
                     aria-haspopup="dialog"
                     onClick={(event) => {
                         show.current?.(event);
-                        setOpen(true);
                     }}
                 >
                     Rules
@@ -218,5 +226,11 @@ const Panel = ({ id, saved }: { readonly id: Entered; readonly saved: SavedGame 
 };
 
 /** The button and its panel, for a game whose rules this phone holds. */
-export const RulesPanel = ({ saved }: { readonly saved: SavedGame }) =>
-    isEntered(saved.game) ? <Panel id={saved.game} saved={saved} /> : null;
+export const RulesPanel = ({
+    saved,
+    opened,
+}: {
+    readonly saved: SavedGame;
+    /** Whether the panel is open from the start, for a press that had to fetch it. */
+    readonly opened: boolean;
+}) => (isEntered(saved.game) ? <Panel id={saved.game} saved={saved} opened={opened} /> : null);

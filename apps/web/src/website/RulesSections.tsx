@@ -8,9 +8,10 @@ import { listOf } from './games.js';
  * A game's rules as they are drawn wherever they are read: the links to the sections, and the
  * sections in the order a table needs them, the same for every game. The website's page and the
  * panel over a game in play both draw from here, each at its own heading level, so there is one
- * copy of the words to keep right. Nothing here is the website's own, so the panel loads none of
- * its frame. A game gives only its own words, and reads its players, its target scores and its
- * options' names from the scoring package, so a change to one there reaches both.
+ * copy of the words to keep right. Nothing here imports the website's layout, so the panel's own
+ * file does without it. The file of a game's words draws the page too, and brings the layout with
+ * it. A game gives only its own words, and reads its players, its target scores and its options'
+ * names from the scoring package, so a change to one there reaches both.
  */
 
 /** The game the words are about, as the scoring package lists it. */
@@ -117,8 +118,14 @@ export interface GameWords {
     readonly publisher: ReactNode;
 }
 
-/** A game's words for the options it is played by, so no number or answer in them is another's. */
-export type WordsOf = (played: Played) => GameWords;
+/** Who reads the words: someone choosing a game, on its page, or a table with one in play. */
+export type Reader = 'choosing' | 'playing';
+
+/**
+ * A game's words for the options it is played by, so no number or answer in them is another's, and
+ * for who reads them, so a table in the middle of a game is not told how to start one.
+ */
+export type WordsOf = (played: Played, reader: Reader) => GameWords;
 
 /**
  * A link to a section of the rules it is in. It is a plain link, since the app's own `Link` opens

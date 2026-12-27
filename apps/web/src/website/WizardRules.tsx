@@ -2,7 +2,14 @@ import { wizardRounds } from '@gametabletally/scoring';
 
 import { GameRules } from './GameRules.js';
 import { listOf, playersOf } from './games.js';
-import { gameOf, optionOf, type Played, Terms, type WordsOf } from './RulesSections.js';
+import {
+    gameOf,
+    optionOf,
+    type Played,
+    type Reader,
+    Terms,
+    type WordsOf,
+} from './RulesSections.js';
 
 /** Wizard's rules, in the app's own words, for the options a game is played with. */
 
@@ -44,15 +51,18 @@ const BID_OPTIONS = [
 ] as const;
 
 /** Whether the bids have to add up to the number of tricks, by the option that rules on them. */
-const bidsAnswer = (played: Played): string => {
+const bidsAnswer = (played: Played, reader: Reader): string => {
     if (played[PLUS_MINUS_ONE.id] === true)
         return 'No, and in this game they never can. They have to add up to more or fewer.';
     if (played[CANADIAN.id] === true)
         return "No. They can add up to more, fewer or the same. In this game, if the dealer's total is higher than everyone else's, only a dealer's bid of 0 can make them add up to exactly that number.";
-    return 'No. They can add up to more, fewer or the same. Two options in the app can stop them from adding up to exactly that number.';
+    const answer = 'No. They can add up to more, fewer or the same.';
+    return reader === 'choosing'
+        ? `${answer} Two options in the app can stop them from adding up to exactly that number.`
+        : answer;
 };
 
-export const wizardWords: WordsOf = (played) => {
+export const wizardWords: WordsOf = (played, reader) => {
     const on = BID_OPTIONS.filter(({ id }) => played[id] === true);
     return {
         lead: 'A trick is one card from each player, and the best card wins it. Say how many tricks you will take, then take exactly that many. After the last round, the highest total wins.',
@@ -67,8 +77,10 @@ export const wizardWords: WordsOf = (played) => {
                     <li>{playersOf(GAME)}.</li>
                     <li>
                         Each player draws a card, and the highest deals first. The deal then passes
-                        to the left each round. When you add the players to the app, start with the
-                        first dealer and go to the left.
+                        to the left each round.
+                        {reader === 'choosing'
+                            ? ' When you add the players to the app, start with the first dealer and go to the left.'
+                            : null}
                     </li>
                     <li>
                         Shuffle all the cards every round. Deal one card each in the first round,
@@ -177,7 +189,7 @@ export const wizardWords: WordsOf = (played) => {
             },
             {
                 question: 'Do the bids have to add up to the number of tricks?',
-                answer: bidsAnswer(played),
+                answer: bidsAnswer(played, reader),
             },
             {
                 question: 'What if a Wizard is turned up for trump?',

@@ -21,6 +21,11 @@ export interface Summary {
     readonly offer: (words: string, back: string | null) => void;
     readonly clear: () => void;
     readonly undoing: () => boolean;
+    /**
+     * Shows words that are not a summary in the toast. A summary that waits with its Undo goes on
+     * after them, so they never take its Undo away, and empty words put it back as it was.
+     */
+    readonly tell: (words: string) => void;
 }
 
 const UNDO_REFUSED = 'This could not be put back, since the game changed in another tab.';
@@ -39,40 +44,54 @@ export const useSummary = (play: Play): Summary => {
     const say = useStatus();
     const state = useSummaryState();
     const clear = useCallback(() => {
-        const dismiss = state.take();
-        if (dismiss === null) return;
-        dismiss();
+        const shown = state.take();
+        if (shown === null) return;
+        shown.dismiss();
         play.dismissUndo();
     }, [play, state]);
     const offer = useCallback(
         (words: string, back: string | null) => {
-            state.hold(
-                show(words, {
-                    label: 'Undo',
-                    onAction: () => {
-                        state.hold(null);
-                        state.setUndoing(true);
-                        void play
-                            .undo()
-                            .then(
-                                (done) => {
-                                    if (!done) show(UNDO_REFUSED);
-                                    else if (back !== null) say(back);
-                                },
-                                () => {
-                                    show(UNDO_FAILED);
-                                }
-                            )
-                            .finally(() => {
-                                state.setUndoing(false);
-                            });
-                    },
-                })
-            );
+            const undo = {
+                label: 'Undo',
+                onAction: () => {
+                    state.hold(null);
+                    state.setUndoing(true);
+                    void play
+                        .undo()
+                        .then(
+                            (done) => {
+                                if (!done) show(UNDO_REFUSED);
+                                else if (back !== null) say(back);
+                            },
+                            () => {
+                                show(UNDO_FAILED);
+                            }
+                        )
+                        .finally(() => {
+                            state.setUndoing(false);
+                        });
+                },
+            };
+            const after = (before: string) => {
+                const dismiss = show(before === '' ? words : `${before} ${words}`, undo);
+                state.hold({ dismiss, after });
+            };
+            after('');
         },
         [play, show, say, state]
     );
-    return useMemo(() => ({ offer, clear, undoing: state.undoing }), [offer, clear, state]);
+    const tell = useCallback(
+        (words: string) => {
+            const waiting = state.shown();
+            if (waiting) waiting.after(words);
+            else if (words !== '') show(words);
+        },
+        [show, state]
+    );
+    return useMemo(
+        () => ({ offer, clear, undoing: state.undoing, tell }),
+        [offer, clear, state, tell]
+    );
 };
 
 /**
