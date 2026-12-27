@@ -1,4 +1,4 @@
-import { GAMES } from '@gametabletally/scoring';
+import { dealerOf, GAMES } from '@gametabletally/scoring';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -261,6 +261,31 @@ describe('the new game screen', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
         expect(seated()).toEqual(['Ann', 'Ben', 'Cat']);
         await heard(status(), 'Ben takes seat 2 again.');
+    });
+
+    it('says which seat deals first in Wizard, as the scoring package deals, and in no other game', async () => {
+        await draw(undefined, '/new/?game=wizard');
+        const words =
+            /^In Wizard, put the first dealer in seat (\d+), then go around to the left\.$/;
+        const line = screen.getByText(words);
+        // Read before the first control that seats a player.
+        const add = screen.getByRole('button', { name: 'Add Ben' });
+        expect(line.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING
+        );
+        fireEvent.click(add);
+        fireEvent.click(screen.getByRole('button', { name: 'Add Ann' }));
+        const seat = Number(words.exec(screen.getByText(words).textContent)?.[1]);
+        expect(seated()[seat - 1]).toBe(dealerOf(['Ben', 'Ann'], [], 0));
+        // And before the buttons that move one.
+        const list = screen.getByRole('list', { name: 'Players, in seat order' });
+        expect(
+            screen.getByText(words).compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        for (const other of ['Flip 7', 'Skyjo']) {
+            fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${other}`) }));
+            expect(screen.queryByText(/first dealer/)).toBeNull();
+        }
     });
 
     it("offers the game's rule options below the players, with the published rules chosen", async () => {
