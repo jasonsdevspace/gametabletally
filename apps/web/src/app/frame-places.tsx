@@ -3,7 +3,8 @@ import { createContext, type ReactNode, useContext, useLayoutEffect } from 'reac
 import { createPortal } from 'react-dom';
 
 /*
- * The frame's places a screen draws into: its one toast and its dock. They are apart from the
+ * The frame's places a screen draws into: its one toast, its dock and the end of
+ * its bar. They are apart from the
  * frame itself, so a screen that uses them never pulls the frame's code into its own file, and the
  * frame is loaded once, with the app's first screen.
  */
@@ -36,4 +37,16 @@ export const Dock = ({ children }: { readonly children: ReactNode }) => {
     const { element, hold } = useContext(DockContext);
     useLayoutEffect(hold, [hold]);
     return element ? createPortal(children, element) : null;
+};
+
+/** The frame's bar, once it is on the page. */
+export const BarContext = createContext<HTMLElement | null>(null);
+
+/**
+ * A screen's own action at the end of the frame's bar, after the title, for one that needs what
+ * the screen has read, such as the game in play. Like the dock, it is never in the prerender.
+ */
+export const BarAction = ({ children }: { readonly children: ReactNode }) => {
+    const bar = useContext(BarContext);
+    return bar ? createPortal(children, bar) : null;
 };

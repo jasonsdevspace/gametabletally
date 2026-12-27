@@ -6,7 +6,7 @@ import { Link } from '../navigation.js';
 import { fromHistory, hrefOf, type RouteName, type Section, SECTION_OF } from '../routes.js';
 import { TallyMark } from '../website/Website.js';
 import { AwakeProvider, useAwakeHolder } from './awake.js';
-import { DockContext, ToastContext } from './frame-places.js';
+import { BarContext, DockContext, ToastContext } from './frame-places.js';
 import { Icon } from './icon.js';
 import { GamesProvider } from './opened-game.js';
 import { useUpdateOffer } from './update-offer.js';
@@ -133,6 +133,7 @@ export const AppFrame = ({
     // The message the toast was last asked to show, which says whether it still shows the offer.
     const last = useRef<string | null>(null);
     const [dock, setDock] = useState<HTMLElement | null>(null);
+    const [bar, setBar] = useState<HTMLElement | null>(null);
     const [held, setHeld] = useState(0);
     const hold = useCallback(() => {
         setHeld((count) => count + 1);
@@ -169,36 +170,38 @@ export const AppFrame = ({
             <GamesProvider>
                 <AwakeProvider value={awake}>
                     <DockContext.Provider value={place}>
-                        <SkipLink target="main" />
-                        <div className="dk-app">
-                            <header className="dk-app-bar">
-                                <TallyMark size={32} />
-                                <h1 className="dk-app-title" id="screen-title">
-                                    {title}
-                                </h1>
-                                {actionOf(screen)}
-                            </header>
-                            {/* Named by the bar's heading, so focus arriving here says which screen it is. */}
-                            <main
-                                id="main"
-                                tabIndex={0}
-                                className="dk-app-body"
-                                aria-labelledby="screen-title"
-                            >
-                                {children}
-                            </main>
-                            <div className="dk-app-toast">
-                                <Toast ref={attach} />
+                        <BarContext.Provider value={bar}>
+                            <SkipLink target="main" />
+                            <div className="dk-app">
+                                <header ref={setBar} className="dk-app-bar gtt-bar">
+                                    <TallyMark size={32} />
+                                    <h1 className="dk-app-title" id="screen-title">
+                                        {title}
+                                    </h1>
+                                    {actionOf(screen)}
+                                </header>
+                                {/* Named by the bar's heading, so focus arriving here says which screen it is. */}
+                                <main
+                                    id="main"
+                                    tabIndex={0}
+                                    className="dk-app-body"
+                                    aria-labelledby="screen-title"
+                                >
+                                    {children}
+                                </main>
+                                <div className="dk-app-toast">
+                                    <Toast ref={attach} />
+                                </div>
+                                {/* Hidden while no screen holds it, so its row closes and it is no landmark. */}
+                                <section
+                                    ref={setDock}
+                                    className="dk-app-dock"
+                                    aria-label="Actions"
+                                    hidden={held === 0}
+                                />
+                                <TabBar screen={screen} search={search} />
                             </div>
-                            {/* Hidden while no screen holds it, so its row closes and it is no landmark. */}
-                            <section
-                                ref={setDock}
-                                className="dk-app-dock"
-                                aria-label="Actions"
-                                hidden={held === 0}
-                            />
-                            <TabBar screen={screen} search={search} />
-                        </div>
+                        </BarContext.Provider>
                     </DockContext.Provider>
                 </AwakeProvider>
             </GamesProvider>

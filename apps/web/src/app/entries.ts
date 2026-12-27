@@ -11,17 +11,35 @@ export const ENTRIES = {
     wizard: loader(() => import('./wizard-round.js')),
 };
 
-/** The games this phone can enter a round of. */
-type Entered = keyof typeof ENTRIES;
-
-const isEntered = (game: string): game is Entered => Object.hasOwn(ENTRIES, game);
+/** The panel that opens a game's rules over the round, the same for every game. */
+export const RULES_PANEL = loader(() => import('./RulesPanel.js'));
 
 /**
- * Fetches what a game moves between as it is opened: the game's screen, its round entry and the
- * scores, so a move during the game never waits on the network.
+ * Each game's rules, in the words of its page on the website, loaded for a game of that kind alone.
+ * They are apart from the panel, so a panel whose words did not load still opens and says so.
+ */
+export const RULES = {
+    'flip-7': loader(() => import('../website/Flip7Rules.js').then((m) => m.flip7Words)),
+    skyjo: loader(() => import('../website/SkyjoRules.js').then((m) => m.skyjoWords)),
+    wizard: loader(() => import('../website/WizardRules.js').then((m) => m.wizardWords)),
+};
+
+/** The games this phone can enter a round of. */
+export type Entered = keyof typeof ENTRIES;
+
+/** Whether this phone can enter a round of a game, and so holds its rules. */
+export const isEntered = (game: string): game is Entered => Object.hasOwn(ENTRIES, game);
+
+/**
+ * Fetches what a game moves between as it is opened: the game's screen, its round entry, the
+ * scores and its rules, so a move or a look at the rules during the game never waits on the
+ * network.
  */
 export const fetchGameAhead = (game: string): void => {
     fetchScreen('game');
     fetchScreen('scores');
-    if (isEntered(game)) ENTRIES[game].prefetch();
+    if (!isEntered(game)) return;
+    ENTRIES[game].prefetch();
+    RULES_PANEL.prefetch();
+    RULES[game].prefetch();
 };

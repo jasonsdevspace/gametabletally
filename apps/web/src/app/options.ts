@@ -115,3 +115,29 @@ export const playedWith = ({
     const declared = GAMES.find(({ id, rules: version }) => id === game && version === rules);
     return declared ? optionWords(declared, options) : '';
 };
+
+/**
+ * A sentence for each option a game in play was started with that differs from the published rules,
+ * with what those rules say. Every number a game offers is the total it is played to. A game saved
+ * under a version of its rules this build does not declare says nothing, as in `playedWith`.
+ */
+export const changedFromPublished = ({
+    game,
+    rules,
+    options,
+}: Pick<SavedGame, 'game' | 'rules' | 'options'>): readonly string[] => {
+    const declared = GAMES.find(({ id, rules: version }) => id === game && version === rules);
+    return (declared ? shownOf(declared) : []).flatMap((option) => {
+        const value = options[option.id];
+        if (value === option.default) return [];
+        if (typeof value === 'number')
+            return [
+                `This game plays to ${String(value)}. The published rules play to ${String(option.default)}.`,
+            ];
+        if (typeof value !== 'boolean') return [];
+        const [ours, theirs] = value ? ['with', 'without'] : ['without', 'with'];
+        return [
+            `This game is played ${ours} ${named(option)}. The published rules play ${theirs} it.`,
+        ];
+    });
+};

@@ -3,10 +3,17 @@ import { dirname, join, normalize, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ENTRY_FILES, FRAME_FILE, OWN_FILES, SCREEN_FILES } from '../src/own-files.js';
+import {
+    ENTRY_FILES,
+    FRAME_FILE,
+    OWN_FILES,
+    RULES_FILES,
+    RULES_PANEL_FILE,
+    SCREEN_FILES,
+} from '../src/own-files.js';
 
 /*
- * Each screen, each game's round entry and the app's frame load on demand, so no file of the app
+ * Each screen, each game's round entry, the panel of its rules and the app's frame load on demand, so no file of the app
  * imports one of them directly, and their loaders import each by the file the list names. A screen
  * imported directly would ship in the file of whatever imported it, on every page that loads it.
  */
@@ -76,7 +83,7 @@ describe('the files loaded on demand', () => {
             [...Object.values(SCREEN_FILES), FRAME_FILE].sort()
         );
         expect(loadedOnDemand('src/app/entries.ts', read('src/app/entries.ts')).sort()).toEqual(
-            Object.values(ENTRY_FILES).sort()
+            [...Object.values(ENTRY_FILES), RULES_PANEL_FILE, ...Object.values(RULES_FILES)].sort()
         );
     });
 
@@ -93,6 +100,15 @@ describe('the files loaded on demand', () => {
         expect(
             directImports('src/app/round.tsx', "export { Flip7Keys } from './flip7-round.js';")
         ).toEqual([ENTRY_FILES['flip-7']]);
+        expect(
+            directImports('src/app/GameScreen.tsx', "import { RulesPanel } from './RulesPanel.js';")
+        ).toEqual([RULES_PANEL_FILE]);
+        expect(
+            directImports(
+                'src/app/RulesPanel.tsx',
+                "import { skyjoWords } from '../website/SkyjoRules.js';"
+            )
+        ).toEqual([RULES_FILES.skyjo]);
         expect(
             directImports('src/app/round.tsx', "export type { Flip7Keys } from './flip7-round.js';")
         ).toEqual([]);

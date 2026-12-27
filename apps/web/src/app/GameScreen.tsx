@@ -4,9 +4,10 @@ import { type ReactNode, Suspense, use, useEffect, useState } from 'react';
 import { Link, navigate, usePlace } from '../navigation.js';
 import type { Play } from '../play/play.js';
 import { changedFrom, changingRoundOf, hrefOf, roundIn } from '../routes.js';
-import type { SavedStep } from '../store/format.js';
+import type { SavedGame, SavedStep } from '../store/format.js';
 import { useKeepAwake } from './awake.js';
-import { ENTRIES, fetchGameAhead } from './entries.js';
+import { Contained } from './contained.js';
+import { ENTRIES, fetchGameAhead, RULES_PANEL } from './entries.js';
 import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
@@ -67,6 +68,15 @@ const GameActions = ({
     );
 };
 
+/**
+ * The way to the game's rules, in the bar once its panel's file is in. One that did not load leaves
+ * the bar as it was and the round alone, and is asked for again the next time the screen opens.
+ */
+const Rules = ({ saved }: { readonly saved: SavedGame }) => {
+    const { RulesPanel } = use(RULES_PANEL.load());
+    return <RulesPanel saved={saved} />;
+};
+
 /** The round being entered of one game, drawn from the model as it stands. */
 const Entry = ({
     play,
@@ -80,7 +90,7 @@ const Entry = ({
     const summary = useSummary(play);
     const game = useGame(play, id);
     const kind = game?.saved.game;
-    // The game's round entry and its scores are fetched as the game opens.
+    // The game's round entry, its scores and its rules are fetched as the game opens.
     useEffect(() => {
         if (kind !== undefined) fetchGameAhead(kind);
     }, [kind]);
@@ -120,21 +130,28 @@ const Entry = ({
     // The round's entry is a file of the game's own, which holds its own place while it loads, so
     // the screen around it stays drawn.
     return (
-        <Suspense
-            fallback={
-                <div aria-busy="true">
-                    <p className="dk-loading">Loading the round.</p>
-                </div>
-            }
-        >
-            <RoundFor
-                play={play}
-                game={{ ...game, draft }}
-                names={names}
-                summary={summary}
-                actions={<GameActions play={play} id={id} gameName={gameName} />}
-            />
-        </Suspense>
+        <>
+            <Contained failed={() => null}>
+                <Suspense fallback={null}>
+                    <Rules saved={game.saved} />
+                </Suspense>
+            </Contained>
+            <Suspense
+                fallback={
+                    <div aria-busy="true">
+                        <p className="dk-loading">Loading the round.</p>
+                    </div>
+                }
+            >
+                <RoundFor
+                    play={play}
+                    game={{ ...game, draft }}
+                    names={names}
+                    summary={summary}
+                    actions={<GameActions play={play} id={id} gameName={gameName} />}
+                />
+            </Suspense>
+        </>
     );
 };
 

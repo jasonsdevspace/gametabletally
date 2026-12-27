@@ -45,7 +45,14 @@ let moved: string | null = null;
 
 const here = (): string => `${window.location.pathname}${window.location.search}`;
 
+/**
+ * Back or Forward to an address. One that leaves the address as it was, as when a panel opened over
+ * the screen is closed by Back, is no move, so nothing is drawn afresh and no focus or scroll is
+ * set for it.
+ */
 const traversed = () => {
+    const shown = current;
+    if (read() === shown) return;
     moved = here();
     notify();
 };
@@ -102,7 +109,7 @@ export const navigate = (href: string, { replace = false } = {}): void => {
 };
 
 /** Whether a click is one the app takes over: the main button, with no key that asks for a new tab. */
-const isPlainClick = (event: MouseEvent<HTMLAnchorElement>): boolean =>
+export const isPlainClick = (event: MouseEvent): boolean =>
     event.button === 0 &&
     !event.defaultPrevented &&
     !event.metaKey &&
