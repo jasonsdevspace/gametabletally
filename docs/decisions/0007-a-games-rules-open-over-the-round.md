@@ -58,8 +58,8 @@ being changed included.
   again. Where the panel's own file did not load, the button is there all the same, and a press
   fetches the file again and opens the panel. A file that fails again is said in the frame's toast,
   ahead of any message it still shows, so a waiting Undo or an offer to reload keeps its button. A
-  message already closed never comes back. No reload is offered, since a
-  reload would lose what the panel was built to keep.
+  message already closed never comes back. No reload is offered, since a reload would lose what the
+  panel was built to keep.
 
 ## Consequences
 

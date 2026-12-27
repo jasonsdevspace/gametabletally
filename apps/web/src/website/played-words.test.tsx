@@ -150,8 +150,8 @@ describe("a game's rules over a round", () => {
             chosen: 'This game follows the published rules, which let anyone bid any number.',
             line: [],
             // Bids that add up to the tricks: from a dealer ahead who bids 1, from one behind who
-            // bids 1, from one ahead who bids 0 and from one tied for the lead who bids 1. Then from
-            // a dealer ahead, bids that add up to more and to fewer.
+            // bids 1, from one ahead who bids 0 and from one tied for the lead who bids 1. Then
+            // from a dealer ahead, bids that add up to more and to fewer.
             taken: [true, true, true, true, true, true],
         },
         {
