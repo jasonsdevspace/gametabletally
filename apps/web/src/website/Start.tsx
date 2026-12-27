@@ -103,6 +103,9 @@ export const Start = () => (
                     );
                 })}
             </ul>
+            <p>
+                <Link href={hrefOf('rules')}>Read the rules of each game</Link>
+            </p>
         </section>
 
         <section className="dk-band dk-band-apart gtt-band" aria-labelledby="why">

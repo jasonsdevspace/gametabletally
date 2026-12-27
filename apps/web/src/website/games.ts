@@ -8,13 +8,13 @@ import type { Game } from '@gametabletally/scoring';
 export interface GameCard {
     /** A short line about how the game plays. */
     readonly line: string;
-    /** A mark drawn large and faint on the tile, hidden from a screen reader. */
+    /** A mark drawn large and faint on the front page's tile, hidden from a screen reader. */
     readonly mark: string;
 }
 
 const CARDS: Readonly<Record<string, GameCard>> = {
     'flip-7': { line: 'A little luck and a lot of nerve.', mark: '7' },
-    skyjo: { line: 'The lowest score wins, every round.', mark: '−2' },
+    skyjo: { line: 'Keep your cards low. The lowest total wins.', mark: '−2' },
     wizard: { line: 'Call your tricks, then take them.', mark: '✦' },
 };
 

@@ -8,10 +8,10 @@ import { hrefOf, inApp, type Route, type RouteName, ROUTES } from './routes.js';
 import { LostCards, Website } from './website/Website.js';
 
 /**
- * The screens, one for each address. The website's pages, the first visit, the install page and
- * the about page, are drawn in the website's frame. A screen for keeping score is drawn in the
- * app's frame, with its name in the frame's bar as its one top heading, so every address has a
- * heading to prerender and to focus. A screen about one thing reads its id once it is running,
+ * The screens, one for each address. The website's pages, the first visit, the install page, the
+ * rules and the about page, are drawn in the website's frame. A screen for keeping score is drawn
+ * in the app's frame, with its name in the frame's bar as its one top heading, so every address has
+ * a heading to prerender and to focus. A screen about one thing reads its id once it is running,
  * never in the prerender, so the prerendered page holds the frame and the heading and never the
  * phone's own data.
  *
@@ -56,6 +56,18 @@ export const SCREENS: Readonly<Record<RouteName, ScreenCode>> = {
     ),
     install: screen(SCREEN_FILES.install, () =>
         import('./website/Install.js').then((m) => () => <m.Install />)
+    ),
+    rules: screen(SCREEN_FILES.rules, () =>
+        import('./website/RulesList.js').then((m) => () => <m.RulesList />)
+    ),
+    'rules-flip-7': screen(SCREEN_FILES['rules-flip-7'], () =>
+        import('./website/Flip7Rules.js').then((m) => () => <m.Flip7Rules />)
+    ),
+    'rules-skyjo': screen(SCREEN_FILES['rules-skyjo'], () =>
+        import('./website/SkyjoRules.js').then((m) => () => <m.SkyjoRules />)
+    ),
+    'rules-wizard': screen(SCREEN_FILES['rules-wizard'], () =>
+        import('./website/WizardRules.js').then((m) => () => <m.WizardRules />)
     ),
     play: screen(SCREEN_FILES.play, () =>
         import('./app/PlayStart.js').then((m) => () => <m.PlayStart />)
@@ -136,8 +148,8 @@ export const Frame = (props: FrameProps) => use(FRAME.code.load())(props);
 const Loaded = ({ name }: { readonly name: RouteName }) => use(SCREENS[name].code.load())();
 
 /**
- * What a screen for keeping score holds, inside the app's frame, which the app draws around it, once
- * its code is in.
+ * What a screen for keeping score holds, inside the app's frame, which the app draws around it,
+ * once its code is in.
  */
 export const AppScreen = ({ route }: { readonly route: Route }) => {
     const { name } = route;
@@ -152,9 +164,8 @@ export const AppScreenLoading = () => (
 );
 
 /** The website's pages at their routes, each drawing its own frame. */
-export const Screen = ({ route }: { readonly route: Route }) => (
-    <Loaded name={route.name === 'install' || route.name === 'about' ? route.name : 'start'} />
-);
+export const Screen = ({ route }: { readonly route: Route }) =>
+    isRouteName(route.name) ? <Loaded name={route.name} /> : null;
 
 /** A page of the website whose code is on its way, in the website's frame with its title. */
 export const ScreenLoading = ({ route }: { readonly route: Route }) => (

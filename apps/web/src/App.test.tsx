@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App.js';
 import { navigate } from './navigation.js';
-import { hrefOf, ROUTES } from './routes.js';
+import { hrefOf, ROUTES, rulesOf } from './routes.js';
 import { loadEveryScreen } from './screens.js';
 import { listenForInstall } from './website/install-prompt.js';
 import { NOT_AFFILIATED } from './website/Website.js';
@@ -128,7 +128,7 @@ describe('the app', () => {
         };
         window.addEventListener('click', watch);
         act(() => {
-            within(screen.getByRole('banner')).getByRole('link', { name: 'About' }).click();
+            within(screen.getByRole('banner')).getByRole('link', { name: 'Install' }).click();
         });
         window.removeEventListener('click', watch);
         expect(taken).toBe(false);
@@ -149,54 +149,61 @@ describe("the website's pages", () => {
     };
 
     it.each([
-        ['/', null],
-        ['/install/', 'Install'],
-        ['/about/', 'About'],
+        ['/', null, null],
+        ['/install/', 'Install', 'page'],
+        ['/about/', null, null],
+        ['/rules/', 'Rules', 'page'],
+        // A game's page is in the Rules section, and is not the page the link leads to.
+        ...GAMES.map(({ id }) => [rulesOf(id), 'Rules', 'true'] as const),
     ] as const)(
         'draws %s in the header with all three links, the current one marked',
-        (path, current) => {
+        (path, current, marked) => {
             at(path);
             const nav = within(
                 within(screen.getByRole('banner')).getByRole('navigation', { name: 'Site' })
             );
             const links = nav.getAllByRole('link');
             expect(links.map((link) => link.textContent)).toEqual([
+                'Rules',
                 'Install',
-                'About',
                 'Open the app',
             ]);
             expect(
                 links
-                    .filter((link) => link.getAttribute('aria-current') === 'page')
-                    .map((link) => link.textContent)
-            ).toEqual(current === null ? [] : [current]);
+                    .filter((link) => link.hasAttribute('aria-current'))
+                    .map((link) => [link.textContent, link.getAttribute('aria-current')])
+            ).toEqual(current === null ? [] : [[current, marked]]);
         }
     );
 
-    it.each(['/', '/install/', '/about/', '/no-such-page/'])(
-        "draws %s as the app's own site, with no portfolio strip or link",
-        (path) => {
-            at(path);
-            expect(document.querySelector('.dk-strip')).toBeNull();
-            const hosts = screen
-                .getAllByRole('link')
-                .map(
-                    (link) =>
-                        new URL(link.getAttribute('href') ?? '', window.location.href).hostname
-                );
-            expect(
-                hosts.filter(
-                    (host) => host === 'jasonsdevspace.com' || host.endsWith('.jasonsdevspace.com')
-                )
-            ).toEqual([]);
-            const footer = within(screen.getByRole('contentinfo'));
-            expect(footer.getByRole('link', { name: 'About the app' })).toHaveAttribute(
-                'href',
-                '/about/'
-            );
-            expect(screen.getByRole('contentinfo')).toHaveTextContent(NOT_AFFILIATED);
-        }
-    );
+    it.each([
+        '/',
+        '/install/',
+        '/about/',
+        '/rules/',
+        ...GAMES.map(({ id }) => rulesOf(id)),
+        '/no-such-page/',
+    ])("draws %s as the app's own site, with no portfolio strip or link", (path) => {
+        at(path);
+        expect(document.querySelector('.dk-strip')).toBeNull();
+        const hosts = screen
+            .getAllByRole('link')
+            .map((link) => new URL(link.getAttribute('href') ?? '', window.location.href).hostname);
+        expect(
+            hosts.filter(
+                (host) => host === 'jasonsdevspace.com' || host.endsWith('.jasonsdevspace.com')
+            )
+        ).toEqual([]);
+        const footer = within(screen.getByRole('contentinfo'));
+        expect(footer.getByRole('link', { name: 'About the app' })).toHaveAttribute(
+            'href',
+            '/about/'
+        );
+        // Marked as the page itself on the about page alone.
+        const about = footer.getByRole('link', { name: 'About the app' });
+        expect(about.getAttribute('aria-current')).toBe(path === '/about/' ? 'page' : null);
+        expect(screen.getByRole('contentinfo')).toHaveTextContent(NOT_AFFILIATED);
+    });
 
     it('says on the about page who made the app, with a link to his GitHub profile', () => {
         at('/about/');
