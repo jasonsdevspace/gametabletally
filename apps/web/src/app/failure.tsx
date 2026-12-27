@@ -8,8 +8,9 @@ import { Button, Callout } from '@jasonsdevspace/design-kit/react';
  * browser cannot hide one. Where trying again can help, as a read that failed, Try again sits in
  * the callout's actions, as the kit's reference draws it, so the alert reads the failure and never
  * the button. The callout goes as it tries again, so focus goes to the screen's main region, which
- * its title names, or to what the caller names, rather than to nothing. The request is the kit's `moveFocus`, made apart from
- * this callout, since a hook's request would be called off as the callout leaves the page.
+ * its title names, or to what the caller names, rather than to nothing. The request is design-kit's
+ * `moveFocus`, made apart from this callout, since a hook's request would be called off as the
+ * callout leaves the page.
  */
 
 /** A failure's words on the danger ground, said first as an error, or nothing when there are none. */

@@ -3,10 +3,9 @@ import { createContext, type ReactNode, useContext, useLayoutEffect } from 'reac
 import { createPortal } from 'react-dom';
 
 /*
- * The frame's places a screen draws into: its one toast, its dock and the end of
- * its bar. They are apart from the
- * frame itself, so a screen that uses them never pulls the frame's code into its own file, and the
- * frame is loaded once, with the app's first screen.
+ * The frame's places a screen draws into: its one toast, its dock and the end of its bar. They are
+ * apart from the frame itself, so a screen that uses them never pulls the frame's code into its own
+ * file, and the frame is loaded once, with the app's first screen.
  */
 
 /** What a screen outside the frame is given: a toast that shows nothing. */
