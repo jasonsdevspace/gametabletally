@@ -544,6 +544,21 @@ test('keeps a waiting Undo beside the words that the rules did not load', async 
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
 });
 
+test('takes the words away with the button they name, and leaves the Undo beside them', async ({
+    page,
+}) => {
+    await openWithNoPanel(page);
+    await enterAnn(page);
+    const message = toast(page).locator('.dk-toast-message');
+    const summary = (await message.textContent()) ?? '';
+    await rules(page).click();
+    await expect(message).toHaveText(`${PRESS_AGAIN} ${summary}`);
+    await page.getByRole('link', { name: 'History' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
+    await expect(message).toHaveText(summary);
+    await expect(toast(page).getByRole('button', { name: 'Undo' })).toBeVisible();
+});
+
 test('takes the words and the summary beside them away together as the next entry begins', async ({
     page,
 }) => {

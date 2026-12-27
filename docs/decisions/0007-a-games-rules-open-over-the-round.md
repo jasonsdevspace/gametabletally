@@ -77,6 +77,10 @@ being changed included.
 - In two rare cases the mark outlasts the panel. One left by a reload is left only once the panel's
   file is in, so a Back before then does nothing. A panel opened in the moment a round is being
   saved, before the save moves the screen on, leaves its one entry behind.
+- Closing the panel goes back off its entry a moment later, usually within a few hundredths of a
+  second. A link pressed inside that moment is undone, and the player is back in the game with every
+  saved score, to press it again. Making every link wait for the panel was turned down, since it
+  would tie each move between screens to one dialog.
 - The words are written to read right on the page and in the panel. A sentence true only of someone
   choosing a game goes with the page's own options, or is left out for a table that is playing.
 - A game's scores and a finished game have no Rules button.

@@ -37,8 +37,11 @@ export const RulesAgain = ({
         shown.current = true;
         return () => {
             shown.current = false;
+            // The words name this button, so they go with it, whether the rules loaded or the
+            // player left.
+            tell('');
         };
-    }, []);
+    }, [tell]);
     const fetchAgain = async () => {
         setFetching(true);
         try {
@@ -51,10 +54,7 @@ export const RulesAgain = ({
             tell(rulesNotShown(!navigator.onLine, ' Press Rules to try again.'));
             return;
         }
-        if (!shown.current) return;
-        // What was said of an earlier try is no longer so.
-        tell('');
-        onLoaded();
+        if (shown.current) onLoaded();
     };
     return (
         <BarAction>
