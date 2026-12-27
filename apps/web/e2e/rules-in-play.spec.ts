@@ -59,7 +59,8 @@ const wizardRounds =
     };
 
 const rules = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Rules' });
-const panel = (page: Page) => page.getByRole('dialog');
+/** The panel, by the name its title gives it. */
+const panel = (page: Page) => page.getByRole('dialog', { name: / rules$/ });
 const title = (page: Page) => panel(page).getByRole('heading', { level: 2 });
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 
