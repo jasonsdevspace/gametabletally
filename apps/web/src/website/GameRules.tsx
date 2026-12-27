@@ -10,8 +10,9 @@ import { Website } from './Website.js';
 
 /**
  * A game's rules page, the same for every game: one line on how the game goes, the links to its
- * sections, and the sections in the order a table needs them. A game gives only its own words. Its
- * players and its options come from the scoring package, so the page and the app never disagree.
+ * sections, and the sections in the order a table needs them. A game gives only its own words, and
+ * reads its players, its target scores and its options' names from the scoring package, so a change
+ * to one there reaches the page.
  */
 
 /** The game a page is about, as the scoring package lists it. */
@@ -78,7 +79,7 @@ export interface GameWords {
     readonly publisher: ReactNode;
 }
 
-// Outside the component, so it is the same function on every draw.
+// Outside the component, since React would detach and attach the list again for a new function.
 const attached = (nav: HTMLElement | null) => (nav ? attachContents(nav) : undefined);
 
 /**

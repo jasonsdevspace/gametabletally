@@ -23,35 +23,45 @@ const LENGTHS = listOf(
 );
 
 const WORDS: GameWords = {
-    lead: 'Say how many tricks you will take, then take exactly that many. After the last round, the highest total wins.',
+    lead: 'A trick is one card from each player, and the best card wins it. Say how many tricks you will take, then take exactly that many. After the last round, the highest total wins.',
     setup: (
         <>
             <p>
-                There are 60 cards: four suits, numbered 1 to 13, four Wizards and four Jesters.
-                Some decks run from two up to ace instead of 1 to 13.
+                There are 60 cards. Most are in four suits, which are four sets numbered 1 to 13.
+                The rest are four Wizards, the best cards, and four Jesters, the worst. Some decks
+                run from two up to ace instead of 1 to 13.
             </p>
             <ul>
                 <li>{playersOf(GAME)}.</li>
                 <li>
                     Each player draws a card, and the highest deals first. The deal then passes to
-                    the left each round.
+                    the left each round. When you add the players to the app, start with the first
+                    dealer and go to the left.
                 </li>
                 <li>
                     Shuffle all the cards every round. Deal one card each in the first round, two in
                     the second, and one more every round after that.
                 </li>
-                <li>Turn up the next card. Its suit is trump, which beats the other suits.</li>
+                <li>
+                    Turn up the next card. Its suit is trump for the round, and any trump card beats
+                    any card of the other three suits.
+                </li>
                 <li>
                     If the card turned up is a Jester, there is no trump. If it is a Wizard, the
                     dealer looks at their cards and picks the trump suit.
                 </li>
-                <li>In the last round every card is dealt, so there is no trump.</li>
+                <li>
+                    In the last round every card is dealt, so there is none to turn up and no trump.
+                </li>
             </ul>
         </>
     ),
     turn: (
         <>
-            <p>A trick is one card from each player, and the best card wins it.</p>
+            <p>
+                Everyone bids once, before any card is played. Then you play one trick for each card
+                you were dealt. A trick is one card from each player, and the best card wins it.
+            </p>
             <Terms
                 terms={[
                     [
@@ -64,11 +74,11 @@ const WORDS: GameWords = {
                     ],
                     [
                         'Follow',
-                        'Go around to the left. If you have the suit that was led, you have to play it, or a Wizard or a Jester. If you do not have it, play anything.',
+                        "Play goes to the left, one card each. The first card's suit is the suit led. If you have a card of that suit, you have to play one, or a Wizard or a Jester. If you have none, play anything.",
                     ],
                     [
                         'Win the trick',
-                        'The first Wizard wins. With no Wizard, the highest trump wins. With no trump either, the highest card of the suit led wins.',
+                        'The first Wizard played wins. With no Wizard, the highest trump wins. With no trump either, the highest card of the suit led wins.',
                     ],
                 ]}
             />
@@ -79,7 +89,7 @@ const WORDS: GameWords = {
         title: 'Wizards and Jesters',
         words: (
             <>
-                <p>You can play either at any time, even when you have the suit that was led.</p>
+                <p>You can play either on any of your turns, even when you have the suit led.</p>
                 <Terms
                     terms={[
                         [
@@ -88,7 +98,7 @@ const WORDS: GameWords = {
                         ],
                         [
                             'A Jester leads',
-                            'The next card that is not a Jester sets the suit. If that card is a Wizard, the Wizard wins and everyone after it can play anything.',
+                            'The next card that is not a Jester sets the suit to follow. If that card is a Wizard, the Wizard wins and everyone after it can play anything.',
                         ],
                         [
                             'Only Jesters',
@@ -103,13 +113,13 @@ const WORDS: GameWords = {
     scoring: (
         <>
             <p>Compare the tricks you took with your bid:</p>
-            <ol>
+            <ul>
                 <li>If they match, score 20, and 10 more for each trick you took.</li>
-                <li>If they do not, lose 10 for each trick over or under.</li>
-            </ol>
+                <li>If they do not, lose 10 for each trick over or under your bid.</li>
+            </ul>
             <p>
-                For example, a bid of 3 that takes 3 tricks scores 50. The same bid taking 1 trick
-                or 5 loses 20.
+                For example, a bid of 3 that takes 3 tricks scores 50. If you bid 3 and take 1 trick
+                or 5, you lose 20.
             </p>
         </>
     ),
@@ -119,21 +129,25 @@ const WORDS: GameWords = {
                 The game ends after the round that deals out every card. That is {LENGTHS}. The
                 highest total wins.
             </p>
-            <p>The app shares the win between everyone tied for the highest total.</p>
+            <p>
+                To settle a tie, U.S. Games Systems has the tied players play one more round of ten
+                cards each. The app does not score that round. It shares the win between everyone
+                tied for the highest total.
+            </p>
         </>
     ),
     questions: [
         {
-            question: 'Can I play a Wizard when I have the suit that was led?',
-            answer: 'Yes. A Wizard or a Jester can be played at any time.',
+            question: 'Can I play a Wizard when I have the suit led?',
+            answer: 'Yes. You can play a Wizard or a Jester on any of your turns.',
         },
         {
             question: 'Do the bids have to add up to the number of tricks?',
-            answer: 'No. They can add up to more, fewer or the same. Two options in the app change that.',
+            answer: 'No. They can add up to more, fewer or the same. Two options in the app can stop them from adding up to exactly that number.',
         },
         {
             question: 'What if a Wizard is turned up for trump?',
-            answer: 'The dealer picks the trump suit after looking at their cards and before anyone bids. They cannot pick no trump.',
+            answer: 'The dealer picks the trump suit after looking at their cards and before anyone bids. They have to pick a suit.',
         },
         {
             question: 'What if two Wizards are played?',
@@ -144,7 +158,7 @@ const WORDS: GameWords = {
         <>
             <p>
                 This page follows the published rules, which let anyone bid any number. When you
-                start a game you can turn on one of two others:
+                start a game you can turn on one of these options, but not both:
             </p>
             <Terms
                 terms={[
@@ -154,7 +168,7 @@ const WORDS: GameWords = {
                     ],
                     [
                         `The ${optionOf(GAME, 'canadian').name}`,
-                        'An optional rule from U.S. Games Systems. If the dealer has the highest total alone, their bid cannot make the bids add up to the number of tricks. A bid of 0 is always allowed.',
+                        "An optional rule from U.S. Games Systems. If the dealer's total is higher than everyone else's, their bid cannot make the bids add up to the number of tricks. A bid of 0 is always allowed.",
                     ],
                 ]}
             />

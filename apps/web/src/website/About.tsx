@@ -59,8 +59,8 @@ export const About = () => {
                     <div>
                         <dt>Whose games these are</dt>
                         <dd>
-                            {NOT_AFFILIATED} The games are named only so you can find yours. None of
-                            their artwork is used here.
+                            {NOT_AFFILIATED} The games are named only so you can find yours and read
+                            how it is played. None of their artwork is used here.
                         </dd>
                     </div>
                 </dl>

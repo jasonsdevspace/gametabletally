@@ -1,4 +1,5 @@
 import {
+    dealerOf,
     FLIP_7_BONUS,
     type Flip7Entry,
     type Game,
@@ -16,9 +17,9 @@ import { loadEveryScreen } from '../screens.js';
 import { cardOf, listOf, playersOf } from './games.js';
 
 /*
- * The rules pages, held to the scoring package: a page for every game it scores, and every score,
- * total and option a page names read off the page and scored by the package, so the words and the
- * app never disagree.
+ * The rules pages, held to the scoring package: a page for every game it scores, naming its
+ * players, its target scores and its options, with each worked example read off the page and
+ * scored by the package, and a tie settled as the package settles it.
  */
 
 beforeAll(loadEveryScreen);
@@ -216,13 +217,27 @@ describe("Wizard's rules", () => {
         ]).rounds.at(-1)?.scores['a'];
 
     it('score the example bids as the package does', () => {
-        const [bid = NaN, met = NaN, points, under = NaN, over = NaN, lost = NaN] = numbersIn(
-            wordsOf('wizard', 'scoring'),
-            /a bid of (\d+) that takes (\d+) tricks scores (\d+)\. The same bid taking (\d+) trick or (\d+) loses (\d+)\./
-        );
+        const [bid = NaN, met = NaN, points, again, under = NaN, over = NaN, lost = NaN] =
+            numbersIn(
+                wordsOf('wizard', 'scoring'),
+                /a bid of (\d+) that takes (\d+) tricks scores (\d+)\. If you bid (\d+) and take (\d+) trick or (\d+), you lose (\d+)\./
+            );
+        expect(again).toBe(bid);
         expect(scoreOf(bid, met)).toBe(points);
         expect(scoreOf(bid, under)).toBe(-lost);
         expect(scoreOf(bid, over)).toBe(-lost);
+    });
+
+    it('have the first dealer added first, as the package deals', () => {
+        expect(wordsOf('wizard', 'setup')).toContain(
+            'When you add the players to the app, start with the first dealer and go to the left.'
+        );
+        expect([0, 1, 2, 3].map((index) => dealerOf(PLAYERS, [], index))).toEqual([
+            'a',
+            'b',
+            'c',
+            'a',
+        ]);
     });
 
     it('end the game after the rounds the page gives, with a tie for the highest total shared', () => {
@@ -230,9 +245,7 @@ describe("Wizard's rules", () => {
         expect(words).toContain(
             'That is 20 rounds with 3 players, 15 with 4, 12 with 5 and 10 with 6.'
         );
-        expect(words).toContain(
-            'The app shares the win between everyone tied for the highest total.'
-        );
+        expect(words).toContain('It shares the win between everyone tied for the highest total.');
         expect(played('wizard', upTo(19)).state).toBe('in-play');
         expect(played('wizard', upTo(20))).toMatchObject({ state: 'over', winners: ['a', 'b'] });
     });

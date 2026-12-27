@@ -15,7 +15,10 @@ const WORDS: GameWords = {
     ),
     setup: (
         <>
-            <p>Every card is a number, from −2 to 12, and you want to hold as little as you can.</p>
+            <p>
+                Every card is a number, from −2 to 12, and you want your cards to add up to as
+                little as you can.
+            </p>
             <ul>
                 <li>{playersOf(GAME)}.</li>
                 <li>
@@ -23,18 +26,23 @@ const WORDS: GameWords = {
                     columns of three without looking at them.
                 </li>
                 <li>
-                    Turn one card face up to start the discard pile. The rest are the draw pile.
+                    Turn one card face up to start the discard pile. The rest, face down, are the
+                    draw pile.
                 </li>
                 <li>
                     Everyone turns any two of their own cards face up. The player whose two add up
-                    to the most goes first. After that, whoever ended a round starts the next one.
+                    to the most goes first. In later rounds, whoever ended the round before goes
+                    first.
                 </li>
             </ul>
         </>
     ),
     turn: (
         <>
-            <p>Take the top card of either pile, then play goes to the left.</p>
+            <p>
+                On your turn, take the top card of the discard pile or the draw pile. When you are
+                done, play goes to the left.
+            </p>
             <Terms
                 terms={[
                     [
@@ -48,8 +56,9 @@ const WORDS: GameWords = {
                 ]}
             />
             <p>
-                Put the card you swap in face up, and the card it replaces on the discard pile. You
-                cannot look at a face-down card before you choose it.
+                In a swap, the new card goes face up in the old card&apos;s place, and the old card
+                goes on the discard pile. If the old card is face down, you cannot look at it before
+                you swap.
             </p>
         </>
     ),
@@ -58,16 +67,17 @@ const WORDS: GameWords = {
         title: 'Matching columns',
         words: (
             <p>
-                When all three cards in a column are face up and the same, put the whole column on
-                the discard pile. It no longer counts. If a swap made the match, the card you
-                swapped out goes on the pile first, and the column on top of it.
+                When all three cards in a column are face up and the same number, put the whole
+                column on the discard pile. It no longer counts. If a swap made the match, the card
+                you swapped out goes on the pile first, and the column on top of it.
             </p>
         ),
     },
     roundEnd: (
         <p>
-            When a player has every card face up, everyone else takes one more turn. Then turn all
-            the cards face up. A column that matches now goes too.
+            The first player to have every card face up ends the round. Everyone else takes one more
+            turn, and then all the cards are turned face up. Discard any column that matches now
+            too.
         </p>
     ),
     scoring: (
@@ -77,8 +87,8 @@ const WORDS: GameWords = {
                 below zero.
             </p>
             <p>
-                The player who ended the round has to have the lowest score alone. If anyone else
-                has the same or less, the score of the player who ended the round is doubled. A
+                Ending the round is a risk. If anyone else has the same score as the player who
+                ended it, or a lower one, the score of the player who ended the round is doubled. A
                 score of zero or less is never doubled.
             </p>
             <p>
@@ -109,8 +119,8 @@ const WORDS: GameWords = {
             answer: 'No. Zero is not doubled either.',
         },
         {
-            question: 'Does a matching column count on the last turn?',
-            answer: 'Yes. It also counts when the last cards are turned face up for scoring.',
+            question: 'Can I still discard a matching column on the last turn?',
+            answer: 'Yes. You also discard one that matches when the last cards are turned face up for scoring.',
         },
         {
             question: 'Do I have to keep the card I draw?',

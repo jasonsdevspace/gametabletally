@@ -271,15 +271,9 @@ const sourcesOfPage = (file: string): Set<string> => {
     return new Set(scriptsOfPage(file).flatMap((path) => scripts.get(path) ?? []));
 };
 
-const WEBSITE_SCREENS: readonly string[] = [
-    SCREEN_FILES.start,
-    SCREEN_FILES.about,
-    SCREEN_FILES.install,
-    SCREEN_FILES.rules,
-    SCREEN_FILES['rules-flip-7'],
-    SCREEN_FILES['rules-skyjo'],
-    SCREEN_FILES['rules-wizard'],
-];
+const WEBSITE_SCREENS: readonly string[] = ROUTES.filter((route) => !inApp(route)).map(
+    ({ name }) => SCREEN_FILES[name]
+);
 
 test("builds each screen and each game's round entry into a file of its own", () => {
     const scripts = builtScripts();

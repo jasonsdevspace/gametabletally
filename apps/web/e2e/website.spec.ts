@@ -1,17 +1,18 @@
+import { GAMES } from '@gametabletally/scoring';
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
-import { hrefOf } from '../src/routes.js';
+import { hrefOf, rulesOf } from '../src/routes.js';
 import { audit, doubleTheText, expect, fontsReady, test } from './support.js';
 
 /*
  * The website's pages, the first visit, the install page, the rules and the about page, with the
- * not-found page beside them: read with no script, laid out at the narrowest phone and a laptop, the header's
- * links in view and the current one marked, the app's name over its line at a large text size,
- * the not-found page's two ways on in view and its cards readable in every theme, and the browser's
- * offer to install where it makes one.
+ * not-found page beside them: read with no script, laid out at the narrowest phone and a laptop,
+ * the header's links in view and the current one marked, the app's name over its line at a large
+ * text size, the not-found page's two ways on in view and its cards readable in every theme, and
+ * the browser's offer to install where it makes one.
  */
 
-const RULES = ['/rules/', '/rules/flip-7/', '/rules/skyjo/', '/rules/wizard/'] as const;
+const RULES = [hrefOf('rules'), ...GAMES.map(({ id }) => rulesOf(id))];
 const PAGES = ['/', '/install/', '/about/', ...RULES, '/no-such-page/'] as const;
 const LINKS = ['Rules', 'Install', 'Open the app'] as const;
 

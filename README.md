@@ -50,8 +50,8 @@ can be changed afterward and the totals still come out right. These are what it 
   Wizard and add the players in the order they sit.
 - **[Play](https://gametabletally.com/play/)** is the app's start screen, with the game in play once
   one has begun, and the tab bar to History and Players.
-- **[Rules](https://gametabletally.com/rules/)** says how to set up, play and score each game, with a
-  page for each.
+- **[Rules](https://gametabletally.com/rules/)** says how to set up, play and score each game, with
+  a page for each.
 - **[About](https://gametabletally.com/about/)** says how the app works and what it counts, and
   saves your games to a file or restores them from one.
 - **[Install the app](https://gametabletally.com/install/)** walks through putting it on the home
@@ -77,12 +77,12 @@ The rest of this page is for engineers.
 
 ## The gotchas, and the test behind each
 
-- Each game's rules page says what the app does. Its worked example, its options and what it says of
-  a tie are held to the scoring package by
-  [`rules.test.tsx`](apps/web/src/website/rules.test.tsx).
 - Each game is scored by its published rules, Skyjo's doubling and Wizard's bids among them. Held to
   the cases in [`packages/scoring/cases`](packages/scoring/cases) by
   [`cases.test.ts`](packages/scoring/src/cases.test.ts).
+- Each game's rules page scores as the app does. Its worked example, its target scores, the names of
+  its options and what it says of a tie are held to the scoring package by
+  [`rules.test.tsx`](apps/web/src/website/rules.test.tsx).
 - A change to a saved round moves every total after it, and Undo puts it back. Tested in
   [`edit-round.spec.ts`](apps/web/e2e/edit-round.spec.ts).
 - No total is saved, so a saved game and its score cannot disagree. Tested in
@@ -157,17 +157,25 @@ Each screen's code loads when the screen is first opened, as
 
 1. Is a module of its own under `apps/web/src/app`, or `apps/web/src/website` for a page of the
    website.
-2. Is named by its route in `apps/web/src/own-files.ts`.
+2. Has its address in `apps/web/src/routes.ts`, and is named by its route in
+   `apps/web/src/own-files.ts`.
 3. Is loaded by `import()` in `apps/web/src/screens.tsx`.
 4. Is given a budget in `apps/web/e2e/build.spec.ts`.
 5. Is never imported directly, which a test holds.
 
 ### Adding a game's rules
 
-A game the scoring package scores has a page of its rules, and a test fails for one that has none.
-The page is a screen, added as above, whose route is named `rules-` and the game's id. It gives
-`apps/web/src/website/GameRules.tsx` the game's words, and that file lays them out as every other
-game's, with the players and the options read from the scoring package.
+Every game the scoring package scores has a page of its rules, and a test fails for one with none.
+The page is a screen of the website, added as above:
+
+1. Its route is named `rules-` and the game's id, its path is `/rules/`, the id and a slash, and its
+   title is the game's name and "rules".
+2. Its module gives `apps/web/src/website/GameRules.tsx` the game's words, and that file sets them
+   under the same headings as every other game's.
+3. The module reads the players, the target score and the options' names from the scoring package,
+   as `SkyjoRules.tsx` and `WizardRules.tsx` do, and a test fails where the page lacks them.
+4. Its worked example and what it says of a tie get a test of their own in `rules.test.tsx`.
+5. Its address goes in the two lists in `apps/web/src/crawlers.test.ts`.
 
 ### The mark and the look
 
@@ -268,7 +276,8 @@ The choices with a real alternative, each with the option rejected and what it c
 
 Game Table Tally is not affiliated with, endorsed by or sponsored by the publishers of the games it
 keeps score for. Flip 7, Skyjo and Wizard are trademarks of their owners and are named only to say
-which games the app can score. It holds none of their artwork, cards or rule books.
+which games the app can score and how each is played. It holds none of their artwork, cards or rule
+books.
 
 ## License
 

@@ -9,9 +9,9 @@ import { listOf } from './games.js';
 
 /**
  * The website's frame, around the pages a visitor reads before they keep score: the first visit,
- * the install page, the rules, the about page, and the pages for an address that is not one and for an
- * error. It is the design kit's skip link, the app's own header and the app's own footer, drawn
- * in the kit's footer style. It names no portfolio, so the site reads as the app's own, and the
+ * the install page, the rules, the about page, and the pages for an address that is not one and for
+ * an error. It is design-kit's skip link, the app's own header and the app's own footer, drawn in
+ * design-kit's footer style. It names no portfolio, so the site reads as the app's own, and the
  * story of how it was made is told on the portfolio. A screen for keeping score is drawn without
  * it, so play keeps the whole screen.
  */
@@ -141,7 +141,10 @@ export const Website = ({
     reload = false,
     children,
 }: {
-    /** The page this is, so its link is marked, or none for a page the header does not list. */
+    /**
+     * The page this is, so a link to it, or to the section it is in, is marked. The not-found page
+     * and the error page give none.
+     */
     readonly current?: RouteName | undefined;
     /**
      * Whether the header's links load their page afresh, as on the error page, where whatever

@@ -4,11 +4,12 @@ import { rulesOf } from '../src/routes.js';
 import { expect, fontsReady, test } from './support.js';
 
 /*
- * The rules pages in a browser: the way from the front page to a game's rules, and a link to a
- * section, which brings the section into view and sends the keyboard on from there.
+ * The rules pages in a browser: the way from the front page to a game's rules, a link to a section,
+ * which brings the section into view and sends the keyboard on from there, and the mark that link
+ * takes in the list on a wide screen.
  */
 
-test('reaches a section of a game from the front page by its links alone', async ({ page }) => {
+test("reaches a section of a game's rules from the front page by links alone", async ({ page }) => {
     await page.goto('/');
     await page.getByRole('banner').getByRole('link', { name: 'Rules', exact: true }).click();
     await expect(page).toHaveURL('/rules/');

@@ -8,10 +8,10 @@ import { hrefOf, inApp, type Route, type RouteName, ROUTES } from './routes.js';
 import { LostCards, Website } from './website/Website.js';
 
 /**
- * The screens, one for each address. The website's pages, the first visit, the install page,
- * the rules and the about page, are drawn in the website's frame. A screen for keeping score is drawn in the
- * app's frame, with its name in the frame's bar as its one top heading, so every address has a
- * heading to prerender and to focus. A screen about one thing reads its id once it is running,
+ * The screens, one for each address. The website's pages, the first visit, the install page, the
+ * rules and the about page, are drawn in the website's frame. A screen for keeping score is drawn
+ * in the app's frame, with its name in the frame's bar as its one top heading, so every address has
+ * a heading to prerender and to focus. A screen about one thing reads its id once it is running,
  * never in the prerender, so the prerendered page holds the frame and the heading and never the
  * phone's own data.
  *
@@ -148,8 +148,8 @@ export const Frame = (props: FrameProps) => use(FRAME.code.load())(props);
 const Loaded = ({ name }: { readonly name: RouteName }) => use(SCREENS[name].code.load())();
 
 /**
- * What a screen for keeping score holds, inside the app's frame, which the app draws around it, once
- * its code is in.
+ * What a screen for keeping score holds, inside the app's frame, which the app draws around it,
+ * once its code is in.
  */
 export const AppScreen = ({ route }: { readonly route: Route }) => {
     const { name } = route;

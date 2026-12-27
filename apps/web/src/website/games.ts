@@ -8,7 +8,7 @@ import type { Game } from '@gametabletally/scoring';
 export interface GameCard {
     /** A short line about how the game plays. */
     readonly line: string;
-    /** A mark drawn large and faint on the tile, hidden from a screen reader. */
+    /** A mark drawn large and faint on the front page's tile, hidden from a screen reader. */
     readonly mark: string;
 }
 

@@ -10,7 +10,7 @@
  */
 
 /**
- * What an address is: one of the website's pages, which tell anyone what the app is, or one of the
+ * What an address is: one of the website's pages, which read the same for anyone, or one of the
  * app's own screens, which draw from what a visitor saved on their phone, so a search engine only
  * ever sees them empty. The sitemap lists the website's pages, and the app's screens ask not to be
  * indexed.
