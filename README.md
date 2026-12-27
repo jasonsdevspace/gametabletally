@@ -40,6 +40,9 @@ can be changed afterward and the totals still come out right. These are what it 
   Skyjo total is typed on a number pad or added up from the cards. A round of Wizard takes every bid
   on one screen, shows the bids and who deals through the hand, and is saved once the tricks add up
   to the cards dealt.
+- **The rules are one press from the round.** A game in play opens its own rules in a panel over the
+  round, with the target score and the options it was started with, and the round is as it was once
+  the panel closes.
 - **It works with no connection.** After one visit every address opens with the connection off.
 - **Your games stay on your phone.** They leave it only in a file you save yourself, which another
   phone or browser can restore from.
@@ -83,6 +86,12 @@ The rest of this page is for engineers.
 - Each game's rules page scores as the app does. Its worked example, its target scores, the names of
   its options and what it says of a tie are held to the scoring package by
   [`rules.test.tsx`](apps/web/src/website/rules.test.tsx).
+- The rules opened over a round say the numbers that game was started with. Every target score and
+  each of Wizard's options is held to the scoring package by
+  [`played-words.test.tsx`](apps/web/src/website/played-words.test.tsx).
+- Reading the rules never costs a round. However the panel is closed, a phone's Back included, what
+  was entered and not yet saved is still there. Tested in
+  [`rules-in-play.spec.ts`](apps/web/e2e/rules-in-play.spec.ts).
 - A change to a saved round moves every total after it, and Undo puts it back. Tested in
   [`edit-round.spec.ts`](apps/web/e2e/edit-round.spec.ts).
 - No total is saved, so a saved game and its score cannot disagree. Tested in
@@ -170,12 +179,15 @@ The page is a screen of the website, added as above:
 
 1. Its route is named `rules-` and the game's id, its path is `/rules/`, the id and a slash, and its
    title is the game's name and "rules".
-2. Its module gives `apps/web/src/website/GameRules.tsx` the game's words, and that file sets them
-   under the same headings as every other game's.
+2. Its module exports the game's words, as a function of the options a game is played by, and gives
+   them to `apps/web/src/website/GameRules.tsx` for the page. `RulesSections.tsx` beside it sets
+   them under the same headings as every other game's, on the page and in the panel over a round.
 3. The module reads the players, the target score and the options' names from the scoring package,
    as `SkyjoRules.tsx` and `WizardRules.tsx` do, and a test fails where the page lacks them.
 4. Its worked example and what it says of a tie get a test of their own in `rules.test.tsx`.
 5. Its address goes in the two lists in `apps/web/src/crawlers.test.ts`.
+6. Its words are loaded for the panel by `apps/web/src/app/entries.ts` and named in `RULES_FILES` in
+   `apps/web/src/own-files.ts`, and `played-words.test.tsx` holds them for each option the game has.
 
 ### The mark and the look
 
@@ -271,6 +283,7 @@ The choices with a real alternative, each with the option rejected and what it c
 4. [Screens load on demand](docs/decisions/0004-screens-load-on-demand.md)
 5. [Every change to how a game scores is a new version of its rule set](docs/decisions/0005-every-change-to-scoring-is-a-new-version.md)
 6. [A press says its value, and the round says what it means once the presses rest](docs/decisions/0006-a-press-says-its-value.md)
+7. [A game's rules open over the round](docs/decisions/0007-a-games-rules-open-over-the-round.md)
 
 ## Names and trademarks
 

@@ -20,3 +20,5 @@ choice costs, and the test behind it. Each is written when the decision is made.
 6. [A press says its value, and the round says what it means once the presses
    rest](0006-a-press-says-its-value.md): the barred bid and the tricks still to enter are said by
    the round's settle, once for each time the round lands on them.
+7. [A game's rules open over the round](0007-a-games-rules-open-over-the-round.md): a panel keeps
+   the round on the page behind it, and says the numbers the game was started with.
