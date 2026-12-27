@@ -71,7 +71,7 @@ export const ChosenTarget = ({
         <p>
             {total === target.default
                 ? `This game plays to ${String(total)}, as the published rules do.`
-                : `This game plays to ${String(total)}, and the published rules play to ${String(target.default)}.`}
+                : `This game was started with a target score of ${String(total)}. The published rules play to ${String(target.default)}.`}
         </p>
     );
 };

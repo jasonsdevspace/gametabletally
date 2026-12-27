@@ -80,13 +80,12 @@ const Panel = ({ saved, opened }: { readonly saved: SavedGame; readonly opened: 
  * the file did not load, the round is left alone, and a press on the button fetches it again and
  * opens the panel.
  */
-const Rules = ({ saved, tell }: { readonly saved: SavedGame; readonly tell: Summary['tell'] }) => {
+const Rules = ({ saved }: { readonly saved: SavedGame }) => {
     const [opened, setOpened] = useState(false);
     return (
         <Contained
             failed={(again) => (
                 <RulesAgain
-                    tell={tell}
                     onLoaded={() => {
                         setOpened(true);
                         again();
@@ -155,7 +154,7 @@ const Entry = ({
     // the screen around it stays drawn.
     return (
         <>
-            <Rules saved={game.saved} tell={summary.tell} />
+            <Rules saved={game.saved} />
             <Suspense
                 fallback={
                     <div aria-busy="true">

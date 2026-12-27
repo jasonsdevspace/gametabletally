@@ -64,6 +64,12 @@ const panel = (page: Page) => page.getByRole('dialog', { name: / rules$/ });
 const title = (page: Page) => panel(page).getByRole('heading', { level: 2 });
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 
+const NOT_SHOWN = 'The rules could not be shown.';
+const NEEDS_CONNECTION =
+    'They need a connection the first time they open. Connect, then try again.';
+/** What the toast says of the panel's own file, which has no Try again button beside it. */
+const PRESS_AGAIN = `${NOT_SHOWN} Press Rules to try again.`;
+
 const ready = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
 
 /** Saves a game on the phone and opens it from the start screen, as a table goes on with one. */
@@ -93,7 +99,8 @@ const closed = async (page: Page) => {
 /** Every way to close the panel. */
 const WAYS: Readonly<Record<string, (page: Page) => Promise<unknown>>> = {
     Close: (page) => panel(page).getByRole('button', { name: 'Close' }).click(),
-    'Back to game': (page) => panel(page).getByRole('button', { name: 'Back to game' }).click(),
+    'Back to the game': (page) =>
+        panel(page).getByRole('button', { name: 'Back to the game' }).click(),
     Escape: (page) => page.keyboard.press('Escape'),
     'a tap beside the panel': (page) => page.mouse.click(4, 300),
     Back: (page) => page.goBack(),
@@ -219,7 +226,7 @@ for (const { kind, from, link, to } of [
         expect(page.url()).toBe(address);
         expect(await page.evaluate(() => window.history.length)).toBe(entries);
         await page.keyboard.press('Tab');
-        await expect(panel(page).getByRole('button', { name: 'Back to game' })).toBeFocused();
+        await expect(panel(page).getByRole('button', { name: 'Back to the game' })).toBeFocused();
         // The one entry the panel added is still the next Back's.
         await page.goBack();
         await closed(page);
@@ -351,7 +358,7 @@ test('opens at once while the words are on their way, and says so, with focus ke
     await expect(title(page)).toHaveText('Skyjo rules');
     await expect(panel(page).locator('.dk-loading')).toBeVisible();
     await expect(panel(page).getByRole('button', { name: 'Close' })).toBeVisible();
-    await expect(panel(page).getByRole('button', { name: 'Back to game' })).toBeVisible();
+    await expect(panel(page).getByRole('button', { name: 'Back to the game' })).toBeVisible();
     await expect.poll(heard).toEqual(['Loading the rules.']);
     await audit(page);
     release();
@@ -381,10 +388,8 @@ for (const { state, offline } of [
         await context.setOffline(offline);
         await rules(page).click();
         const alert = panel(page).getByRole('alert');
-        await expect(alert).toContainText('The rules could not be shown.');
-        await expect(alert.getByText('They need a connection the first time.')).toHaveCount(
-            offline ? 1 : 0
-        );
+        await expect(alert).toContainText(NOT_SHOWN);
+        await expect(alert.getByText(NEEDS_CONNECTION)).toHaveCount(offline ? 1 : 0);
         await expect(title(page)).toBeFocused();
         await audit(page);
         refusing = false;
@@ -422,7 +427,6 @@ const tapMinus = async (page: Page) => {
 };
 
 const toast = (page: Page) => page.locator('.dk-toast[data-shown]');
-const NOT_SHOWN = 'The rules could not be shown.';
 
 test("opens the rules from one press where the panel's own file did not load at first", async ({
     page,
@@ -463,7 +467,7 @@ for (const { state, offline } of [
         await rules(page).press('Enter');
         const message = toast(page).locator('.dk-toast-message');
         await expect(message).toHaveText(
-            offline ? `${NOT_SHOWN} They need a connection the first time.` : NOT_SHOWN
+            offline ? `${NOT_SHOWN} ${NEEDS_CONNECTION}` : PRESS_AGAIN
         );
         await expect(rules(page)).toBeFocused();
         await kept();
@@ -505,21 +509,27 @@ test('asks for the panel once however often Rules is pressed while it is on its 
     await expect(page.locator('.dk-toast')).toHaveAttribute('data-told', '1');
 });
 
-test('keeps a waiting Undo beside the words that the rules did not load', async ({ page }) => {
-    const panelFile = await openWithNoPanel(page);
+/** Enters 5 for Ann, whose summary then waits in the toast with its Undo. */
+const enterAnn = async (page: Page) => {
     await page
         .getByRole('toolbar', { name: 'Number pad' })
         .getByRole('button', { name: '5', exact: true })
         .click();
     await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
+    await expect(toast(page)).toContainText("Ann's entry is in: 5.");
+};
+
+test('keeps a waiting Undo beside the words that the rules did not load', async ({ page }) => {
+    const panelFile = await openWithNoPanel(page);
+    await enterAnn(page);
     const message = toast(page).locator('.dk-toast-message');
     const undo = toast(page).getByRole('button', { name: 'Undo' });
     const summary = (await message.textContent()) ?? '';
     for (const press of ['the first', 'the second'])
         await test.step(press, async () => {
             await rules(page).press('Enter');
-            await expect(message).toHaveText(`${NOT_SHOWN} ${summary}`);
+            await expect(message).toHaveText(`${PRESS_AGAIN} ${summary}`);
             await expect(undo).toBeVisible();
             await expect(rules(page)).toBeFocused();
         });
@@ -532,6 +542,64 @@ test('keeps a waiting Undo beside the words that the rules did not load', async 
     await expect(message).toHaveText(summary);
     await undo.click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
+});
+
+test('takes the words and the summary beside them away together as the next entry begins', async ({
+    page,
+}) => {
+    await openWithNoPanel(page);
+    await enterAnn(page);
+    await rules(page).click();
+    await expect(toast(page)).toContainText(PRESS_AGAIN);
+    await tapMinus(page);
+    await expect(toast(page)).toHaveCount(0);
+});
+
+for (const [way, close] of Object.entries({
+    Close: (page: Page) => toast(page).getByRole('button', { name: 'Close' }).click(),
+    Escape: (page: Page) => toast(page).getByRole('button', { name: 'Undo' }).press('Escape'),
+}))
+    test(`never brings back a summary closed by ${way} as the rules fail and then load`, async ({
+        page,
+    }) => {
+        const panelFile = await openWithNoPanel(page);
+        await enterAnn(page);
+        await close(page);
+        await expect(toast(page)).toHaveCount(0);
+        await rules(page).click();
+        await expect(toast(page).locator('.dk-toast-message')).toHaveText(PRESS_AGAIN);
+        await expect(toast(page).getByRole('button', { name: 'Undo' })).toHaveCount(0);
+        panelFile.loads = true;
+        await rules(page).click();
+        await expect(title(page)).toBeFocused();
+        // What it said is no longer so, and nothing takes its place.
+        expect(await toast(page).count()).toBe(0);
+    });
+
+test('keeps the Reload offer beside the words that the rules did not load, and no old summary', async ({
+    page,
+}) => {
+    const panelFile = await openWithNoPanel(page);
+    await enterAnn(page);
+    // A newer build upgrades the database, so the page closes its own and offers a reload.
+    await page.evaluate(async () => {
+        for (const { name, version } of await indexedDB.databases())
+            if (name !== undefined) indexedDB.open(name, (version ?? 0) + 1);
+    });
+    const message = toast(page).locator('.dk-toast-message');
+    const offer = 'The app was updated in another tab. Reload this page to keep scoring.';
+    await expect(message).toHaveText(offer);
+    await rules(page).click();
+    await expect(message).toHaveText(`${PRESS_AGAIN} ${offer}`);
+    const reload = toast(page).getByRole('button', { name: 'Reload' });
+    await expect(reload).toBeVisible();
+    panelFile.loads = true;
+    await rules(page).click();
+    await expect(title(page)).toBeFocused();
+    await expect(message).toHaveText(offer);
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expect(reload).toBeVisible();
 });
 
 for (const theme of ['light', 'dark'] as const)

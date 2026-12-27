@@ -95,11 +95,10 @@ describe("a game's rules over a round", () => {
         );
         // Every number in the section is this game's total.
         expect([...new Set(section('end').match(/\d+/g))]).toEqual([String(total)]);
-        expect(section('app')).toContain(`This game plays to ${String(total)}`);
         expect(section('app')).toContain(
             total === option.default
-                ? 'as the published rules do'
-                : `play to ${String(option.default)}.`
+                ? `This game plays to ${String(total)}, as the published rules do.`
+                : `This game was started with a target score of ${String(total)}. The published rules play to ${String(option.default)}.`
         );
         expect(section('app')).not.toContain('when you start');
         expect(changedFromPublished({ game: game.id, rules: game.rules, options: played })).toEqual(
@@ -114,15 +113,22 @@ describe("a game's rules over a round", () => {
         expect(overAt(game.id, total - step, played)).toBe(false);
     });
 
-    /** Whether the package takes a second round of two cards with these bids, in which b deals. */
-    const takes = (played: Played, lead: 'a' | 'b', bids: readonly [number, number, number]) => {
+    /**
+     * Whether the package takes a second round of two cards with these bids, in which b deals
+     * and so bids last, after a first round that leaves the players named ahead. */
+    const takes = (
+        played: Played,
+        lead: 'a' | 'b' | 'b and c',
+        bids: readonly [number, number, number]
+    ) => {
         const entry = (bid: number, tricks?: number): WizardEntry =>
             tricks === undefined ? { bid } : { bid, tricks };
+        // Its own bids never add up to the one card dealt, so no option refuses it.
         const first = {
             entries: {
-                a: lead === 'a' ? entry(1, 1) : entry(0, 0),
+                a: lead === 'a' ? entry(1, 1) : entry(0, lead === 'b' ? 0 : 1),
                 b: lead === 'b' ? entry(1, 1) : entry(0, 0),
-                c: entry(0, 0),
+                c: lead === 'b and c' ? entry(0, 0) : entry(1, 0),
             },
         };
         const [a, b, c] = bids;
@@ -144,8 +150,9 @@ describe("a game's rules over a round", () => {
             chosen: 'This game follows the published rules, which let anyone bid any number.',
             line: [],
             // Bids that add up to the tricks: from a dealer ahead who bids 1, from one behind who
-            // bids 1, and from one ahead who bids 0.
-            taken: [true, true, true],
+            // bids 1, from one ahead who bids 0 and from one tied for the lead who bids 1. Then from
+            // a dealer ahead, bids that add up to more and to fewer.
+            taken: [true, true, true, true, true, true],
         },
         {
             on: 'plus-minus-one',
@@ -153,19 +160,19 @@ describe("a game's rules over a round", () => {
             answer: 'No, and in this game they never can. They have to add up to more or fewer.',
             chosen: 'Plus or minus one',
             line: [
-                'This game is played with plus or minus one. The published rules play without it.',
+                'This game is played with the plus or minus one rule. The published rules play without it.',
             ],
-            taken: [false, false, false],
+            taken: [false, false, false, false, true, true],
         },
         {
             on: 'canadian',
             played: { canadian: true },
-            answer: "if the dealer's total is higher than everyone else's, only a dealer's bid of 0 can make them add up to exactly that number.",
+            answer: 'No. They can add up to more, fewer or the same. In this game there is one limit, on the dealer, who bids last. While the dealer has a higher total score than everyone else, they cannot bid the number that makes the bids add up to the number of tricks. A bid of 0 is always allowed.',
             chosen: 'The Canadian rule',
             line: [
                 'This game is played with the Canadian rule. The published rules play without it.',
             ],
-            taken: [false, true, true],
+            taken: [false, true, true, true, true, true],
         },
     ])('say what Wizard with $on does to the bids, as the package does', (one) => {
         const { section } = drawn('wizard', one.played);
@@ -180,6 +187,9 @@ describe("a game's rules over a round", () => {
             takes(one.played, 'b', [1, 1, 0]),
             takes(one.played, 'a', [1, 1, 0]),
             takes(one.played, 'b', [1, 0, 1]),
+            takes(one.played, 'b and c', [1, 1, 0]),
+            takes(one.played, 'b', [1, 1, 1]),
+            takes(one.played, 'b', [0, 1, 0]),
         ]).toEqual(one.taken);
     });
 

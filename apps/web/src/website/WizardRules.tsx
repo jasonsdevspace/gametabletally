@@ -45,7 +45,7 @@ const BID_OPTIONS = [
         id: CANADIAN.id,
         term: [
             `The ${CANADIAN.name}`,
-            "An optional rule from U.S. Games Systems. If the dealer's total is higher than everyone else's, their bid cannot make the bids add up to the number of tricks. A bid of 0 is always allowed.",
+            "An optional rule from U.S. Games Systems. If the dealer's total score is higher than everyone else's, their bid cannot make the bids add up to the number of tricks. A bid of 0 is always allowed.",
         ],
     },
 ] as const;
@@ -55,7 +55,7 @@ const bidsAnswer = (played: Played, reader: Reader): string => {
     if (played[PLUS_MINUS_ONE.id] === true)
         return 'No, and in this game they never can. They have to add up to more or fewer.';
     if (played[CANADIAN.id] === true)
-        return "No. They can add up to more, fewer or the same. In this game, if the dealer's total is higher than everyone else's, only a dealer's bid of 0 can make them add up to exactly that number.";
+        return 'No. They can add up to more, fewer or the same. In this game there is one limit, on the dealer, who bids last. While the dealer has a higher total score than everyone else, they cannot bid the number that makes the bids add up to the number of tricks. A bid of 0 is always allowed.';
     const answer = 'No. They can add up to more, fewer or the same.';
     return reader === 'choosing'
         ? `${answer} Two options in the app can stop them from adding up to exactly that number.`

@@ -14,6 +14,17 @@ export const ToastContext = createContext<ShowToast>(() => () => undefined);
 /** The function a screen shows a toast with, in the frame's one place for it. */
 export const useToast = (): ShowToast => useContext(ToastContext);
 
+/**
+ * Shows words in the frame's toast ahead of any message it still shows, which keeps its button. The
+ * next words take the place of the last, and empty ones leave the message as it was.
+ */
+export type Tell = (words: string) => void;
+
+export const TellContext = createContext<Tell>(() => undefined);
+
+/** The function a screen tells of a failure with, where a waiting Undo must not be covered. */
+export const useTell = (): Tell => useContext(TellContext);
+
 /** Where a screen draws its main button: the frame's dock, and a way to say a screen holds it. */
 interface DockPlace {
     readonly element: HTMLElement | null;

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { forgetFailedLoads } from '../loader.js';
 import { RULES_PANEL } from './entries.js';
-import { BarAction } from './frame-places.js';
+import { BarAction, useTell } from './frame-places.js';
 
 /*
  * A game's rules that did not load: what the app says of it, the same in the panel for its words
@@ -11,9 +11,12 @@ import { BarAction } from './frame-places.js';
  * share a file, which the panel and the game's screen both load.
  */
 
-/** What the app says where a game's rules did not load. */
-export const rulesNotShown = (offline: boolean): string =>
-    `The rules could not be shown.${offline ? ' They need a connection the first time.' : ''}`;
+/**
+ * What the app says where a game's rules did not load: with no connection, that they need one, and
+ * with one, what to do next where no button beside the words says it.
+ */
+export const rulesNotShown = (offline: boolean, next = ''): string =>
+    `The rules could not be shown.${offline ? ' They need a connection the first time they open. Connect, then try again.' : next}`;
 
 /**
  * The Rules button where the file of its panel did not load. It says nothing until it is pressed,
@@ -21,19 +24,15 @@ export const rulesNotShown = (offline: boolean): string =>
  * again is told in the frame's toast, and the button keeps its focus.
  */
 export const RulesAgain = ({
-    tell,
     onLoaded,
 }: {
-    /** Shows words in the frame's toast, or puts back what was there for empty ones. */
-    readonly tell: (words: string) => void;
     /** Draws the panel's own button in this one's place, with the panel open. */
     readonly onLoaded: () => void;
 }) => {
+    const tell = useTell();
     const button = useBusy<HTMLButtonElement>();
     const [fetching, setFetching] = useState(false);
     const shown = useRef(false);
-    // Whether the toast was told of a failure, so words of its own are taken back only then.
-    const told = useRef(false);
     useEffect(() => {
         shown.current = true;
         return () => {
@@ -49,12 +48,12 @@ export const RulesAgain = ({
             // Left meanwhile, the game has no one waiting for its rules.
             if (!shown.current) return;
             setFetching(false);
-            told.current = true;
-            tell(rulesNotShown(!navigator.onLine));
+            tell(rulesNotShown(!navigator.onLine, ' Press Rules to try again.'));
             return;
         }
         if (!shown.current) return;
-        if (told.current) tell('');
+        // What was said of an earlier try is no longer so.
+        tell('');
         onLoaded();
     };
     return (

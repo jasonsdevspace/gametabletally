@@ -215,7 +215,7 @@ const Panel = ({
                     <StatusProvider>{open ? <Body id={id} saved={saved} /> : null}</StatusProvider>
                     <form className="dk-dialog-actions" method="dialog">
                         <Button type="submit" value="back">
-                            Back to game
+                            Back to the game
                         </Button>
                     </form>
                 </dialog>,

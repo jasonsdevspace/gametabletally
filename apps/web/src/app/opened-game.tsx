@@ -50,42 +50,33 @@ const lendAlone: Lend = async (open, now) => {
 
 const GamesContext = createContext<Lend>(lendAlone);
 
-/** A summary the toast shows: what takes it away, and what shows it again after other words. */
-export interface ShownSummary {
-    readonly dismiss: () => void;
-    readonly after: (words: string) => void;
-}
-
 /**
  * The summary in the frame's toast, as every screen in the frame sees it: what takes it away while
  * it shows, and whether its Undo is under way. It is the frame's, since the toast is, so a screen
  * arrived at after the summary was offered takes it away as its next entry begins.
  */
 export interface SummaryState {
-    /** Keeps the summary the toast shows, or null once it has gone. */
-    readonly hold: (shown: ShownSummary | null) => void;
-    /** The summary that waits with its Undo, or null where none does. */
-    readonly shown: () => ShownSummary | null;
-    /** The summary that waits, given once and forgotten, or null where none does. */
-    readonly take: () => ShownSummary | null;
+    /** Keeps what takes the shown summary away, or null once it has gone. */
+    readonly hold: (dismiss: (() => void) | null) => void;
+    /** What takes the shown summary away, given once and forgotten, or null where none shows. */
+    readonly take: () => (() => void) | null;
     readonly setUndoing: (undoing: boolean) => void;
     readonly undoing: () => boolean;
 }
 
 /** A summary state of its own. */
 const summaryState = (): SummaryState => {
-    let shown: ShownSummary | null = null;
+    let dismiss: (() => void) | null = null;
     let undoing = false;
     return {
         hold: (next) => {
-            shown = next;
+            dismiss = next;
         },
         take: () => {
-            const was = shown;
-            shown = null;
+            const was = dismiss;
+            dismiss = null;
             return was;
         },
-        shown: () => shown,
         setUndoing: (next) => {
             undoing = next;
         },

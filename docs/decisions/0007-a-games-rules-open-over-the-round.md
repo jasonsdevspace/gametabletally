@@ -57,7 +57,8 @@ being changed included.
 - **A failure leaves the round alone.** Words that did not load are said inside the panel, with Try
   again. Where the panel's own file did not load, the button is there all the same, and a press
   fetches the file again and opens the panel. A file that fails again is said in the frame's toast,
-  ahead of a summary that waits with its Undo and never in its place. No reload is offered, since a
+  ahead of any message it still shows, so a waiting Undo or an offer to reload keeps its button. A
+  message already closed never comes back. No reload is offered, since a
   reload would lose what the panel was built to keep.
 
 ## Consequences
@@ -73,6 +74,9 @@ being changed included.
 - The file of a game's words draws its page too, so it imports the website's layout, which nothing
   in the panel uses. It is fetched once.
 - Opening the rules clears whatever Forward led to, as any new entry in the history does.
+- In two rare cases the mark outlasts the panel. One left by a reload is left only once the panel's
+  file is in, so a Back before then does nothing. A panel opened in the moment a round is being
+  saved, before the save moves the screen on, leaves its one entry behind.
 - The words are written to read right on the page and in the panel. A sentence true only of someone
   choosing a game goes with the page's own options, or is left out for a table that is playing.
 - A game's scores and a finished game have no Rules button.
