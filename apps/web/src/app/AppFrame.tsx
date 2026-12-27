@@ -202,8 +202,8 @@ export const AppFrame = ({
                                         <Toast ref={attach} />
                                     </div>
                                     {/*
-                                     * Hidden while no screen holds it, so its row closes and it is no
-                                     * landmark.
+                                     * Hidden while no screen holds it, so its row closes and it is
+                                     * no landmark.
                                      */}
                                     <section
                                         ref={setDock}
