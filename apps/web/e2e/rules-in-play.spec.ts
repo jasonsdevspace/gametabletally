@@ -459,7 +459,8 @@ for (const { state, offline } of [
         const panelFile = await openWithNoPanel(page);
         const kept = await tapMinus(page);
         await context.setOffline(offline);
-        await rules(page).click();
+        // By the keyboard, since Safari gives a button pressed with a pointer no focus to keep.
+        await rules(page).press('Enter');
         const message = toast(page).locator('.dk-toast-message');
         await expect(message).toHaveText(
             offline ? `${NOT_SHOWN} They need a connection the first time.` : NOT_SHOWN
@@ -517,7 +518,7 @@ test('keeps a waiting Undo beside the words that the rules did not load', async 
     const summary = (await message.textContent()) ?? '';
     for (const press of ['the first', 'the second'])
         await test.step(press, async () => {
-            await rules(page).click();
+            await rules(page).press('Enter');
             await expect(message).toHaveText(`${NOT_SHOWN} ${summary}`);
             await expect(undo).toBeVisible();
             await expect(rules(page)).toBeFocused();
