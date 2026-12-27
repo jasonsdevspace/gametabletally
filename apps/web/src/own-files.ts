@@ -1,9 +1,9 @@
 /**
  * The source files that load on demand: every screen, by its route's name, each game's round entry,
- * the panel of a game's rules and the app's frame. The screens' loaders name them, the prerender has
- * each page fetch its own, and the tests hold each screen and entry to a file of its own, which the
- * bundler gives each one loaded by `import()`. Paths are from the app's folder, as the build names
- * its files.
+ * the panel of a game's rules and the app's frame. The screens' loaders name them, the prerender
+ * has each page fetch its own, and the tests hold each screen and entry to a file of its own, which
+ * the bundler gives each one loaded by `import()`. Paths are from the app's folder, as the build
+ * names its files.
  */
 export const SCREEN_FILES = {
     start: 'src/website/Start.tsx',
@@ -30,7 +30,10 @@ export const ENTRY_FILES = {
     wizard: 'src/app/wizard-round.tsx',
 } as const;
 
-/** The panel of a game's rules, loaded once a game is open. */
+/**
+ * The panel of a game's rules, fetched with the game's round entry, which the start screen and the
+ * new game's screen fetch before a game opens.
+ */
 export const RULES_PANEL_FILE = 'src/app/RulesPanel.tsx';
 
 /**

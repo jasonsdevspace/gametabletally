@@ -89,7 +89,10 @@ const TabBar = ({ screen, search }: { readonly screen: string; readonly search: 
     </nav>
 );
 
-/** The bar's one action on a screen that has one, after the title. */
+/**
+ * The bar's one action, after the title, on a screen whose action needs nothing the screen has
+ * read. The game in play draws its own there, through `BarAction`.
+ */
 const actionOf = (screen: string): ReactNode => {
     switch (screen) {
         case 'play':
@@ -180,7 +183,10 @@ export const AppFrame = ({
                                     </h1>
                                     {actionOf(screen)}
                                 </header>
-                                {/* Named by the bar's heading, so focus arriving here says which screen it is. */}
+                                {/*
+                                 * Named by the bar's heading, so focus arriving here says which
+                                 * screen it is.
+                                 */}
                                 <main
                                     id="main"
                                     tabIndex={0}
@@ -192,7 +198,10 @@ export const AppFrame = ({
                                 <div className="dk-app-toast">
                                     <Toast ref={attach} />
                                 </div>
-                                {/* Hidden while no screen holds it, so its row closes and it is no landmark. */}
+                                {/*
+                                 * Hidden while no screen holds it, so its row closes and it is no
+                                 * landmark.
+                                 */}
                                 <section
                                     ref={setDock}
                                     className="dk-app-dock"

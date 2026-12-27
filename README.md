@@ -187,7 +187,8 @@ The page is a screen of the website, added as above:
 4. Its worked example and what it says of a tie get a test of their own in `rules.test.tsx`.
 5. Its address goes in the two lists in `apps/web/src/crawlers.test.ts`.
 6. Its words are loaded for the panel by `apps/web/src/app/entries.ts` and named in `RULES_FILES` in
-   `apps/web/src/own-files.ts`, and `played-words.test.tsx` holds them for each option the game has.
+   `apps/web/src/own-files.ts`. `played-words.test.tsx` takes them in its `WORDS`, and a way to
+   score the game up to its target in `overAt`, and then holds them for every target score.
 
 ### The mark and the look
 

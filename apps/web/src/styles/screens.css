@@ -24,7 +24,9 @@
     }
 }
 
-/* A section a link in the rules leads to stops short of the panel's edge, so its ring shows whole. */
+/*
+ * A section a link in the rules leads to stops short of the panel's edge, so its ring shows whole.
+ */
 .gtt-rules :is(h3, h4) {
     scroll-margin-top: var(--dk-space-4);
 }

@@ -13,9 +13,10 @@ import {
 } from '../src/own-files.js';
 
 /*
- * Each screen, each game's round entry, the panel of its rules and the app's frame load on demand, so no file of the app
- * imports one of them directly, and their loaders import each by the file the list names. A screen
- * imported directly would ship in the file of whatever imported it, on every page that loads it.
+ * Each screen, each game's round entry, the panel of its rules and the app's frame load on demand,
+ * so no file of the app imports one of them directly, and their loaders import each by the file the
+ * list names. A screen imported directly would ship in the file of whatever imported it, on every
+ * page that loads it.
  */
 
 /** The app's folder, from which a source file is named, as `src/app/PlayStart.tsx`. */

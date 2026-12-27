@@ -5,7 +5,8 @@ import { movedHere, usePlace } from './navigation.js';
 
 /*
  * Back and Forward, told apart: one that changes the address is a move, and one that leaves it as
- * it was, off the entry a panel over the screen added, is not, so no screen takes it for an arrival.
+ * it was, off the entry a panel over the screen added, is not, so no screen takes it for an
+ * arrival.
  */
 
 afterEach(() => {
