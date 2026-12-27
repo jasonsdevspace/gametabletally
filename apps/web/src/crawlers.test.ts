@@ -33,6 +33,10 @@ describe('the routes', () => {
             '/',
             '/about/',
             '/install/',
+            '/rules/',
+            '/rules/flip-7/',
+            '/rules/skyjo/',
+            '/rules/wizard/',
         ]);
     });
 
@@ -49,13 +53,17 @@ describe('the sitemap', () => {
             'https://gametabletally.com/',
             'https://gametabletally.com/about/',
             'https://gametabletally.com/install/',
+            'https://gametabletally.com/rules/',
+            'https://gametabletally.com/rules/flip-7/',
+            'https://gametabletally.com/rules/skyjo/',
+            'https://gametabletally.com/rules/wizard/',
         ]);
     });
 
     it('is written from the routes by their mark, so a page added later is listed by it', () => {
         const routes: readonly Route[] = [
             ...ROUTES,
-            { name: 'rules', path: '/rules/', title: 'Rules', byId: false, kind: 'website' },
+            { name: 'news', path: '/news/', title: 'News', byId: false, kind: 'website' },
             { name: 'stats', path: '/stats/', title: 'Stats', byId: false, kind: 'app' },
         ];
         expect(addressesIn(sitemapOf(routes))).toEqual(

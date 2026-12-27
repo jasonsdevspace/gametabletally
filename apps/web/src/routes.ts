@@ -34,6 +34,28 @@ export const ROUTES = [
     { name: 'start', path: '/', title: 'Game Table Tally', byId: false, kind: 'website' },
     { name: 'about', path: '/about/', title: 'About', byId: false, kind: 'website' },
     { name: 'install', path: '/install/', title: 'Install the app', byId: false, kind: 'website' },
+    { name: 'rules', path: '/rules/', title: 'Rules', byId: false, kind: 'website' },
+    {
+        name: 'rules-flip-7',
+        path: '/rules/flip-7/',
+        title: 'Flip 7 rules',
+        byId: false,
+        kind: 'website',
+    },
+    {
+        name: 'rules-skyjo',
+        path: '/rules/skyjo/',
+        title: 'Skyjo rules',
+        byId: false,
+        kind: 'website',
+    },
+    {
+        name: 'rules-wizard',
+        path: '/rules/wizard/',
+        title: 'Wizard rules',
+        byId: false,
+        kind: 'website',
+    },
     { name: 'play', path: '/play/', title: 'Play', byId: false, kind: 'app' },
     { name: 'new', path: '/new/', title: 'New game', byId: false, kind: 'app' },
     { name: 'game', path: '/game/', title: 'Game in play', byId: true, kind: 'app' },
@@ -45,6 +67,11 @@ export const ROUTES = [
 ] as const satisfies readonly Route[];
 
 export type RouteName = (typeof ROUTES)[number]['name'];
+
+/** The id of each game with a rules page, as the scoring package lists it. */
+export type RulesGame = {
+    [Name in RouteName]: Name extends `rules-${infer Game}` ? Game : never;
+}[RouteName];
 
 /** The page GitHub Pages serves for an address that is not one, with a 404 status. */
 export const NOT_FOUND_FILE = '404.html';
@@ -122,6 +149,19 @@ export const titleAt = (route: Route, search: string): string => {
 /** Where starting a game of one kind leads: the new game screen, with the game picked. */
 export const newGameOf = (game: string): string =>
     `${hrefOf('new')}?${new URLSearchParams({ game }).toString()}`;
+
+/** The address of a game's rules, by the game's id. */
+export const rulesOf = (game: string): string => {
+    const route = ROUTES.find(({ name }) => name === `rules-${game}`);
+    if (!route) throw new Error(`The website has no rules page for ${game}.`);
+    return route.path;
+};
+
+/** Whether a page's address is under another's, as a game's rules are under the list of them. */
+export const isUnder = (name: RouteName, section: RouteName): boolean => {
+    const pathOf = (one: RouteName) => ROUTES.find((route) => route.name === one)?.path ?? '';
+    return name !== section && pathOf(name).startsWith(pathOf(section));
+};
 
 /** The top-level places the tab bar reaches. */
 export type Section = 'play' | 'history' | 'players';

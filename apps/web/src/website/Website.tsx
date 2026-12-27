@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 
 import { MARK } from '../mark.js';
 import { Link } from '../navigation.js';
-import { hrefOf, type RouteName } from '../routes.js';
+import { hrefOf, isUnder, type RouteName } from '../routes.js';
 import { listOf } from './games.js';
 
 /**
  * The website's frame, around the pages a visitor reads before they keep score: the first visit,
- * the install page, the about page, and the pages for an address that is not one and for an
+ * the install page, the rules, the about page, and the pages for an address that is not one and for an
  * error. It is the design kit's skip link, the app's own header and the app's own footer, drawn
  * in the kit's footer style. It names no portfolio, so the site reads as the app's own, and the
  * story of how it was made is told on the portfolio. A screen for keeping score is drawn without
@@ -22,10 +22,13 @@ export const NOT_AFFILIATED = `Game Table Tally is not affiliated with the publi
     'or'
 )}.`;
 
-/** The header's links, each always in view, with no menu to open. */
+/**
+ * The header's links, each always in view, with no menu to open. The about page's link is the
+ * footer's, since a fourth here takes a third line on a phone.
+ */
 const LINKS = [
+    { name: 'rules', label: 'Rules' },
     { name: 'install', label: 'Install' },
-    { name: 'about', label: 'About' },
     { name: 'play', label: 'Open the app' },
 ] as const satisfies readonly { readonly name: RouteName; readonly label: string }[];
 
@@ -119,8 +122,15 @@ export const LostCards = () => (
     </svg>
 );
 
-/** The page a link leads to, marked for a screen reader and drawn as more than a color. */
-const currentIf = (here: boolean) => (here ? ('page' as const) : undefined);
+/**
+ * How a link is marked, for a screen reader and by more than a color: as the page itself, or as the
+ * section the page is in, as the rules are on a game's own page.
+ */
+const currentIf = (current: RouteName | undefined, name: RouteName) => {
+    if (current === undefined) return undefined;
+    if (current === name) return 'page' as const;
+    return isUnder(current, name) ? ('true' as const) : undefined;
+};
 
 /**
  * A page of the website: its frame, its main region, which the skip link lands on, and its one
@@ -156,7 +166,7 @@ export const Website = ({
                                 <Way
                                     className="dk-pill"
                                     href={hrefOf(name)}
-                                    aria-current={currentIf(current === name)}
+                                    aria-current={currentIf(current, name)}
                                 >
                                     {label}
                                 </Way>
@@ -171,7 +181,7 @@ export const Website = ({
             <footer className="dk-footer">
                 <p>
                     Game Table Tally is a free scorekeeper for the game table.{' '}
-                    <Way href={hrefOf('about')} aria-current={currentIf(current === 'about')}>
+                    <Way href={hrefOf('about')} aria-current={currentIf(current, 'about')}>
                         About the app
                     </Way>{' '}
                     says how it works, what it counts and who made it. {NOT_AFFILIATED}

@@ -50,6 +50,8 @@ can be changed afterward and the totals still come out right. These are what it 
   Wizard and add the players in the order they sit.
 - **[Play](https://gametabletally.com/play/)** is the app's start screen, with the game in play once
   one has begun, and the tab bar to History and Players.
+- **[Rules](https://gametabletally.com/rules/)** says how to set up, play and score each game, with a
+  page for each.
 - **[About](https://gametabletally.com/about/)** says how the app works and what it counts, and
   saves your games to a file or restores them from one.
 - **[Install the app](https://gametabletally.com/install/)** walks through putting it on the home
@@ -75,6 +77,9 @@ The rest of this page is for engineers.
 
 ## The gotchas, and the test behind each
 
+- Each game's rules page says what the app does. Its worked example, its options and what it says of
+  a tie are held to the scoring package by
+  [`rules.test.tsx`](apps/web/src/website/rules.test.tsx).
 - Each game is scored by its published rules, Skyjo's doubling and Wizard's bids among them. Held to
   the cases in [`packages/scoring/cases`](packages/scoring/cases) by
   [`cases.test.ts`](packages/scoring/src/cases.test.ts).
@@ -156,6 +161,13 @@ Each screen's code loads when the screen is first opened, as
 3. Is loaded by `import()` in `apps/web/src/screens.tsx`.
 4. Is given a budget in `apps/web/e2e/build.spec.ts`.
 5. Is never imported directly, which a test holds.
+
+### Adding a game's rules
+
+A game the scoring package scores has a page of its rules, and a test fails for one that has none.
+The page is a screen, added as above, whose route is named `rules-` and the game's id. It gives
+`apps/web/src/website/GameRules.tsx` the game's words, and that file lays them out as every other
+game's, with the players and the options read from the scoring package.
 
 ### The mark and the look
 

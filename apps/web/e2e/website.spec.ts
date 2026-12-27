@@ -4,20 +4,21 @@ import { hrefOf } from '../src/routes.js';
 import { audit, doubleTheText, expect, fontsReady, test } from './support.js';
 
 /*
- * The website's pages, the first visit, the install page and the about page, with the not-found
- * page beside them: read with no script, laid out at the narrowest phone and a laptop, the header's
+ * The website's pages, the first visit, the install page, the rules and the about page, with the
+ * not-found page beside them: read with no script, laid out at the narrowest phone and a laptop, the header's
  * links in view and the current one marked, the app's name over its line at a large text size,
  * the not-found page's two ways on in view and its cards readable in every theme, and the browser's
  * offer to install where it makes one.
  */
 
-const PAGES = ['/', '/install/', '/about/', '/no-such-page/'] as const;
-const LINKS = ['Install', 'About', 'Open the app'] as const;
+const RULES = ['/rules/', '/rules/flip-7/', '/rules/skyjo/', '/rules/wizard/'] as const;
+const PAGES = ['/', '/install/', '/about/', ...RULES, '/no-such-page/'] as const;
+const LINKS = ['Rules', 'Install', 'Open the app'] as const;
 
 test.describe('with no script', () => {
     test.use({ javaScriptEnabled: false });
 
-    for (const path of ['/', '/install/', '/about/'] as const)
+    for (const path of ['/', '/install/', '/about/', ...RULES] as const)
         test(`${path} shows its heading, its text and its links`, async ({ page }) => {
             await page.goto(path);
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -226,26 +227,30 @@ test("keeps the install page's title well over its sections' headings at twice t
     expect((await sizeOf(1)) / (await sizeOf(2))).toBeGreaterThanOrEqual(1.15);
 });
 
-test('marks the current page in the header by more than its color', async ({ page }) => {
-    await page.goto(hrefOf('about'));
-    const style = (name: string) =>
-        page
-            .getByRole('banner')
-            .getByRole('link', { name, exact: true })
-            .evaluate((link) => {
-                const drawn = getComputedStyle(link);
-                return {
-                    current: link.getAttribute('aria-current'),
-                    weight: Number(drawn.fontWeight),
-                    ground: drawn.backgroundColor,
-                };
-            });
-    const [current, other] = await Promise.all([style('About'), style('Install')]);
-    expect(current.current).toBe('page');
-    expect(other.current).toBeNull();
-    expect(current.weight).toBeGreaterThan(other.weight);
-    expect(current.ground).not.toBe(other.ground);
-});
+for (const [path, marked] of [
+    ['/rules/', 'page'],
+    ['/rules/flip-7/', 'true'],
+] as const)
+    test(`marks the rules in the header by more than their color on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        const style = (name: string) =>
+            page
+                .getByRole('banner')
+                .getByRole('link', { name, exact: true })
+                .evaluate((link) => {
+                    const drawn = getComputedStyle(link);
+                    return {
+                        current: link.getAttribute('aria-current'),
+                        weight: Number(drawn.fontWeight),
+                        ground: drawn.backgroundColor,
+                    };
+                });
+        const [current, other] = await Promise.all([style('Rules'), style('Install')]);
+        expect(current.current).toBe(marked);
+        expect(other.current).toBeNull();
+        expect(current.weight).toBeGreaterThan(other.weight);
+        expect(current.ground).not.toBe(other.ground);
+    });
 
 test("keeps the install page's status on the page while it is empty, taking no step of it", async ({
     page,
