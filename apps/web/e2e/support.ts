@@ -175,6 +175,21 @@ export const doubleTheText = async (
     await expect.poll(async () => (await size()) / before).toBeGreaterThan(1.9);
 };
 
+/** The words of an element that are drawn on more than one line, broken inside. */
+export const splitWords = (element: Locator): Promise<string[]> =>
+    element.evaluate((node) => {
+        const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode();
+        if (!text) return ['no words'];
+        return [...(text.textContent ?? '').matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
+            const range = document.createRange();
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1
+                ? [word]
+                : [];
+        });
+    });
+
 /**
  * Audits the page as it stands with axe, and fails naming each rule broken and the elements that
  * break it.

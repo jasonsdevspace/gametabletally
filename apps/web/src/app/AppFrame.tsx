@@ -179,7 +179,7 @@ export const AppFrame = ({
                             <BarContext.Provider value={bar}>
                                 <SkipLink target="main" />
                                 <div className="dk-app">
-                                    <header ref={setBar} className="dk-app-bar gtt-bar">
+                                    <header ref={setBar} className="dk-app-bar">
                                         <TallyMark size={32} />
                                         <h1 className="dk-app-title" id="screen-title">
                                             {title}

@@ -13,6 +13,7 @@ import {
     fontsReady,
     type Page,
     seed,
+    splitWords,
     test,
 } from './support.js';
 
@@ -632,21 +633,6 @@ for (const theme of ['light', 'dark'] as const)
             'This game is played with the Canadian rule. The published rules play without it.'
         );
         await audit(page);
-    });
-
-/** The words of an element that are drawn on more than one line, broken inside. */
-const splitWords = (element: Locator) =>
-    element.evaluate((node) => {
-        const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode();
-        if (!text) return ['no words'];
-        return [...(text.textContent ?? '').matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
-            const range = document.createRange();
-            range.setStart(text, index);
-            range.setEnd(text, index + word.length);
-            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1
-                ? [word]
-                : [];
-        });
     });
 
 for (const width of [320, 360, 390])
