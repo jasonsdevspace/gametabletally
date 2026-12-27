@@ -14,7 +14,7 @@ export interface GameCard {
 
 const CARDS: Readonly<Record<string, GameCard>> = {
     'flip-7': { line: 'A little luck and a lot of nerve.', mark: '7' },
-    skyjo: { line: 'The lowest score wins, every round.', mark: '−2' },
+    skyjo: { line: 'Keep your cards low. The lowest total wins.', mark: '−2' },
     wizard: { line: 'Call your tricks, then take them.', mark: '✦' },
 };
 
