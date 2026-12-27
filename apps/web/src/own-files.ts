@@ -1,8 +1,9 @@
 /**
- * The source files that load on demand: every screen, by its route's name, each game's round entry
- * and the app's frame. The screens' loaders name them, the prerender has each page fetch its own,
- * and the tests hold each screen and entry to a file of its own, which the bundler gives each one
- * loaded by `import()`. Paths are from the app's folder, as the build names its files.
+ * The source files that load on demand: every screen, by its route's name, each game's round entry,
+ * the panel of a game's rules and the app's frame. The screens' loaders name them, the prerender
+ * has each page fetch its own, and the tests hold each screen and entry to a file of its own, which
+ * the bundler gives each one loaded by `import()`. Paths are from the app's folder, as the build
+ * names its files.
  */
 export const SCREEN_FILES = {
     start: 'src/website/Start.tsx',
@@ -29,6 +30,22 @@ export const ENTRY_FILES = {
     wizard: 'src/app/wizard-round.tsx',
 } as const;
 
+/**
+ * The panel of a game's rules, fetched with the game's round entry, which the start screen and the
+ * new game's screen fetch before a game opens.
+ */
+export const RULES_PANEL_FILE = 'src/app/RulesPanel.tsx';
+
+/**
+ * The words of each game's rules, which the panel loads for a game of that kind alone. They are the
+ * files of the website's pages, so the page and the panel hold one copy.
+ */
+export const RULES_FILES = {
+    'flip-7': SCREEN_FILES['rules-flip-7'],
+    skyjo: SCREEN_FILES['rules-skyjo'],
+    wizard: SCREEN_FILES['rules-wizard'],
+} as const;
+
 /** The app's frame, loaded with the app's first screen. */
 export const FRAME_FILE = 'src/app/AppFrame.tsx';
 
@@ -36,4 +53,5 @@ export const FRAME_FILE = 'src/app/AppFrame.tsx';
 export const OWN_FILES: readonly string[] = [
     ...Object.values(SCREEN_FILES),
     ...Object.values(ENTRY_FILES),
+    RULES_PANEL_FILE,
 ];

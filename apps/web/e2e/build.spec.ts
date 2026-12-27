@@ -7,7 +7,14 @@ import { drawnFrom } from '../scripts/icons.mjs';
 import { precacheOf } from '../scripts/precache.mjs';
 import { ROBOTS_FILE, robotsOf, SITEMAP_FILE, sitemapOf } from '../src/crawlers.js';
 import { ICO_SIZES, ICONS, MARK, markSvg, README_MARKS, README_SHAPE } from '../src/mark.js';
-import { ENTRY_FILES, FRAME_FILE, OWN_FILES, SCREEN_FILES } from '../src/own-files.js';
+import {
+    ENTRY_FILES,
+    FRAME_FILE,
+    OWN_FILES,
+    RULES_FILES,
+    RULES_PANEL_FILE,
+    SCREEN_FILES,
+} from '../src/own-files.js';
 import { inApp, NOT_FOUND_FILE, ROUTES } from '../src/routes.js';
 import { installCacheOf, readPrecache } from '../worker/answer.js';
 import { builtScripts, scriptHolding } from './built.js';
@@ -311,6 +318,27 @@ test('has each page fetch the shell and its own screen, and no other screen', ()
     ).toEqual([]);
 });
 
+test("puts the panel of a game's rules, its dialog and the words on no first load of the app's", () => {
+    // The panel's dialog script is design-kit's, which no other screen of the app loads.
+    const panel = [
+        RULES_PANEL_FILE,
+        ...Object.values(RULES_FILES),
+        'src/website/RulesSections.tsx',
+        'src/app/back-closes.ts',
+    ];
+    const scripts = builtScripts();
+    for (const file of panel) expect(scripts.get(scriptHolding(file) ?? ''), file).toContain(file);
+    for (const route of ROUTES.filter(inApp)) {
+        const sources = [...sourcesOfPage(pageOf(route.path))];
+        expect(
+            sources.filter(
+                (source) => panel.includes(source) || /design-kit\/dist\/dialog\.js$/.test(source)
+            ),
+            route.path
+        ).toEqual([]);
+    }
+});
+
 /**
  * The most each file built on its own may send, compressed, in bytes: what the split build sent,
  * with room for the screen to grow. The parts the screens share are files of their own, which the
@@ -335,6 +363,7 @@ const FILE_BUDGET: Readonly<Record<string, number>> = {
     [ENTRY_FILES['flip-7']]: 2500,
     [ENTRY_FILES.skyjo]: 5000,
     [ENTRY_FILES.wizard]: 8000,
+    [RULES_PANEL_FILE]: 3250,
     [FRAME_FILE]: 5000,
 };
 

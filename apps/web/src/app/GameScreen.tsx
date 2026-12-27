@@ -4,13 +4,15 @@ import { type ReactNode, Suspense, use, useEffect, useState } from 'react';
 import { Link, navigate, usePlace } from '../navigation.js';
 import type { Play } from '../play/play.js';
 import { changedFrom, changingRoundOf, hrefOf, roundIn } from '../routes.js';
-import type { SavedStep } from '../store/format.js';
+import type { SavedGame, SavedStep } from '../store/format.js';
 import { useKeepAwake } from './awake.js';
-import { ENTRIES, fetchGameAhead } from './entries.js';
+import { Contained } from './contained.js';
+import { ENTRIES, fetchGameAhead, RULES_PANEL } from './entries.js';
 import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
 import { type GameWithDraft, isChanging } from './round.js';
+import { RulesAgain } from './rules-failed.js';
 import { type Summary, useDiscard, useSummary } from './summary.js';
 
 /*
@@ -67,6 +69,37 @@ const GameActions = ({
     );
 };
 
+/** The button and its panel, once their file is in. */
+const Panel = ({ saved, opened }: { readonly saved: SavedGame; readonly opened: boolean }) => {
+    const { RulesPanel } = use(RULES_PANEL.load());
+    return <RulesPanel saved={saved} opened={opened} />;
+};
+
+/**
+ * The way to the game's rules, in the bar once the first try at its panel's file is over. Where
+ * the file did not load, the round is left alone, and a press on the button fetches it again and
+ * opens the panel.
+ */
+const Rules = ({ saved }: { readonly saved: SavedGame }) => {
+    const [opened, setOpened] = useState(false);
+    return (
+        <Contained
+            failed={(again) => (
+                <RulesAgain
+                    onLoaded={() => {
+                        setOpened(true);
+                        again();
+                    }}
+                />
+            )}
+        >
+            <Suspense fallback={null}>
+                <Panel saved={saved} opened={opened} />
+            </Suspense>
+        </Contained>
+    );
+};
+
 /** The round being entered of one game, drawn from the model as it stands. */
 const Entry = ({
     play,
@@ -80,7 +113,7 @@ const Entry = ({
     const summary = useSummary(play);
     const game = useGame(play, id);
     const kind = game?.saved.game;
-    // The game's round entry and its scores are fetched as the game opens.
+    // The game's round entry, its scores and its rules are fetched as the game opens.
     useEffect(() => {
         if (kind !== undefined) fetchGameAhead(kind);
     }, [kind]);
@@ -120,21 +153,24 @@ const Entry = ({
     // The round's entry is a file of the game's own, which holds its own place while it loads, so
     // the screen around it stays drawn.
     return (
-        <Suspense
-            fallback={
-                <div aria-busy="true">
-                    <p className="dk-loading">Loading the round.</p>
-                </div>
-            }
-        >
-            <RoundFor
-                play={play}
-                game={{ ...game, draft }}
-                names={names}
-                summary={summary}
-                actions={<GameActions play={play} id={id} gameName={gameName} />}
-            />
-        </Suspense>
+        <>
+            <Rules saved={game.saved} />
+            <Suspense
+                fallback={
+                    <div aria-busy="true">
+                        <p className="dk-loading">Loading the round.</p>
+                    </div>
+                }
+            >
+                <RoundFor
+                    play={play}
+                    game={{ ...game, draft }}
+                    names={names}
+                    summary={summary}
+                    actions={<GameActions play={play} id={id} gameName={gameName} />}
+                />
+            </Suspense>
+        </>
     );
 };
 

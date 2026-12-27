@@ -1,4 +1,4 @@
-import { attachToast, type ShowToast } from '@jasonsdevspace/design-kit/controls';
+import type { ShowToast } from '@jasonsdevspace/design-kit/controls';
 import { SkipLink, Toast } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 
@@ -6,9 +6,10 @@ import { Link } from '../navigation.js';
 import { fromHistory, hrefOf, type RouteName, type Section, SECTION_OF } from '../routes.js';
 import { TallyMark } from '../website/Website.js';
 import { AwakeProvider, useAwakeHolder } from './awake.js';
-import { DockContext, ToastContext } from './frame-places.js';
+import { BarContext, DockContext, type Tell, TellContext, ToastContext } from './frame-places.js';
 import { Icon } from './icon.js';
 import { GamesProvider } from './opened-game.js';
+import { attachToldToast } from './told-toast.js';
 import { useUpdateOffer } from './update-offer.js';
 
 /**
@@ -89,7 +90,10 @@ const TabBar = ({ screen, search }: { readonly screen: string; readonly search: 
     </nav>
 );
 
-/** The bar's one action on a screen that has one, after the title. */
+/**
+ * The bar's one action, after the title, on a screen whose action needs nothing the screen has
+ * read. The game in play draws its own there, through `BarAction`.
+ */
 const actionOf = (screen: string): ReactNode => {
     switch (screen) {
         case 'play':
@@ -128,11 +132,12 @@ export const AppFrame = ({
     readonly title: string;
     readonly children?: ReactNode;
 }) => {
-    const shown = useRef<ShowToast | null>(null);
+    const shown = useRef<ReturnType<typeof attachToldToast> | null>(null);
     const [toast, setToast] = useState<HTMLElement | null>(null);
     // The message the toast was last asked to show, which says whether it still shows the offer.
     const last = useRef<string | null>(null);
     const [dock, setDock] = useState<HTMLElement | null>(null);
+    const [bar, setBar] = useState<HTMLElement | null>(null);
     const [held, setHeld] = useState(0);
     const hold = useCallback(() => {
         setHeld((count) => count + 1);
@@ -147,7 +152,7 @@ export const AppFrame = ({
     // timer and its listeners go with it.
     const attach = useCallback((element: HTMLDivElement) => {
         const controller = new AbortController();
-        shown.current = attachToast(element, { signal: controller.signal });
+        shown.current = attachToldToast(element, controller.signal);
         setToast(element);
         return () => {
             controller.abort();
@@ -156,52 +161,63 @@ export const AppFrame = ({
         };
     }, []);
 
-    // The same function for the frame's life, which reaches the toast once it is attached.
+    // Both are the same function for the frame's life, and reach the toast once it is attached.
     const show = useCallback<ShowToast>((message, action) => {
         last.current = message;
-        return shown.current?.(message, action) ?? (() => undefined);
+        return shown.current?.show(message, action) ?? (() => undefined);
     }, []);
+    const tell = useCallback<Tell>((words) => shown.current?.tell(words), []);
     useUpdateOffer({ screen, search, show, toast, last });
     // The screen stays lit while a screen about a game in play asks for it.
     const awake = useAwakeHolder();
     return (
         <ToastContext.Provider value={show}>
-            <GamesProvider>
-                <AwakeProvider value={awake}>
-                    <DockContext.Provider value={place}>
-                        <SkipLink target="main" />
-                        <div className="dk-app">
-                            <header className="dk-app-bar">
-                                <TallyMark size={32} />
-                                <h1 className="dk-app-title" id="screen-title">
-                                    {title}
-                                </h1>
-                                {actionOf(screen)}
-                            </header>
-                            {/* Named by the bar's heading, so focus arriving here says which screen it is. */}
-                            <main
-                                id="main"
-                                tabIndex={0}
-                                className="dk-app-body"
-                                aria-labelledby="screen-title"
-                            >
-                                {children}
-                            </main>
-                            <div className="dk-app-toast">
-                                <Toast ref={attach} />
-                            </div>
-                            {/* Hidden while no screen holds it, so its row closes and it is no landmark. */}
-                            <section
-                                ref={setDock}
-                                className="dk-app-dock"
-                                aria-label="Actions"
-                                hidden={held === 0}
-                            />
-                            <TabBar screen={screen} search={search} />
-                        </div>
-                    </DockContext.Provider>
-                </AwakeProvider>
-            </GamesProvider>
+            <TellContext.Provider value={tell}>
+                <GamesProvider>
+                    <AwakeProvider value={awake}>
+                        <DockContext.Provider value={place}>
+                            <BarContext.Provider value={bar}>
+                                <SkipLink target="main" />
+                                <div className="dk-app">
+                                    <header ref={setBar} className="dk-app-bar gtt-bar">
+                                        <TallyMark size={32} />
+                                        <h1 className="dk-app-title" id="screen-title">
+                                            {title}
+                                        </h1>
+                                        {actionOf(screen)}
+                                    </header>
+                                    {/*
+                                     * Named by the bar's heading, so focus arriving here says which
+                                     * screen it is.
+                                     */}
+                                    <main
+                                        id="main"
+                                        tabIndex={0}
+                                        className="dk-app-body"
+                                        aria-labelledby="screen-title"
+                                    >
+                                        {children}
+                                    </main>
+                                    <div className="dk-app-toast">
+                                        <Toast ref={attach} />
+                                    </div>
+                                    {/*
+                                     * Hidden while no screen holds it, so its row closes and it is
+                                     * no landmark.
+                                     */}
+                                    <section
+                                        ref={setDock}
+                                        className="dk-app-dock"
+                                        aria-label="Actions"
+                                        hidden={held === 0}
+                                    />
+                                    <TabBar screen={screen} search={search} />
+                                </div>
+                            </BarContext.Provider>
+                        </DockContext.Provider>
+                    </AwakeProvider>
+                </GamesProvider>
+            </TellContext.Provider>
         </ToastContext.Provider>
     );
 };
