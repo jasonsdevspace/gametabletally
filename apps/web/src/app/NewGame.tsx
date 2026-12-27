@@ -190,6 +190,15 @@ const savedPlayers = (open: () => Promise<Store>) => withStore(open, (store) => 
 const NONE: readonly SavedPlayer[] = [];
 
 /**
+ * Which seat deals first, in Wizard, the one game the app names a dealer in. It takes the dealer
+ * from the seats and never asks, so a table has to know before it adds its players.
+ */
+const FirstDealer = ({ game }: { readonly game: Game | undefined }) =>
+    game?.id === 'wizard' ? (
+        <p className="dk-field-hint">In Wizard, seat 1 deals the first round.</p>
+    ) : null;
+
+/**
  * The saved players, read as every screen that names players reads them, whether they have been,
  * and why they could not be, if so, with Try again reading them afresh.
  */
@@ -378,6 +387,7 @@ export const NewGame = ({
             />
             <section className="dk-stack dk-stack-heading" aria-labelledby="seats">
                 <h2 id="seats">Players, in seat order</h2>
+                <FirstDealer game={game} />
                 {seats.length === 0 ? (
                     <div className="dk-empty">
                         <p>No one is seated yet. Add the players in the order they sit.</p>
