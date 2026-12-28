@@ -182,6 +182,44 @@ for (const { kind, what, enter, held } of HELD)
             });
     });
 
+test('keeps the words until the panel is out of sight, and where it is opened again first', async ({
+    page,
+}) => {
+    await openGame(page, await newGame('skyjo'));
+    await openRules(page);
+    // The motion is held where it starts, so nothing rests on how fast the test runs.
+    const closing = () =>
+        panel(page).evaluate(async (one: HTMLDialogElement) => {
+            const told = new Promise((resolve) => {
+                one.addEventListener('close', resolve, { once: true });
+            });
+            one.close();
+            const motions = one.getAnimations();
+            for (const motion of motions) motion.pause();
+            await told;
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            return motions.length;
+        });
+    const letGo = () =>
+        page.locator('dialog.dk-dialog-side-end').evaluate((one) => {
+            for (const motion of one.getAnimations()) motion.finish();
+        });
+    const words = page.locator('dialog .gtt-rules');
+
+    expect(await closing(), 'the panel moves as it closes').toBeGreaterThan(0);
+    await expect(words).toHaveCount(1);
+    await letGo();
+    await expect(words).toHaveCount(0);
+    await closed(page);
+
+    await openRules(page);
+    await closing();
+    await rules(page).click();
+    await letGo();
+    await expect(title(page)).toBeFocused();
+    await expect(words).toHaveCount(1);
+});
+
 test('leaves a waiting Undo working once the rules are closed', async ({ page }) => {
     await openGame(page, await newGame('skyjo'));
     await page

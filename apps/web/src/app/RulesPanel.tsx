@@ -193,9 +193,13 @@ const Panel = ({
                     ref={dialog}
                     className="dk-dialog dk-dialog-side-end dk-dialog-app"
                     aria-labelledby={TITLE}
-                    onClose={(event) => {
-                        // Told a moment after the close, by when it may be open again.
-                        setOpen(event.currentTarget.open);
+                    onClose={({ currentTarget: panel }) => {
+                        // It slides out after it closes, and by the end it may be open again.
+                        void Promise.allSettled(
+                            panel.getAnimations().map((motion) => motion.finished)
+                        ).then(() => {
+                            setOpen(panel.open);
+                        });
                     }}
                 >
                     <h2 className="dk-dialog-title" id={TITLE} tabIndex={-1}>
@@ -204,7 +208,8 @@ const Panel = ({
                     <form className="dk-close" method="dialog">
                         <Button type="submit" text quiet value="close" />
                     </form>
-                    {/* Drawn as the panel opens, so each opening starts at the top. */}
+                    {/* Drawn as the panel opens and gone once it is out of sight, so the
+                        next opening starts at the top. */}
                     {open
                         ? changedFromPublished(saved).map((words) => (
                               <p key={words} className="dk-note">
