@@ -182,9 +182,11 @@ for (const { kind, what, enter, held } of HELD)
             });
     });
 
-test('keeps the words until the panel is out of sight, and where it is opened again first', async ({
+test('keeps the words until the panel is out of sight, and when it is opened again first', async ({
     page,
 }) => {
+    // The panel moves only for a visitor who has not asked for less motion, as these tests do.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openGame(page, await newGame('skyjo'));
     await openRules(page);
     // The motion is held where it starts, so nothing rests on how fast the test runs.
