@@ -392,7 +392,9 @@ export const openPlay = (
     let last: Last | null = null;
     const listeners = new Set<() => void>();
     let current: PlaySnapshot = { games: [], undo: null };
-    // Each game is scored again only when its record or its error changes, however many are kept.
+    // Each game's view is kept by its record until its error changes, so a change to one game leaves
+    // the others as they were scored, however many are kept. Reading the saved games again gives
+    // each a new record, so every game read is scored again then.
     const views = new WeakMap<SavedGame, GameInPlay>();
     // Each change waits for the one before it, so two taps never save over each other.
     let queue: Promise<unknown> = Promise.resolve();
