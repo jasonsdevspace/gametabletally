@@ -38,10 +38,10 @@ export const Unsaved = ({
             setSaving(false);
         }
         const why = play.snapshot().games.find((one) => one.saved.id === saved.id)?.error ?? null;
-        if (why === null) {
-            say('The game is saved.');
-            moveFocus('main');
-        } else if (why === error) say(why);
+        if (why === null) say('The game is saved.');
+        // A new reason is read as the alert's words change.
+        if (why === error) say(why);
+        else moveFocus('main');
     };
     return (
         <Callout
