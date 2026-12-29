@@ -144,6 +144,8 @@ for (const { kind, what, enter, held } of HELD)
     test(`keeps a round of ${kind} with ${what}, however the rules are closed`, async ({
         page,
     }) => {
+        // A round that fits its screen cannot scroll, so the window is too short for this one.
+        await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 480 });
         await openGame(page, await newGame(kind));
         await enter(page);
         const body = page.locator('#main');
@@ -157,7 +159,6 @@ for (const { kind, what, enter, held } of HELD)
         await body.evaluate((main) => {
             main.scrollTop = 20;
         });
-        const scrolled = await body.evaluate((main) => main.scrollTop);
         const address = page.url();
         for (const [way, close] of Object.entries(WAYS))
             await test.step(way, async () => {
@@ -167,7 +168,7 @@ for (const { kind, what, enter, held } of HELD)
                 await expect(rules(page)).toBeFocused();
                 await held(page);
                 await expect(page.locator('[data-kept]')).toHaveCount(1);
-                expect(await body.evaluate((main) => main.scrollTop)).toBe(scrolled);
+                expect(await body.evaluate((main) => main.scrollTop)).toBe(20);
                 expect(page.url()).toBe(address);
             });
     });
