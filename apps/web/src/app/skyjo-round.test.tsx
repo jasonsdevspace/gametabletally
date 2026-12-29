@@ -335,6 +335,16 @@ describe('a round of Skyjo', () => {
         });
     });
 
+    it('says from the start of a game of two that no one can sit a round out', async () => {
+        await draw(skyjo(at({ part: 'entry', player: 'ann' }), [], ['ann', 'ben']));
+        expect(
+            await screen.findByText(
+                'A round needs two players, so no one else can sit this one out.'
+            )
+        ).toBeVisible();
+        expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
+    });
+
     it('takes digits, a minus sign and Backspace typed on a keyboard', async () => {
         await draw(skyjo(at({ part: 'entry', player: 'ann' })));
         const group = await screen.findByRole('toolbar', { name: 'Number pad' });

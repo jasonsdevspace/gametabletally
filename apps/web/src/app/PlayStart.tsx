@@ -11,6 +11,7 @@ import { NOT_AFFILIATED } from '../website/Website.js';
 import { fetchGameAhead } from './entries.js';
 import { type Continuing, inPlayOf } from './in-play.js';
 import { WithGames } from './opened-game.js';
+import { refusedWords } from './refused-words.js';
 import { useDiscard } from './summary.js';
 
 /**
@@ -22,7 +23,7 @@ import { useDiscard } from './summary.js';
 /**
  * One game in play, to continue or discard. A game with a saved round opened to change is
  * continued at that round, and what is let go is the change, never the game, as the round's own
- * screen offers only Cancel then.
+ * screen offers only Cancel then. A game the rules refuse says why and can only be discarded.
  */
 const GamePanel = ({
     game,
@@ -41,6 +42,36 @@ const GamePanel = ({
     useEffect(() => {
         fetchGameAhead(game.game);
     }, [game.game]);
+    const discardGame = (which: string) => (
+        <p className="dk-actions">
+            <Button
+                ref={discardButton}
+                text
+                busy={discarding ? 'Discarding the game.' : false}
+                onClick={onDiscard}
+            >
+                Discard{' '}
+                <span className="dk-visually-hidden">
+                    the game of {game.name}
+                    {which}
+                </span>
+            </Button>
+        </p>
+    );
+    // A game the rules refuse has no turn, so its players and the round it reached tell it from
+    // another of the same kind.
+    if (game.refused !== null)
+        return (
+            <li className="dk-panel dk-panel-raised">
+                <div className="dk-split">
+                    <h3 className="dk-panel-title">{game.name}</h3>
+                    <p className="dk-note dk-figures">Round {game.round}</p>
+                </div>
+                <p className="dk-note">{game.players}</p>
+                <p>{refusedWords(game.refused, game.name)}</p>
+                {discardGame(` with ${game.players}, round ${String(game.round)}`)}
+            </li>
+        );
     return (
         <li className="dk-panel dk-panel-raised">
             <div className="dk-split">
@@ -63,19 +94,7 @@ const GamePanel = ({
                             of {game.name}, round {game.round}
                         </span>
                     </Link>
-                    <p className="dk-actions">
-                        <Button
-                            ref={discardButton}
-                            text
-                            busy={discarding ? 'Discarding the game.' : false}
-                            onClick={onDiscard}
-                        >
-                            Discard{' '}
-                            <span className="dk-visually-hidden">
-                                the game of {game.name}, round {game.round}
-                            </span>
-                        </Button>
-                    </p>
+                    {discardGame(`, round ${String(game.round)}`)}
                 </>
             ) : (
                 <>

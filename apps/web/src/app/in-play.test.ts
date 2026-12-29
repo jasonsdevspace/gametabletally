@@ -43,6 +43,7 @@ const setUp = async () => {
 const NAMES = new Map([
     ['ann', 'Ann'],
     ['ben', 'Ben'],
+    ['cat', 'Cat'],
 ]);
 
 const only = (games: readonly GameInPlay[]): GameInPlay => {
@@ -59,7 +60,7 @@ describe('the game the start screen offers to continue', () => {
             game: 'flip-7',
             rules: 1,
             options: {},
-            players: ['ann', 'ben'],
+            players: ['ann', 'ben', 'cat'],
         });
         expect(turnOf(only(play.snapshot().games), NAMES)).toBe("Ann's score is next.");
         await play.enter('g-1', hand([5]));
@@ -93,7 +94,7 @@ describe('the game the start screen offers to continue', () => {
             game: 'flip-7',
             rules: 1,
             options: {},
-            players: ['ann', 'ben'],
+            players: ['ann', 'ben', 'cat'],
         });
         const game = only(play.snapshot().games);
         const draft = game.draft;
@@ -158,6 +159,8 @@ describe('the game the start screen offers to continue', () => {
                 id: 'g-new',
                 game: 'flip-7',
                 name: 'Flip 7',
+                refused: null,
+                players: 'Ann, Ben and Cat',
                 round: 2,
                 turn: "Ann's score is next.",
                 changing: null,
@@ -166,6 +169,8 @@ describe('the game the start screen offers to continue', () => {
                 id: 'g-old',
                 game: 'wizard',
                 name: 'Wizard',
+                refused: null,
+                players: 'Ann, Ben and Cat',
                 round: 1,
                 turn: 'The bids are next.',
                 changing: null,
