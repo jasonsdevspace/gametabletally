@@ -704,6 +704,34 @@ describe('the events counted', () => {
         ]);
     });
 
+    it('counts a game whose last round the store refused once it is saved, and only once', async () => {
+        const real = await openStore(new IDBFactory(), 'play');
+        const count = vi.fn();
+        let refuse = false;
+        const store: Store = {
+            ...real,
+            saveGame: async (game: SavedGame) => {
+                if (refuse) throw new Error('The phone is out of room.');
+                await real.saveGame(game);
+            },
+        };
+        const play = openPlay(store, clock(), undefined, count);
+        await play.start(newGame('skyjo', 'g-1', ['ann', 'ben']));
+        await play.enter('g-1', { total: 100 });
+        await play.enter('g-1', { total: 0 });
+        await play.enter('g-1', 'ben');
+        refuse = true;
+        await play.saveRound('g-1');
+        expect(count).toHaveBeenCalledTimes(1);
+        refuse = false;
+        await play.retry('g-1');
+        await play.retry('g-1');
+        expect(count.mock.calls).toEqual([
+            ['Game started', 'skyjo'],
+            ['Game finished', 'skyjo'],
+        ]);
+    });
+
     it('counts nothing for a round that does not end the game', async () => {
         const { count, play } = await counted();
         await play.start(newGame('flip-7'));

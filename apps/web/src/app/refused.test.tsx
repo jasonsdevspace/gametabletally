@@ -46,7 +46,7 @@ const game = (change: Partial<SavedGame>): SavedGame => ({
 
 const FINISHED = [
     ['newer rules', game({ rules: 99 })],
-    ['a value the rules lack', game({ options: { target: 1 } })],
+    ['a value the rules lack', game({ options: { 'target-score': 1 } })],
 ] as const;
 const OPEN = [
     ['a round being entered', game({ rules: 99, draft: EMPTY })],
@@ -65,7 +65,12 @@ const SCREENS = {
 } satisfies Record<string, (props: { open: () => Promise<Store> }) => ReactNode>;
 
 /** A screen in the app's frame at its address, over a database holding the game and its players. */
-const draw = async (name: keyof typeof SCREENS, saved: SavedGame, search = '?id=g-1') => {
+const draw = async (
+    name: keyof typeof SCREENS,
+    saved: SavedGame,
+    search = '?id=g-1',
+    others: readonly SavedGame[] = []
+) => {
     window.history.replaceState(null, '', `/${name}/${search}`);
     const factory = new IDBFactory();
     const store = await openStore(factory);
@@ -75,7 +80,7 @@ const draw = async (name: keyof typeof SCREENS, saved: SavedGame, search = '?id=
         ['cat', 'Cat'],
     ] as const)
         await store.savePlayer({ id, name: called, added: '2026-11-01T10:00:00Z', removed: false });
-    await store.saveGame(saved);
+    for (const one of [saved, ...others]) await store.saveGame(one);
     store.close();
     const Screen = SCREENS[name];
     render(
@@ -101,7 +106,7 @@ const expectNoScore = () => {
 
 describe.each([...FINISHED, ...OPEN])('a game the rules refuse, with %s', (_, saved) => {
     it.each(['game', 'scores', 'recap'] as const)(
-        'says on the %s screen that the app has to be updated, and changes nothing',
+        'says on the %s screen why it has no scores, and changes nothing',
         async (name) => {
             const games = await draw(name, saved);
             expect(await screen.findByText(NEWER_RULES)).toBeVisible();
@@ -112,7 +117,7 @@ describe.each([...FINISHED, ...OPEN])('a game the rules refuse, with %s', (_, sa
 });
 
 describe('a finished game the rules refuse', () => {
-    it('is in the history, with why in place of who won, and not on the start screen', async () => {
+    it('is in the history, with why in place of who won', async () => {
         await draw('history', FINISHED[0][1]);
         const row = await screen.findByRole('link', { name: /^Cannot be scored in this version/ });
         expect(row).toHaveTextContent('Flip 7');
@@ -120,7 +125,14 @@ describe('a finished game the rules refuse', () => {
         expect(row).toHaveAttribute('href', expect.stringMatching(/^\/recap\/\?.*g-1/));
     });
 
-    it('is reached from its own screen, and deleted from its recap', async () => {
+    it('is not on the start screen, beside a game that is', async () => {
+        await draw('play', FINISHED[0][1], '', [{ ...OPEN[0][1], id: 'g-2', game: 'skyjo' }]);
+        const list = within(await screen.findByRole('region', { name: 'Game in play' }));
+        expect(list.getAllByRole('heading', { level: 3 })).toHaveLength(1);
+        expect(list.getByRole('heading', { name: 'Skyjo' })).toBeVisible();
+    });
+
+    it('leads from its own screen to its recap', async () => {
         await draw('game', FINISHED[0][1]);
         expect(await screen.findByRole('link', { name: 'See the recap' })).toBeVisible();
     });
@@ -167,10 +179,17 @@ describe.each(OPEN)('a game the rules refuse, saved with %s', (_, saved) => {
         expect(screen.getByRole('button', { name: 'Discard the game' })).toBeVisible();
     });
 
-    it('is not in the history, and its recap leads back to it', async () => {
+    it('has a recap that leads back to it', async () => {
         await draw('recap', saved);
         expect(await screen.findByRole('link', { name: 'Go back to the game' })).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Delete this game' })).toBeNull();
+    });
+
+    it('is not in the history, beside a game that is', async () => {
+        await draw('history', saved, '', [{ ...FINISHED[0][1], id: 'g-2' }]);
+        const rows = await screen.findAllByRole('link', { name: /^Cannot be scored/ });
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toHaveAttribute('href', expect.stringMatching(/g-2/));
     });
 
     it("is not taken for one that will count in a player's record", () => {

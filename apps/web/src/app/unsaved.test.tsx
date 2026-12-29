@@ -2,13 +2,13 @@ import { IDBFactory } from 'fake-indexeddb';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
+import { NOT_SAVED, REPLACED, ROUND_OPEN } from '../play/play.js';
 import type { SavedDraft, SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
 import { PlayStart } from './PlayStart.js';
-import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 import { heard } from './status.testing.js';
 
@@ -61,12 +61,25 @@ const draw = async (
     ] as const)
         await store.savePlayer({ id, name: called, added: '2026-11-01T10:00:00Z', removed: false });
     await store.saveGame(saved);
-    const phone: { refusing: Error | null; read: () => Promise<SavedGame | null> } = {
+    const phone: {
+        refusing: Error | null;
+        read: () => Promise<SavedGame | null>;
+        /** Saves the game as another tab does. */
+        save: (one: SavedGame) => Promise<void>;
+        /** Closes the page's database, as a newer build in another tab does. */
+        close: () => void;
+    } = {
         refusing: null,
         read: () => store.game('g-1'),
+        save: (one) => store.saveGame(one),
+        close: () => {
+            opened.at(-1)?.close();
+        },
     };
+    const opened: Store[] = [];
     const open = async (): Promise<Store> => {
         const real = await openStore(factory);
+        opened.push(real);
         return {
             ...real,
             saveGame: async (one) => {
@@ -139,6 +152,36 @@ describe('an entry the phone could not save', () => {
     });
 });
 
+describe('an entry that Try again cannot save as it is', () => {
+    it('shows the game as another tab has saved it since, and writes nothing over that', async () => {
+        const phone = await draw(game({}));
+        await screen.findByRole('button', { name: 'Bust' });
+        phone.refusing = QUOTA;
+        await press('Next: Ben');
+        await refusal();
+        const newer = game({ rounds: [ROUND], draft: null, changed: '2099-01-01T10:00:00Z' });
+        await phone.save(newer);
+        phone.refusing = null;
+        await press('Try again');
+        await heard(
+            appLine(),
+            'The game changed in another tab, so it is shown as it was saved there. The changes that could not be saved here are gone.'
+        );
+        expect(await phone.read()).toEqual(newer);
+    });
+
+    it('says to reload, with no Try again, once a newer build has closed the database', async () => {
+        const phone = await draw(game({}));
+        await screen.findByRole('button', { name: 'Bust' });
+        phone.close();
+        await press('Next: Ben');
+        await waitFor(() => {
+            expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
+        });
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    });
+});
+
 describe('a skip the phone could not save', () => {
     it('leaves focus on the way to put the player back', async () => {
         const phone = await draw(game({}));
@@ -170,8 +213,8 @@ describe('a round the phone could not save', () => {
     });
 });
 
-describe('a changed round the phone could not let go', () => {
-    it('keeps focus on the screen, and lets it go from Try again', async () => {
+describe('a changed round the phone could not save', () => {
+    it('says so again as the round closes, where the alert was up already', async () => {
         const phone = await draw(
             game({ rounds: [ROUND], draft: CHANGED }),
             GameScreen,
@@ -179,30 +222,89 @@ describe('a changed round the phone could not let go', () => {
             '?id=g-1&round=1'
         );
         phone.refusing = QUOTA;
-        await press('Cancel the change to round 1');
+        fireEvent.click(await screen.findByRole('button', { name: /^5\b/ }));
         await refusal();
+        const before = screen.getByRole('alert');
+        await press('Save round 1');
         await waitFor(() => {
             expect(screen.getByRole('main')).toHaveFocus();
         });
+        // The alert stays with the same words, which are not read again, so the line says them.
+        expect(screen.getByRole('alert')).toBe(before);
+        await heard(appLine(), NOT_SAVED);
+    });
+});
+
+describe('a changed round the phone could not let go', () => {
+    const LET_GO_FAILED = 'The change could not be let go. Try again.';
+    const FINISHED = [ROUND, ROUND, ROUND];
+
+    it('stays open on its own screen, with focus on Cancel, until a press lets it go', async () => {
+        const phone = await draw(
+            game({ rounds: [ROUND], draft: CHANGED }),
+            GameScreen,
+            'game',
+            '?id=g-1&round=1'
+        );
+        const cancel = 'Cancel the change to round 1';
+        phone.refusing = QUOTA;
+        for (const _ of ['once', 'twice']) {
+            await press(cancel);
+            await heard(appLine(), LET_GO_FAILED);
+            expect(screen.getByRole('button', { name: cancel })).toHaveFocus();
+        }
         phone.refusing = null;
-        await press('Try again');
-        await heard(appLine(), 'The game is saved.');
-        expect((await phone.read())?.draft?.index).not.toBe(0);
+        await press(cancel);
+        await waitFor(async () => {
+            expect((await phone.read())?.draft?.index).toBe(1);
+        });
     });
 
-    it('is still on the start screen to let go again', async () => {
-        const phone = await draw(game({ rounds: [ROUND], draft: CHANGED }), PlayStart, 'play', '');
-        await screen.findByText('Round 1 is being changed.');
+    it.each([
+        ['in play', [ROUND], 1],
+        ['that is over', FINISHED, undefined],
+    ])(
+        'stays on the start screen, for a game %s, until a press lets it go',
+        async (_, rounds, next) => {
+            const phone = await draw(game({ rounds, draft: CHANGED }), PlayStart, 'play', '');
+            const cancel = 'Cancel the change to round 1 of Flip 7';
+            const button = await screen.findByRole('button', { name: cancel });
+            phone.refusing = QUOTA;
+            for (const __ of ['once', 'twice']) {
+                await press(cancel);
+                await heard(appLine(), LET_GO_FAILED);
+                // The same button, never one drawn again, so focus is not lost on the way.
+                expect(button).toHaveFocus();
+            }
+            phone.refusing = null;
+            await press(cancel);
+            await heard(appLine(), 'The change to round 1 of Flip 7 is let go.');
+            expect((await phone.read())?.draft?.index).toBe(next);
+        }
+    );
+});
+
+describe('a change of the bids the phone could not save', () => {
+    it('moves focus to the bids it goes back to', async () => {
+        const phone = await draw(
+            game({
+                game: 'wizard',
+                draft: {
+                    index: 0,
+                    round: {
+                        entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } },
+                        out: [],
+                    },
+                    step: { part: 'tricks', player: 'ann' },
+                },
+            })
+        );
         phone.refusing = QUOTA;
-        const cancel = 'Cancel the change to round 1 of Flip 7';
-        await press(cancel);
-        await heard(appLine(), 'The change could not be let go. Try again.');
-        expect(screen.getByText('Round 1 is being changed.')).toBeVisible();
-        phone.refusing = null;
-        await press(cancel);
-        await heard(appLine(), 'The change to round 1 of Flip 7 is let go.');
-        await act(() => Promise.resolve());
-        expect((await phone.read())?.draft?.index).not.toBe(0);
+        await press('Change the bids');
+        await refusal();
+        await waitFor(() => {
+            expect(document.getElementById('counts-line')).toHaveFocus();
+        });
     });
 });
 

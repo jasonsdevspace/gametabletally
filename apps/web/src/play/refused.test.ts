@@ -23,7 +23,7 @@ describe('a game the rules refuse as a whole', () => {
         ['a game', { game: 'no-such-game' }],
         ['rules', { rules: 99 }],
         ['an option', { options: { 'no-such-option': true } }],
-        ['a value', { options: { target: 1 } }],
+        ['a value', { options: { 'target-score': 1 } }],
     ])('may be scored by a newer build where it names %s this one lacks', (_, change) => {
         expect(refusedOf(answer(change))).toBe('newer');
     });
