@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
-import type { SavedDraft, SavedGame } from '../store/format.js';
+import { FORMAT_VERSION, type SavedDraft, type SavedGame } from '../store/format.js';
 import { REPLACED, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
@@ -57,18 +57,24 @@ const draw = async (
         refusing: Error | null;
         read: () => Promise<SavedGame | null>;
         /** Closes the page's database, as a newer build in another tab does. */
-        close: () => void;
+        close: () => Promise<void>;
     } = {
         refusing: null,
         read: () => store.game('g-1'),
-        close: () => {
-            opened.at(-1)?.close();
-        },
+        close: () =>
+            new Promise((resolve, reject) => {
+                const opening = database.factory.open('gametabletally', FORMAT_VERSION + 1);
+                opening.onsuccess = () => {
+                    opening.result.close();
+                    resolve();
+                };
+                opening.onerror = () => {
+                    reject(opening.error ?? new Error('The database did not open.'));
+                };
+            }),
     };
-    const opened: Store[] = [];
     const open = async (): Promise<Store> => {
         const real = await database.open();
-        opened.push(real);
         return {
             ...real,
             saveGame: async (one) => {
@@ -109,6 +115,14 @@ const refusal = async () => {
     expect(document.body).not.toHaveTextContent(/full disk/);
 };
 
+/** Waits for the frame's toast to show the words, for someone who hears nothing. */
+const shownInToast = (words: string) =>
+    waitFor(() => {
+        const toast = document.querySelector('.dk-app-toast [data-shown]');
+        expect(toast).toBeVisible();
+        expect(toast).toHaveTextContent(words);
+    });
+
 describe('an entry the phone could not save', () => {
     it.each([
         ['a technical reason', QUOTA],
@@ -145,7 +159,7 @@ describe('a phone whose database a newer build has closed', () => {
     it('says to reload, with no Try again', async () => {
         const phone = await draw(game({}));
         await screen.findByRole('button', { name: 'Bust' });
-        phone.close();
+        await phone.close();
         await press('Next: Ben');
         await waitFor(() => {
             expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
@@ -160,7 +174,7 @@ describe('a phone whose database a newer build has closed', () => {
         await press('Next: Ben');
         await refusal();
         phone.refusing = null;
-        phone.close();
+        await phone.close();
         await press('Try again');
         await waitFor(() => {
             expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
@@ -178,9 +192,9 @@ describe('a phone whose database a newer build has closed', () => {
             '?id=g-1&round=1'
         );
         await screen.findByRole('button', { name: 'Bust' });
-        phone.close();
+        await phone.close();
         await press('Cancel the change to round 1');
-        await heard(appLine(), REPLACED);
+        await shownInToast(REPLACED);
     });
 });
 
@@ -227,6 +241,9 @@ describe('a changed round the phone could not save', () => {
         fireEvent.click(await screen.findByRole('button', { name: /^5\b/ }));
         await refusal();
         const before = screen.getByRole('alert');
+        // A quick second press of Try again would land on Cancel, so the two never swap places.
+        expect(screen.getByRole('button', { name: 'Cancel the change to round 1' })).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
         await press('Save round 1');
         await waitFor(() => {
             expect(screen.getByRole('main')).toHaveFocus();
@@ -252,7 +269,7 @@ describe('a changed round the phone could not let go', () => {
         phone.refusing = QUOTA;
         for (const _ of ['once', 'twice']) {
             await press(cancel);
-            await heard(appLine(), LET_GO_FAILED);
+            await shownInToast(LET_GO_FAILED);
             expect(screen.getByRole('button', { name: cancel })).toHaveFocus();
         }
         phone.refusing = null;
@@ -260,6 +277,17 @@ describe('a changed round the phone could not let go', () => {
         await waitFor(async () => {
             expect((await phone.read())?.draft?.index).toBe(1);
         });
+    });
+
+    it('says nothing failed where a second press comes while the first is saved', async () => {
+        await draw(game({ rounds: FINISHED, draft: CHANGED }), PlayStart, 'play', '');
+        const button = await screen.findByRole('button', {
+            name: 'Cancel the change to round 1 of Flip 7',
+        });
+        fireEvent.click(button);
+        fireEvent.click(button);
+        await heard(appLine(), 'The change to round 1 of Flip 7 is let go.');
+        expect(document.querySelector('.dk-app-toast')).not.toHaveTextContent(LET_GO_FAILED);
     });
 
     it.each([
@@ -274,7 +302,7 @@ describe('a changed round the phone could not let go', () => {
             phone.refusing = QUOTA;
             for (const __ of ['once', 'twice']) {
                 await press(cancel);
-                await heard(appLine(), LET_GO_FAILED);
+                await shownInToast(LET_GO_FAILED);
                 // The same button, never one drawn again, so focus is not lost on the way.
                 expect(button).toHaveFocus();
             }

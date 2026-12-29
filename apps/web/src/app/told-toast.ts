@@ -14,7 +14,7 @@ interface Given {
 /**
  * The frame's toast, which shows a message as design-kit's does, and can be told words that go
  * ahead of the message it still shows, so a failure never covers a waiting Undo or an offer to
- * reload.
+ * reload. Words the message already says are not said twice.
  */
 export const attachToldToast = (
     element: HTMLElement,
@@ -24,7 +24,9 @@ export const attachToldToast = (
     let given: Given | null = null;
     const put = (next: Given) => {
         given = next;
-        const words = [next.told, next.message].filter((part) => part !== '').join(' ');
+        const words = [...new Set([next.told, next.message])]
+            .filter((part) => part !== '')
+            .join(' ');
         next.dismiss = toast(words, next.action);
     };
     const nothing = (): Given => ({ message: '', told: '', dismiss: () => undefined });
