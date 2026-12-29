@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { NOT_SAVED, REPLACED, ROUND_OPEN } from '../play/play.js';
+import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
 import type { SavedDraft, SavedGame } from '../store/format.js';
-import type { Store } from '../store/store.js';
+import { REPLACED, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
 import { PlayStart } from './PlayStart.js';
-import { appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, hand, savedGame } from './saved-games.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 import { heard } from './status.testing.js';
@@ -56,14 +56,11 @@ const draw = async (
     const phone: {
         refusing: Error | null;
         read: () => Promise<SavedGame | null>;
-        /** Saves the game as another tab does. */
-        save: (one: SavedGame) => Promise<void>;
         /** Closes the page's database, as a newer build in another tab does. */
         close: () => void;
     } = {
         refusing: null,
         read: () => store.game('g-1'),
-        save: (one) => store.saveGame(one),
         close: () => {
             opened.at(-1)?.close();
         },
@@ -144,25 +141,8 @@ describe('an entry the phone could not save', () => {
     });
 });
 
-describe('an entry that Try again cannot save as it is', () => {
-    it('shows the game as another tab has saved it since, and writes nothing over that', async () => {
-        const phone = await draw(game({}));
-        await screen.findByRole('button', { name: 'Bust' });
-        phone.refusing = QUOTA;
-        await press('Next: Ben');
-        await refusal();
-        const newer = game({ rounds: [ROUND], draft: null, changed: '2099-01-01T10:00:00Z' });
-        await phone.save(newer);
-        phone.refusing = null;
-        await press('Try again');
-        await heard(
-            appLine(),
-            'The game changed in another tab, so it is shown as it was saved there. The changes that could not be saved here are gone.'
-        );
-        expect(await phone.read()).toEqual(newer);
-    });
-
-    it('says to reload, with no Try again, once a newer build has closed the database', async () => {
+describe('a phone whose database a newer build has closed', () => {
+    it('says to reload, with no Try again', async () => {
         const phone = await draw(game({}));
         await screen.findByRole('button', { name: 'Bust' });
         phone.close();
@@ -171,6 +151,36 @@ describe('an entry that Try again cannot save as it is', () => {
             expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
         });
         expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    });
+
+    it('moves focus to the main region where Try again finds the database closed', async () => {
+        const phone = await draw(game({}));
+        await screen.findByRole('button', { name: 'Bust' });
+        phone.refusing = QUOTA;
+        await press('Next: Ben');
+        await refusal();
+        phone.refusing = null;
+        phone.close();
+        await press('Try again');
+        await waitFor(() => {
+            expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
+        });
+        await waitFor(() => {
+            expect(screen.getByRole('main')).toHaveFocus();
+        });
+    });
+
+    it('says to reload where a change to a saved round cannot be let go', async () => {
+        const phone = await draw(
+            game({ rounds: [ROUND], draft: CHANGED }),
+            GameScreen,
+            'game',
+            '?id=g-1&round=1'
+        );
+        await screen.findByRole('button', { name: 'Bust' });
+        phone.close();
+        await press('Cancel the change to round 1');
+        await heard(appLine(), REPLACED);
     });
 });
 
@@ -316,5 +326,42 @@ describe('a saved round that cannot be opened from the scores', () => {
                 document.body
         );
         await heard(appLine(), ROUND_OPEN);
+    });
+});
+
+describe('a round of Wizard the rules refuse after a save the phone refused', () => {
+    it("says the rules' reason, and not the phone's again", async () => {
+        const phone = await draw(
+            game({
+                game: 'wizard',
+                options: { 'plus-minus-one': true },
+                draft: {
+                    index: 0,
+                    // Bids that add up to the one card dealt, which this option does not allow.
+                    round: {
+                        entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 0 } },
+                        out: [],
+                    },
+                    step: { part: 'tricks', player: 'ann' },
+                },
+            })
+        );
+        await press('Enter the tricks');
+        const field = await waitFor(() => {
+            const found = document.getElementById('tricks-ann');
+            if (!(found instanceof HTMLInputElement)) throw new Error('No field for the tricks.');
+            return found;
+        });
+        phone.refusing = QUOTA;
+        // The count starts at the bid, so it is changed and then put right.
+        fireEvent.change(field, { target: { value: '0' } });
+        await refusal();
+        fireEvent.change(field, { target: { value: '1' } });
+        await press('Save the round');
+        await waitFor(() => {
+            expect(appLine()).toHaveTextContent(/^The bids come to 1, /);
+        });
+        await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+        expect(appLine()).not.toHaveTextContent(NOT_SAVED);
     });
 });

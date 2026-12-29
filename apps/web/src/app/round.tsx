@@ -526,12 +526,13 @@ export const useRound = ({
 
     /**
      * Makes a change to the round while nothing else is, with the last summary taken away first,
-     * and resolves to whether it was kept, saying why where it was not.
+     * and resolves to whether it was kept, saying why where it was not, unless `says` leaves that
+     * to the work.
      */
     const run = async (
         work: () => Promise<unknown>,
         failed: string,
-        { moves = false }: { readonly moves?: boolean } = {}
+        { moves = false, says = false }: { readonly moves?: boolean; readonly says?: boolean } = {}
     ): Promise<boolean> => {
         if (held()) return false;
         summary.clear();
@@ -539,7 +540,8 @@ export const useRound = ({
         setMoving(moves);
         try {
             await work();
-            return !unsaved();
+            // A save of the round says for itself why it was not made, the rules' reason included.
+            return says ? keptOf(play, id)?.error === null : !unsaved();
         } catch (error: unknown) {
             say(refusalOf(error) ?? failed);
             return false;
