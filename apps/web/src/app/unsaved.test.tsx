@@ -161,7 +161,7 @@ describe('a phone whose database a newer build has closed', () => {
         expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     });
 
-    it('moves focus to the screen where Try again finds it closed, and goes', async () => {
+    it('moves focus to the main region where Try again finds the database closed', async () => {
         const phone = await draw(game({}));
         await screen.findByRole('button', { name: 'Bust' });
         phone.refusing = QUOTA;
@@ -178,7 +178,7 @@ describe('a phone whose database a newer build has closed', () => {
         });
     });
 
-    it('says to reload where a change to a saved round is let go', async () => {
+    it('says to reload where a change to a saved round cannot be let go', async () => {
         const phone = await draw(
             game({ rounds: [ROUND], draft: CHANGED }),
             GameScreen,

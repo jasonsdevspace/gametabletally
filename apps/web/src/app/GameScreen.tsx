@@ -158,8 +158,8 @@ const Entry = ({
                 {saved.draft === null ? <ToRecap id={id} /> : null}
             </>
         );
-    // A finished game's screen says so, and its recap is in the dock. One whose last round could not
-    // be saved is here in place of its recap, so it can be saved again.
+    // A finished game's screen says so, and its recap is in the dock. One whose last round could
+    // not be saved is here in place of its recap, so it can be saved again.
     if (draft === null)
         return (
             <>
