@@ -20,9 +20,6 @@ import { useDiscard } from './summary.js';
  * never in the prerender, so the prerendered page holds only what every visitor sees.
  */
 
-/** What is said of a change that is still open after a press to let it go. */
-const LET_GO_FAILED = 'The change could not be let go. Try again.';
-
 /**
  * One game in play, to continue or discard. A game with a saved round opened to change is
  * continued at that round, and what is let go is the change, never the game, as the round's own
@@ -147,14 +144,9 @@ const InPlay = ({
     const letGo = async (game: Continuing) => {
         try {
             await play.dropDraft(game.id);
-            // One the store refused is still open there, so it is put back here, to let go again.
-            const kept = play.snapshot().games.find(({ saved }) => saved.id === game.id);
-            if (kept?.error) {
-                await play.undo();
-                say(LET_GO_FAILED);
-            } else say(`The change to round ${String(game.round)} of ${game.name} is let go.`);
+            say(`The change to round ${String(game.round)} of ${game.name} is let go.`);
         } catch (error: unknown) {
-            say(refusalOf(error) ?? LET_GO_FAILED);
+            say(refusalOf(error) ?? 'The change could not be let go. Try again.');
         }
     };
 

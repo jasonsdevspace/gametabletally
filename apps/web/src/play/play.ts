@@ -172,7 +172,8 @@ export interface Play {
     readonly reopen: (id: string, index: number) => Promise<void>;
     /**
      * Lets the draft go: a reopened round stays as it was saved, and the game goes on with an
-     * empty next round, or none once it is over.
+     * empty next round, or none once it is over. Where the store refuses that, it throws and the
+     * draft stays open, since what was let go here would be back once the game was read again.
      */
     readonly dropDraft: (id: string) => Promise<void>;
     /** Removes a game, which undo puts back. */
@@ -656,10 +657,12 @@ export const openPlay = (
             inOrder(async () => {
                 const game = gameOf(id);
                 draftOf(game);
-                await keep(
-                    { ...game, draft: followingDraft(game) },
-                    { kind: 'draft', before: game }
-                );
+                const without = { ...game, draft: followingDraft(game), changed: now() };
+                await store.saveGame(without);
+                games.set(id, without);
+                errors.delete(id);
+                last = { kind: 'draft', game: id, before: game, after: without.changed };
+                publish();
             }),
         discard: (id) =>
             inOrder(async () => {

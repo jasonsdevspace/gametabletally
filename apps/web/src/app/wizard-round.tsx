@@ -844,8 +844,10 @@ export const WizardRound = ({
         const first = playing[0];
         if (first === undefined) return;
         setOver(null);
-        if (!(await actionsOf.goTo({ part: 'bid', player: first }))) return;
-        sayInstead(`Change the bids for round ${String(round)}.`, left);
+        const done = await actionsOf.goTo({ part: 'bid', player: first });
+        // A move the store refused is kept in the round, so the button pressed is gone.
+        if (!done && keptOf(play, id)?.draft?.step?.part !== 'bid') return;
+        if (done) sayInstead(`Change the bids for round ${String(round)}.`, left);
         focusOn('counts-line');
     };
 

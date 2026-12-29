@@ -345,7 +345,7 @@ export const useRound = ({
         } finally {
             setBusy(false);
         }
-        if (!unsaved()) backToScores();
+        backToScores();
     };
 
     /**
