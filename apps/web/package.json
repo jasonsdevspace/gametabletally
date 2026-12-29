@@ -8,10 +8,10 @@
     "scripts": {
         "type-check": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p e2e && tsc -p worker && tsc -p scripts",
         "dev": "vite",
-        "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && vite build --config vite.worker.config.ts && node scripts/precache.mjs",
+        "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && vite build --config vite.worker.config.ts && node scripts/precache.ts",
         "e2e": "playwright test --config e2e/playwright.config.ts",
         "lighthouse": "node scripts/lighthouse.mjs",
-        "icons": "node scripts/icons.mjs"
+        "icons": "node scripts/icons.ts"
     },
     "dependencies": {
         "@gametabletally/scoring": "0.0.0",

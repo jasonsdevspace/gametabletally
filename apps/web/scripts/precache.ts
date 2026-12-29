@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const TOKEN = /(['"])__GAME_TABLE_TALLY_PRECACHE__\1/g;
 
 /** Every file a build folder holds that the worker caches, and a version drawn from their contents. */
-export const precacheOf = (dist) => {
+export const precacheOf = (dist: string): { version: string; files: string[] } => {
     const files = readdirSync(dist, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map(

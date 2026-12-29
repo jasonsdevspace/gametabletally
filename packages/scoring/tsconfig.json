@@ -10,5 +10,5 @@
         "resolveJsonModule": true,
         "customConditions": ["@gametabletally/source"]
     },
-    "include": ["src", "cases", "options", "released"]
+    "include": ["src", "cases", "options", "released", "scripts"]
 }

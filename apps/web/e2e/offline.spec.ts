@@ -1,4 +1,4 @@
-import { precacheOf } from '../scripts/precache.mjs';
+import { precacheOf } from '../scripts/precache.js';
 import { SCREEN_FILES } from '../src/own-files.js';
 import { ROUTES } from '../src/routes.js';
 import { DIST, scriptHolding } from './built.js';

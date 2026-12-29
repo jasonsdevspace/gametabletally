@@ -3,7 +3,9 @@
     "compilerOptions": {
         "types": ["node"],
         "skipLibCheck": true,
-        "noEmit": true
+        "noEmit": true,
+        // Node runs these scripts as they are, so an import names the file it loads.
+        "allowImportingTsExtensions": true
     },
-    "include": ["*.test.ts", "*.d.mts"]
+    "include": ["*.ts"]
 }

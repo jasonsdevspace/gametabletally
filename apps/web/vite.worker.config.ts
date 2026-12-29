@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
  *
  * Library mode bundles the worker whole, since a worker cannot load chunks of its own. It writes
  * into the pages' build folder after the pages are built, so it must not empty it. The list of
- * files it caches is written into it after, by `scripts/precache.mjs`.
+ * files it caches is written into it after, by `scripts/precache.ts`.
  */
 export default defineConfig({
     build: {
