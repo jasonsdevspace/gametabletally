@@ -1,46 +1,44 @@
-import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 
 import { openPlay } from '../play/play.js';
 import type { SavedPlayer } from '../store/format.js';
-import { BLOCKED_DATABASE, openStore } from '../store/store.js';
+import { BLOCKED_DATABASE } from '../store/store.js';
 import { playersChanged } from './players.js';
 import { PlayersList } from './PlayersList.js';
 import { act, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, player as savedPlayer } from './saved-games.testing.js';
 import { heard, refusedInPlace } from './status.testing.js';
 
 /* The players screen over a database in memory. */
 
-const player = (id: string, name: string, added: string, removed = false): SavedPlayer => ({
-    id,
-    name,
-    added,
-    removed,
-});
+/** A saved player by when they were added, which the list is in the order of. */
+const player = (id: string, name: string, added: string, removed = false): SavedPlayer =>
+    savedPlayer(id, name, { added, removed });
 
 /**
  * A database in memory holding the players given, with Ann in one game, a way to open it, and a
  * promise that settles once the screen has first read it and let it go.
  */
 const database = async (players: readonly SavedPlayer[]) => {
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of players) await store.savePlayer(one);
-    if (players.some(({ id }) => id === 'ann'))
-        await openPlay(store, undefined, () => Promise.resolve()).start({
-            id: 'g-1',
-            game: 'skyjo',
-            rules: 1,
-            options: {},
-            players: ['ann', 'ben'],
-        });
-    store.close();
+    const filled = await filledDatabase({
+        players,
+        fill: async (store) => {
+            if (players.some(({ id }) => id === 'ann'))
+                await openPlay(store, undefined, () => Promise.resolve()).start({
+                    id: 'g-1',
+                    game: 'skyjo',
+                    rules: 1,
+                    options: {},
+                    players: ['ann', 'ben'],
+                });
+        },
+    });
     const settled: { done?: () => void } = {};
     const read = new Promise<void>((resolve) => {
         settled.done = resolve;
     });
     const open = async () => {
-        const opened = await openStore(factory);
+        const opened = await filled.open();
         return {
             ...opened,
             close: () => {

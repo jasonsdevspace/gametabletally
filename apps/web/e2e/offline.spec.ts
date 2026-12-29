@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url';
-
 import { precacheOf } from '../scripts/precache.mjs';
 import { SCREEN_FILES } from '../src/own-files.js';
 import { ROUTES } from '../src/routes.js';
-import { scriptHolding } from './built.js';
+import { DIST, scriptHolding } from './built.js';
 import { expect, type Page, test } from './support.js';
 
 /*
@@ -14,7 +12,7 @@ import { expect, type Page, test } from './support.js';
 test.use({ serviceWorkers: 'allow' });
 
 /** The cache the build's worker keeps the app in, named for what the build holds. */
-const PRECACHE = precacheOf(fileURLToPath(new URL('../dist', import.meta.url)));
+const PRECACHE = precacheOf(DIST);
 const CACHE = `game-table-tally-${PRECACHE.version}`;
 
 /** Every file the build's worker caches. */

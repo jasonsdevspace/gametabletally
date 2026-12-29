@@ -1,6 +1,7 @@
 import { hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, seed, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { buildGame, hand, openSaved, playersNamed } from './games.js';
+import { audit, expect, type Page, test } from './support.js';
 
 /*
  * The history, as deployed: two finished games listed newest first, one opened to its recap, the
@@ -9,16 +10,8 @@ import { audit, buildGame, expect, type Page, seed, test } from './support.js';
  * audit on each.
  */
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[], modifiers: string[] = []) => ({ numbers, modifiers, bust: false });
 const SEVEN = [12, 11, 10, 9, 8, 7, 6];
 
 /**
@@ -27,7 +20,7 @@ const SEVEN = [12, 11, 10, 9, 8, 7, 6];
  */
 const won = async (id: string, winner: number, day: string): Promise<SavedGame> => {
     const game = await buildGame(
-        { id, game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
+        { id, game: 'flip-7', players: ['ann', 'ben', 'cat'] },
         async (model) => {
             for (const strong of [hand(SEVEN, ['x2', '+10']), hand(SEVEN)]) {
                 for (const seat of [0, 1, 2])
@@ -45,7 +38,7 @@ const won = async (id: string, winner: number, day: string): Promise<SavedGame> 
  */
 const oneRoundLeft = async (): Promise<SavedGame> => {
     const game = await buildGame(
-        { id: 'g-3', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
+        { id: 'g-3', game: 'flip-7', players: ['ann', 'ben', 'cat'] },
         async (model) => {
             for (const one of [hand(SEVEN, ['x2', '+10']), hand([3]), hand([1])])
                 await model.enter('g-3', one);
@@ -61,20 +54,18 @@ const tab = (page: Page, name: string) =>
     page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name, exact: true });
 const pathOf = (page: Page) => new URL(page.url()).pathname;
 
-const seeded = async (page: Page, games: readonly SavedGame[]) => {
-    await page.goto('/');
-    await seed(page, games, NAMES.map(player));
-};
+/** A page of the app at an address, over the games given. */
+const open = (page: Page, address: string, games: readonly SavedGame[]) =>
+    openSaved(page, address, { games, players: PLAYERS });
 
 test('lists two finished games, opens one, and deletes the other and puts it back', async ({
     page,
 }) => {
-    await seeded(page, [
+    await open(page, hrefOf('history'), [
         await won('g-1', 0, '2026-11-14'),
         await won('g-2', 1, '2026-11-21'),
         await oneRoundLeft(),
     ]);
-    await page.goto(hrefOf('history'));
     await expect(rows(page)).toHaveText([
         /^Ben won with 229, Flip 7, November 21, 2026\. Ann, Ben and Cat\./,
         /^Ann won with 229, Flip 7, November 14, 2026\. Ann, Ben and Cat\./,
@@ -112,8 +103,7 @@ test('lists two finished games, opens one, and deletes the other and puts it bac
 test('marks the History tab after a recap opened from the history is reloaded', async ({
     page,
 }) => {
-    await seeded(page, [await won('g-1', 0, '2026-11-14')]);
-    await page.goto(`${hrefOf('recap', 'g-1')}&from=history`);
+    await open(page, `${hrefOf('recap', 'g-1')}&from=history`, [await won('g-1', 0, '2026-11-14')]);
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
     await expect(page.getByText('Ann wins with 229.')).toBeVisible();
@@ -124,8 +114,7 @@ test('marks the History tab after a recap opened from the history is reloaded', 
 test('goes back past the history after a game deleted from it, never to the history twice', async ({
     page,
 }) => {
-    await seeded(page, [await won('g-1', 0, '2026-11-14')]);
-    await page.goto(hrefOf('history'));
+    await open(page, hrefOf('history'), [await won('g-1', 0, '2026-11-14')]);
     await rows(page).first().click();
     await page.getByRole('button', { name: 'Delete this game' }).click();
     await expect(page).toHaveURL(hrefOf('history'));
@@ -137,8 +126,7 @@ test('goes back past the history after a game deleted from it, never to the hist
 test('goes back to the start screen, not the game deleted, after a game that just ended', async ({
     page,
 }) => {
-    await seeded(page, [await oneRoundLeft()]);
-    await page.goto(hrefOf('play'));
+    await open(page, hrefOf('play'), [await oneRoundLeft()]);
     await page.getByRole('link', { name: 'Continue the game of Flip 7, round 2' }).click();
     const dock = page.getByRole('region', { name: 'Actions' });
     for (const card of SEVEN)
@@ -160,8 +148,7 @@ test('goes back to the start screen, not the game deleted, after a game that jus
 test('says what will appear there and how to start a game while no game has finished', async ({
     page,
 }) => {
-    await seeded(page, []);
-    await page.goto(hrefOf('history'));
+    await open(page, hrefOf('history'), []);
     await expect(page.getByText('No finished games yet.', { exact: false })).toBeVisible();
     await audit(page);
     await page.getByRole('link', { name: 'Start a game' }).click();

@@ -1,14 +1,14 @@
-import { IDBFactory } from 'fake-indexeddb';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
 import { FORMAT_VERSION, type SavedDraft, type SavedGame } from '../store/format.js';
-import { openStore, REPLACED, type Store } from '../store/store.js';
+import { REPLACED, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
 import { PlayStart } from './PlayStart.js';
 import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, hand, savedGame } from './saved-games.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 import { heard } from './status.testing.js';
 
@@ -21,7 +21,6 @@ afterEach(() => {
     window.history.replaceState(null, '', '/');
 });
 
-const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
 const FLIP = hand([12, 11, 10, 9, 8, 7, 6]);
 const ROUND = { entries: { ann: FLIP, ben: hand([3]), cat: hand([4]) }, out: [] };
 const LAST: SavedDraft = {
@@ -31,18 +30,17 @@ const LAST: SavedDraft = {
 };
 const CHANGED: SavedDraft = { ...LAST, index: 0, round: ROUND };
 
-const game = (change: Partial<SavedGame>): SavedGame => ({
-    id: 'g-1',
-    game: 'flip-7',
-    rules: 1,
-    options: {},
-    players: ['ann', 'ben', 'cat'],
-    rounds: [],
-    draft: { index: 0, round: { entries: {}, out: [] }, step: { part: 'entry', player: 'ann' } },
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-    ...change,
-});
+const game = (change: Partial<SavedGame>): SavedGame =>
+    savedGame({
+        game: 'flip-7',
+        players: ['ann', 'ben', 'cat'],
+        draft: {
+            index: 0,
+            round: { entries: {}, out: [] },
+            step: { part: 'entry', player: 'ann' },
+        },
+        ...change,
+    });
 
 /** A screen over a database that refuses saves while `refusing` holds an error. */
 const draw = async (
@@ -52,15 +50,9 @@ const draw = async (
     search = '?id=g-1'
 ) => {
     window.history.replaceState(null, '', `/${name}/${search}`);
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const [id, called] of [
-        ['ann', 'Ann'],
-        ['ben', 'Ben'],
-        ['cat', 'Cat'],
-    ] as const)
-        await store.savePlayer({ id, name: called, added: '2026-11-01T10:00:00Z', removed: false });
-    await store.saveGame(saved);
+    const database = await filledDatabase({ games: [saved] });
+    // Kept open beside the page's own, as another tab's is.
+    const store = await database.open();
     const phone: {
         refusing: Error | null;
         read: () => Promise<SavedGame | null>;
@@ -71,7 +63,7 @@ const draw = async (
         read: () => store.game('g-1'),
         close: () =>
             new Promise((resolve, reject) => {
-                const opening = factory.open('gametabletally', FORMAT_VERSION + 1);
+                const opening = database.factory.open('gametabletally', FORMAT_VERSION + 1);
                 opening.onsuccess = () => {
                     opening.result.close();
                     resolve();
@@ -82,7 +74,7 @@ const draw = async (
             }),
     };
     const open = async (): Promise<Store> => {
-        const real = await openStore(factory);
+        const real = await database.open();
         return {
             ...real,
             saveGame: async (one) => {

@@ -1,6 +1,6 @@
 import { hrefOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { buildGame, expect, type Page, seed, test } from './support.js';
+import { buildGame, hand, playersNamed, saveOnPhone } from './games.js';
+import { expect, type Page, test } from './support.js';
 
 /*
  * A new version as the deployed app meets one, in Chromium: a newer worker installs and waits, the
@@ -10,26 +10,12 @@ import { buildGame, expect, type Page, seed, test } from './support.js';
 
 test.use({ serviceWorkers: 'allow' });
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
-
 /** A game of Flip 7 with one round saved. */
 const inSecondRound = () =>
-    buildGame(
-        { id: 'g-1', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
-        async (model) => {
-            for (const one of [hand([3, 7]), hand([12]), hand([10])]) await model.enter('g-1', one);
-            await model.saveRound('g-1');
-        }
-    );
+    buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        for (const one of [hand([3, 7]), hand([12]), hand([10])]) await model.enter('g-1', one);
+        await model.saveRound('g-1');
+    });
 
 /**
  * Installs a newer worker beside the one in charge, as a new build's is, and waits until it is
@@ -58,8 +44,10 @@ const inCharge = (page: Page): Promise<string | null> =>
 test("offers a waiting version off the round's screen, and takes it once agreed, with the game as it was", async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [await inSecondRound()], NAMES.map(player));
+    await saveOnPhone(page, {
+        games: [await inSecondRound()],
+        players: playersNamed(['Ann', 'Ben', 'Cat']),
+    });
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     // Opened again, so the first worker is in charge of the round's screen and the app watches it.
     await page.goto(hrefOf('game', 'g-1'));

@@ -1,6 +1,7 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, seed, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { buildGame, openSaved, playersNamed } from './games.js';
+import { audit, expect, type Page, test } from './support.js';
 
 /*
  * A game of Skyjo, as deployed: the one test that plays a game through on a phone, from starting
@@ -10,13 +11,6 @@ import { audit, buildGame, expect, type Page, seed, test } from './support.js';
  */
 
 const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
 
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 const pad = (page: Page) => page.getByRole('toolbar', { name: 'Number pad' });
@@ -39,9 +33,7 @@ test('plays a game of Skyjo through, typing totals and adding up cards, to its r
     page,
 }, info) => {
     test.skip(info.project.name !== 'phone', 'A game is played on a phone.');
-    await page.goto('/');
-    await seed(page, [], NAMES.map(player));
-    await page.goto(hrefOf('play'));
+    await openSaved(page, hrefOf('play'), { players: playersNamed(NAMES) });
     await page.locator('a[data-game="skyjo"]').click();
     await expect(page).toHaveURL(newGameOf('skyjo'));
     for (const name of NAMES) await page.getByRole('button', { name: `Add ${name}` }).click();
@@ -110,22 +102,19 @@ test('plays a game of Skyjo through, typing totals and adding up cards, to its r
 
 /** A game of Skyjo with one round saved, Ben's added up from his cards and Ann ending it. */
 const oneRound = (): Promise<SavedGame> =>
-    buildGame(
-        { id: 'g-1', game: 'skyjo', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
-        async (model) => {
-            await model.enter('g-1', { total: 5 });
-            await model.enter('g-1', { cards: [12, -2] });
-            await model.enter('g-1', { total: 20 });
-            await model.enter('g-1', 'ann');
-            await model.saveRound('g-1');
-        }
-    );
+    buildGame({ game: 'skyjo', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        await model.enter('g-1', { total: 5 });
+        await model.enter('g-1', { cards: [12, -2] });
+        await model.enter('g-1', { total: 20 });
+        await model.enter('g-1', 'ann');
+        await model.saveRound('g-1');
+    });
 
 test('opens a saved round again with what was entered and who ended it', async ({ page }) => {
-    await page.goto('/');
-    await seed(page, [await oneRound()], NAMES.map(player));
-    await page.goto(hrefOf('scores', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('scores', 'g-1'), {
+        games: [await oneRound()],
+        players: playersNamed(NAMES),
+    });
     await page.getByRole('button', { name: 'Change Round 1' }).click();
     await expect(scoring(page)).toHaveText('Ann');
     await expect(page.locator('.gtt-score > .dk-muted')).toHaveText('5 this round.');

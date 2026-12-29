@@ -1,6 +1,6 @@
 import { hrefOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, seed, test } from './support.js';
+import { buildGame, openSaved, playersNamed } from './games.js';
+import { audit, expect, type Page, test } from './support.js';
 
 /*
  * Skipping a player for a round, as deployed: a player skipped by keyboard is passed over, the round
@@ -8,30 +8,15 @@ import { audit, buildGame, expect, type Page, seed, test } from './support.js';
  * again. A skip that would leave one player is not offered, and the screen says why.
  */
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
 const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 
 const openGame = async (page: Page) => {
-    await page.goto('/');
-    const game = await buildGame({
-        id: 'g-1',
-        game: 'flip-7',
-        rules: 1,
-        options: {},
-        players: ['ann', 'ben', 'cat'],
+    const game = await buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] });
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [game],
+        players: playersNamed(['Ann', 'Ben', 'Cat']),
     });
-    await seed(page, [game], NAMES.map(player));
-    await page.goto(hrefOf('game', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
 };
 

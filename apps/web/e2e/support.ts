@@ -6,17 +6,15 @@ import {
     type Page,
     test as base,
 } from '@playwright/test';
-import { IDBFactory } from 'fake-indexeddb';
 
-import { openPlay } from '../src/play/play.js';
 import { FORMAT_VERSION, type SavedGame, type SavedPlayer } from '../src/store/format.js';
-import { DATABASE, GAMES, openStore, PLAYERS, SCHEMA } from '../src/store/store.js';
+import { DATABASE, GAMES, PLAYERS, SCHEMA } from '../src/store/store.js';
 
 /*
  * What the browser tests share: the test itself, which fails when a page throws, an axe audit that
- * names what it found, a check of every control's target size, and a way to seed the browser's
- * database with a game built by the app's own model, so a test of a later screen starts where it
- * needs to.
+ * names what it found, a check of every control's target size, a way to write games and players into
+ * the browser's database, and a record of what a status line says. The games and players a test
+ * starts from, and the way a page is opened over them, are in `games.ts`.
  */
 
 export { expect };
@@ -272,37 +270,6 @@ export const smallTargets = async (page: Page): Promise<string[]> => {
 };
 
 /**
- * A clock that moves on a second at each reading from a fixed start, so a seeded game's dates are
- * fixed.
- */
-const fixedClock = () => {
-    let at = Date.parse('2026-11-14T10:00:00Z');
-    return () => {
-        at += 1000;
-        return new Date(at).toISOString();
-    };
-};
-
-/**
- * A game built by the app's own model, as the steps given leave it: a new game is started and
- * handed to `play`, which drives it, and what the model saved is returned.
- */
-export const buildGame = async (
-    game: Parameters<ReturnType<typeof openPlay>['start']>[0],
-    play: (model: ReturnType<typeof openPlay>) => Promise<void> = () => Promise.resolve()
-): Promise<SavedGame> => {
-    const store = await openStore(new IDBFactory(), 'seed');
-    // Built outside the browser, where nothing is counted.
-    const model = openPlay(store, fixedClock(), undefined, () => undefined);
-    await model.start(game);
-    await play(model);
-    const built = await store.game(game.id);
-    store.close();
-    if (!built) throw new Error(`The model saved no game ${game.id}.`);
-    return built;
-};
-
-/**
  * Writes games, and the players they name, into the browser's database for the page's origin, as
  * the app's store keeps them, making the database first where the app has not yet. The page has
  * to be on the app's origin.
@@ -366,22 +333,18 @@ export const appLine = (page: Page): Locator => page.locator('#root > div[role="
 export const messages = (page: Page): Locator => appLine(page).locator(':scope > *');
 
 /**
- * Records every message the app's status line adds from now on, in the order added, and gives a
- * function that reads them, so a test holds all that was said rather than what is on the line at
- * one moment.
+ * Records every message a status line adds from now on, the app's unless another is given, in the
+ * order added, and gives a function that reads them, so a test holds all that was said rather than
+ * what is on the line at one moment.
  */
-export const recordLine = async (page: Page) => {
-    await appLine(page).evaluate((line) => {
+export const recordLine = async (page: Page, line: Locator = appLine(page)) => {
+    const said = await line.evaluateHandle((element) => {
         const added: string[] = [];
         new MutationObserver((changes) => {
             for (const change of changes)
                 for (const node of change.addedNodes) added.push(node.textContent ?? '');
-        }).observe(line, { childList: true });
-        Object.assign(window, { saidOnLine: added });
+        }).observe(element, { childList: true });
+        return added;
     });
-    return () =>
-        page.evaluate(() => {
-            const added: unknown = Reflect.get(window, 'saidOnLine');
-            return Array.isArray(added) ? added.map(String) : [];
-        });
+    return () => said.jsonValue();
 };

@@ -1,8 +1,7 @@
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { openPlay } from '../play/play.js';
-import type { SavedGame, SavedPlayer } from '../store/format.js';
+import type { SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { PlayerPage } from './PlayerPage.js';
@@ -17,16 +16,10 @@ import {
     waitFor,
     within,
 } from './render.testing.js';
+import { filledDatabase, hand, player, savedGame } from './saved-games.testing.js';
 import { heard, refused, refusedInPlace } from './status.testing.js';
 
 /* A player's own page in the app's frame, over a database in memory. */
-
-const player = (id: string, name: string, removed = false): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed,
-});
 
 /** A database with Ann, who has played a game with Ben, and Cat, who has played none. */
 const draw = async (
@@ -36,20 +29,17 @@ const draw = async (
     games: readonly SavedGame[] = []
 ) => {
     window.history.replaceState(null, '', `/player/?id=${id}`);
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-        await store.savePlayer(one);
-    await openPlay(store, undefined, () => Promise.resolve()).start({
-        id: 'g-1',
-        game: 'skyjo',
-        rules: 1,
-        options: {},
-        players: ['ann', 'ben'],
+    const { open } = await filledDatabase({
+        games,
+        fill: (store) =>
+            openPlay(store, undefined, () => Promise.resolve()).start({
+                id: 'g-1',
+                game: 'skyjo',
+                rules: 1,
+                options: {},
+                players: ['ann', 'ben'],
+            }),
     });
-    for (const game of games) await store.saveGame(game);
-    store.close();
-    const open = () => openStore(factory);
     const went: string[] = [];
     render(
         <AppFrame screen="player" title="Player">
@@ -74,17 +64,7 @@ const finished = (
     game: string,
     players: readonly string[],
     rounds: readonly unknown[]
-): SavedGame => ({
-    id,
-    game,
-    rules: 1,
-    options: {},
-    players,
-    rounds,
-    draft: null,
-    started: '2026-11-20T19:00:00Z',
-    changed: '2026-11-20T21:00:00Z',
-});
+): SavedGame => savedGame({ id, game, players, rounds });
 
 /** Skyjo in two rounds, which Cat wins on 32 as Ben passes a hundred. */
 const SKYJO = finished(
@@ -98,7 +78,6 @@ const SKYJO = finished(
 );
 
 const SEVEN = [12, 11, 10, 9, 8, 7, 6];
-const hand = (numbers: number[], modifiers: string[] = []) => ({ numbers, modifiers, bust: false });
 
 /** Flip 7 in two rounds, which Cat wins on 229. */
 const FLIP_7 = finished(
@@ -317,7 +296,7 @@ describe("a player's page", () => {
             expect(toast().getByText('Cat removed.')).toBeInTheDocument();
         });
         const store = await open();
-        await store.savePlayer({ ...player('cat-2', 'Cat'), added: '2026-11-02T10:00:00Z' });
+        await store.savePlayer(player('cat-2', 'Cat', { added: '2026-11-02T10:00:00Z' }));
         store.close();
         fireEvent.click(toast().getByRole('button', { name: 'Undo' }));
         await waitFor(() => {

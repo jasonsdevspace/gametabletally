@@ -1,9 +1,9 @@
-import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
 
 import { appLine, fireEvent, render, screen, waitFor, within } from '../app/render.testing.js';
+import { filledDatabase, player, savedGame } from '../app/saved-games.testing.js';
 import { FORMAT, FORMAT_VERSION, readFile, type SavedGame } from '../store/format.js';
-import { DATABASE, GAMES, NEWER_DATABASE, openStore, type Store } from '../store/store.js';
+import { DATABASE, GAMES, NEWER_DATABASE, type Store } from '../store/store.js';
 import { Backup } from './Backup.js';
 
 /*
@@ -11,28 +11,20 @@ import { Backup } from './Backup.js';
  * and its download stood in for. A real download and a real file picker are the browser tests'.
  */
 
-const game = (id: string, changed = '2026-11-04T09:00:00Z'): SavedGame => ({
-    id,
-    game: 'flip-7',
-    rules: 1,
-    options: {},
-    players: ['p-ann'],
-    rounds: [],
-    draft: null,
-    started: '2026-11-04T08:00:00Z',
-    changed,
-});
+const game = (id: string, changed = '2026-11-04T09:00:00Z'): SavedGame =>
+    savedGame({
+        id,
+        game: 'flip-7',
+        players: ['p-ann'],
+        started: '2026-11-04T08:00:00Z',
+        changed,
+    });
 
-const ANN = { id: 'p-ann', name: 'Ann', added: '2026-11-01T10:00:00Z', removed: false };
+const ANN = player('p-ann', 'Ann');
 
-/** A database in memory of its own, and a way to open it again, as the page does. */
-const database = async (fill: (store: Store) => Promise<void> = () => Promise.resolve()) => {
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    await fill(store);
-    store.close();
-    return { factory, open: () => openStore(factory) };
-};
+/** A database in memory with nobody in it but what is put there. */
+const database = (fill?: (store: Store) => Promise<void>) =>
+    filledDatabase({ players: [], ...(fill ? { fill } : {}) });
 
 const pick = (text: string) => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');

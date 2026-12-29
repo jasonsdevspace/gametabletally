@@ -1,17 +1,9 @@
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import {
-    audit,
-    buildGame,
-    doubleTheText,
-    expect,
-    type Page,
-    seed,
-    smallTargets,
-    test,
-} from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { buildGame, hand, openAt, openSaved, playersNamed, saveOnPhone } from './games.js';
+import { audit, doubleTheText, expect, type Page, smallTargets, test } from './support.js';
 
 /*
  * The scores of a game in play, as deployed: opened from the dock of the round's screen, the
@@ -20,47 +12,32 @@ import {
  * and the table's frame reached and scrolled by the keyboard.
  */
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
 /** A game of Flip 7 with two rounds saved and Ann's hand of the third entered. */
 const inThirdRound = (): Promise<SavedGame> =>
-    buildGame(
-        { id: 'g-1', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
-        async (model) => {
-            for (const round of [
-                [hand([3, 7]), hand([12]), hand([10])],
-                [hand([2]), hand([1]), hand([5, 6])],
-            ]) {
-                for (const one of round) await model.enter('g-1', one);
-                await model.saveRound('g-1');
-            }
-            await model.enter('g-1', hand([9]));
+    buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        for (const round of [
+            [hand([3, 7]), hand([12]), hand([10])],
+            [hand([2]), hand([1]), hand([5, 6])],
+        ]) {
+            for (const one of round) await model.enter('g-1', one);
+            await model.saveRound('g-1');
         }
-    );
+        await model.enter('g-1', hand([9]));
+    });
 
 /**
  * A game of Flip 7 with eight small rounds saved, more than the narrowest phone shows beside the
  * names, so its rounds scroll.
  */
 const inNinthRound = (): Promise<SavedGame> =>
-    buildGame(
-        { id: 'g-1', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
-        async (model) => {
-            for (let round = 0; round < 8; round += 1) {
-                for (const one of [hand([1]), hand([2]), hand([3])]) await model.enter('g-1', one);
-                await model.saveRound('g-1');
-            }
+    buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        for (let round = 0; round < 8; round += 1) {
+            for (const one of [hand([1]), hand([2]), hand([3])]) await model.enter('g-1', one);
+            await model.saveRound('g-1');
         }
-    );
+    });
 
 /** The scores page of the game given, read once the screen is running. */
 const openScores = async (
@@ -68,7 +45,7 @@ const openScores = async (
     theme?: 'light' | 'dark',
     game: () => Promise<SavedGame> = inThirdRound
 ) => {
-    await page.goto('/');
+    await saveOnPhone(page, { games: [await game()], players: PLAYERS });
     if (theme !== undefined)
         await page.evaluate(
             ([key, value]) => {
@@ -76,9 +53,7 @@ const openScores = async (
             },
             [THEME_KEY, theme] as const
         );
-    await seed(page, [await game()], NAMES.map(player));
-    await page.goto(hrefOf('scores', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openAt(page, hrefOf('scores', 'g-1'));
     await expect(page.getByRole('list', { name: 'Standings' })).toBeVisible();
 };
 
@@ -88,10 +63,10 @@ const table = (page: Page) => page.getByRole('table', { name: 'Scores by round, 
 test('opens the scores from the dock of the round, and goes back to the round from its own', async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [await inThirdRound()], NAMES.map(player));
-    await page.goto(hrefOf('game', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [await inThirdRound()],
+        players: PLAYERS,
+    });
     const dock = page.getByRole('region', { name: 'Actions' });
     await dock.getByRole('link', { name: 'Scores' }).click();
     await expect(page).toHaveURL(new RegExp(`\\${hrefOf('scores', 'g-1').replace('?', '\\?')}$`));
@@ -176,10 +151,10 @@ test("reaches the table's frame by the keyboard and scrolls it with the arrow ke
 
 /** The round's screen of the game in its third round, at Ben's turn. */
 const openRound = async (page: Page) => {
-    await page.goto('/');
-    await seed(page, [await inThirdRound()], NAMES.map(player));
-    await page.goto(hrefOf('game', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [await inThirdRound()],
+        players: PLAYERS,
+    });
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
 };
 

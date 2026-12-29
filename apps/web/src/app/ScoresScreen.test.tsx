@@ -2,36 +2,19 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { navigate } from '../navigation.js';
-import type { SavedGame, SavedPlayer } from '../store/format.js';
+import type { SavedGame } from '../store/format.js';
 import { openStore } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { answered, noWakeLock, wakeLockBrowser } from './awake.testing.js';
 import { leadWords, placeWords, standingsOf } from './game-tables.js';
 import { act, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, hand, savedGame } from './saved-games.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 
 /* The scores of a game in play in the app's frame, over a database in memory, and their words. */
 
-const player = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
-
-const saved = (game: string, rounds: unknown[], draft: SavedGame['draft'] = null): SavedGame => ({
-    id: 'g-1',
-    game,
-    rules: 1,
-    options: {},
-    players: ['ann', 'ben', 'cat'],
-    rounds,
-    draft,
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-});
+const saved = (game: string, rounds: unknown[], draft: SavedGame['draft'] = null): SavedGame =>
+    savedGame({ game, players: ['ann', 'ben', 'cat'], rounds, draft });
 
 /**
  * The screen at the game's address, over a database holding the game and its players, reached by
@@ -41,15 +24,10 @@ const saved = (game: string, rounds: unknown[], draft: SavedGame['draft'] = null
 const draw = async (game: SavedGame, search = '?id=g-1', moved = false) => {
     if (moved) navigate(`/scores/${search}`, { replace: true });
     else window.history.replaceState(null, '', `/scores/${search}`);
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-        await store.savePlayer(one);
-    await store.saveGame(game);
-    store.close();
+    const { open } = await filledDatabase({ games: [game] });
     render(
         <AppFrame screen="scores" title="Scores">
-            <ScoresScreen open={() => openStore(factory)} />
+            <ScoresScreen open={open} />
         </AppFrame>
     );
     document.getElementById('main')?.focus();

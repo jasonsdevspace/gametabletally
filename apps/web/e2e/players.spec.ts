@@ -1,8 +1,8 @@
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { audit, expect, type Page, seed, smallTargets, test } from './support.js';
+import { openSaved, player } from './games.js';
+import { audit, expect, type Page, smallTargets, test } from './support.js';
 
 /*
  * The players screen and a player's own page, as deployed: a player added, renamed and removed
@@ -10,21 +10,10 @@ import { audit, expect, type Page, seed, smallTargets, test } from './support.js
  * theme.
  */
 
-const player = (id: string, name: string, added: string): SavedPlayer => ({
-    id,
-    name,
-    added,
-    removed: false,
-});
-
 const withPlayers = async (page: Page) => {
-    await page.goto('/');
-    await seed(
-        page,
-        [],
-        [player('ann', 'Ann', '2026-11-01T10:00:00Z'), player('ben', 'Ben', '2026-11-01T10:01:00Z')]
-    );
-    await page.goto(hrefOf('players'));
+    await openSaved(page, hrefOf('players'), {
+        players: [player('ann', 'Ann'), player('ben', 'Ben', { added: '2026-11-01T10:01:00Z' })],
+    });
     await expect(page.getByRole('list', { name: 'Players' })).toBeVisible();
 };
 

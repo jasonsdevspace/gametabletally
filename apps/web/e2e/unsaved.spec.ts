@@ -1,29 +1,18 @@
-import type { SavedGame } from '../src/store/format.js';
-import { audit, expect, type Page, seed, test } from './support.js';
+import { openSaved, playersNamed, savedGame } from './games.js';
+import { audit, expect, type Page, test } from './support.js';
 
 /*
  * A save the phone refuses, in a browser, where a card tapped saves the round and the next tap may
  * already be on its way. So the dock says it, in view, and no card moves as it comes or goes.
  */
 
-const PLAYERS = ['Ann', 'Ben', 'Cat'].map((name) => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-}));
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
-const GAME: SavedGame = {
-    id: 'g-1',
+const GAME = savedGame({
     game: 'flip-7',
-    rules: 1,
-    options: {},
     players: PLAYERS.map(({ id }) => id),
-    rounds: [],
     draft: { index: 0, round: { entries: {}, out: [] }, step: { part: 'entry', player: 'ann' } },
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-};
+});
 
 /** Where each card's key stands on the screen, but for the 10, which sinks as it is pressed. */
 const cards = (page: Page) =>
@@ -46,10 +35,7 @@ for (const [width, height] of [
         page,
     }) => {
         await page.setViewportSize({ width, height });
-        await page.goto('/');
-        await seed(page, [GAME], PLAYERS);
-        await page.goto('/game/?id=g-1');
-        await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+        await openSaved(page, '/game/?id=g-1', { games: [GAME], players: PLAYERS });
         await page.evaluate(() => {
             const put = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, 'put');
             IDBObjectStore.prototype.put = () => {

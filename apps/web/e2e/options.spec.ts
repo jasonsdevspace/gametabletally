@@ -1,6 +1,6 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, recordLine, seed, test } from './support.js';
+import { buildGame, openAt, openSaved, playersNamed } from './games.js';
+import { audit, expect, type Page, recordLine, test } from './support.js';
 
 /*
  * A game's rule options, as deployed: chosen by keyboard on the screen that starts a game, with the
@@ -10,13 +10,6 @@ import { audit, buildGame, expect, type Page, recordLine, seed, test } from './s
  */
 
 const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
 
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 const pad = (page: Page) => page.getByRole('toolbar', { name: 'Number pad' });
@@ -33,10 +26,7 @@ const tabTo = async (page: Page, target: ReturnType<Page['getByRole']>) => {
 test('chooses a lower target by keyboard, plays to it, and names it in the recap and the history', async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [], NAMES.map(player));
-    await page.goto(newGameOf('skyjo'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, newGameOf('skyjo'), { players: playersNamed(NAMES) });
     for (const name of ['Ann', 'Ben'])
         await page.getByRole('button', { name: `Add ${name}` }).click();
     const target = page.getByRole('combobox', { name: 'Target score' });
@@ -64,7 +54,7 @@ test('chooses a lower target by keyboard, plays to it, and names it in the recap
     ).toBeVisible();
     await audit(page);
 
-    await page.goto(hrefOf('history'));
+    await openAt(page, hrefOf('history'));
     await expect(
         page.getByRole('list', { name: 'Finished games' }).getByRole('link')
     ).toContainText('Ann and Ben. Played with a target score of 50.');
@@ -73,10 +63,7 @@ test('chooses a lower target by keyboard, plays to it, and names it in the recap
 test("turns Wizard's Plus or minus one on by keyboard, with the audit on the screen", async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [], NAMES.map(player));
-    await page.goto(newGameOf('wizard'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, newGameOf('wizard'), { players: playersNamed(NAMES) });
     for (const name of NAMES) await page.getByRole('button', { name: `Add ${name}` }).click();
     const rule = page
         .getByRole('group', { name: 'Plus or minus one' })
@@ -98,9 +85,7 @@ test("turns Wizard's Plus or minus one on by keyboard, with the audit on the scr
 const openBarredRound = async (page: Page) => {
     const game = await buildGame(
         {
-            id: 'g-1',
             game: 'wizard',
-            rules: 1,
             options: { 'plus-minus-one': true },
             players: ['ann', 'ben', 'cat'],
         },
@@ -114,9 +99,10 @@ const openBarredRound = async (page: Page) => {
             await model.saveRound('g-1', undefined, all('tricks', [1, 0, 0]));
         }
     );
-    await page.goto('/');
-    await seed(page, [game], NAMES.map(player));
-    await page.goto(hrefOf('game', 'g-1'));
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [game],
+        players: playersNamed(NAMES),
+    });
     await expect(page.locator('.gtt-wizard-round')).toHaveText('Round 2 of 20');
 };
 

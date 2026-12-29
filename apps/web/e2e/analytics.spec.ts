@@ -1,7 +1,7 @@
 import { DATABASE, DOMAIN, MOST_KEPT } from '../src/analytics.js';
 import { hrefOf, newGameOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { buildGame, expect, type Page, seed, test } from './support.js';
+import { buildGame, hand, openAt, player } from './games.js';
+import { expect, type Page, seed, test } from './support.js';
 
 /*
  * The count of page views, as built: a build opened anywhere but the live address, as every test
@@ -144,23 +144,16 @@ const keptOn = (page: Page) =>
         { name: DATABASE }
     );
 
-/** The page open and running at an address of the live site. */
-const open = async (page: Page, path: string) => {
-    await page.goto(`${LIVE}${path}`);
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
-};
-
-const savedPlayer = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
+/**
+ * The page open and running at an address of the live site. The phone's database belongs to that
+ * address, so these tests save on it there rather than open a page over saved games as others do.
+ */
+const open = (page: Page, path: string) => openAt(page, `${LIVE}${path}`);
 
 const PLAYERS = [
-    savedPlayer('p-zelda', 'Zelda Quimby'),
-    savedPlayer('p-xavier', 'Xavier Oduya'),
-    savedPlayer('p-wren', 'Wren Halvorsen'),
+    player('p-zelda', 'Zelda Quimby'),
+    player('p-xavier', 'Xavier Oduya'),
+    player('p-wren', 'Wren Halvorsen'),
 ];
 
 /** Starts a game of Flip 7 from the new game screen, with the saved players, and gives its id. */
@@ -229,20 +222,9 @@ test("counts a game started and a game finished by the game's name alone, and se
 }, info) => {
     test.skip(info.project.name !== 'phone', 'A game is played on a phone.');
     const plausible = await onTheLiveAddress(page, baseURL);
-    const hand = (numbers: readonly number[], modifiers: readonly string[] = []) => ({
-        numbers,
-        modifiers,
-        bust: false,
-    });
     // A game one round from its end: Zelda leads with 141.
     const nearly = await buildGame(
-        {
-            id: 'game-7d1e9a',
-            game: 'flip-7',
-            rules: 1,
-            options: {},
-            players: PLAYERS.map(({ id }) => id),
-        },
+        { id: 'game-7d1e9a', game: 'flip-7', players: PLAYERS.map(({ id }) => id) },
         async (model) => {
             await model.enter('game-7d1e9a', hand([12, 11, 10, 9, 8, 7, 6], ['x2']));
             await model.enter('game-7d1e9a', hand([1]));

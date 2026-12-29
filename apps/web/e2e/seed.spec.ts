@@ -2,15 +2,14 @@ import { IDBFactory } from 'fake-indexeddb';
 
 import { hrefOf } from '../src/routes.js';
 import { DATABASE, GAMES, openStore } from '../src/store/store.js';
-import { buildGame, expect, seed, test } from './support.js';
-
-const hand = (numbers: readonly number[]) => ({ numbers, modifiers: [], bust: false });
+import { buildGame, hand, openSaved } from './games.js';
+import { expect, seed, test } from './support.js';
 
 test("seeds the browser's database with a game the app's model built, which the page can read", async ({
     page,
 }) => {
     const game = await buildGame(
-        { id: 'g-seeded', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
+        { id: 'g-seeded', game: 'flip-7', players: ['ann', 'ben', 'cat'] },
         async (model) => {
             for (const entry of [hand([5]), hand([6]), hand([7])])
                 await model.enter('g-seeded', entry);
@@ -20,9 +19,7 @@ test("seeds the browser's database with a game the app's model built, which the 
     expect(game.started).toBe('2026-11-14T10:00:01.000Z');
     expect(game.rounds).toHaveLength(1);
 
-    await page.goto('/');
-    await seed(page, [game]);
-    await page.goto(hrefOf('game', game.id));
+    await openSaved(page, hrefOf('game', game.id), { games: [game] });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Game in play');
     const read = await page.evaluate(
         ({ name, games, id }) =>
@@ -67,6 +64,7 @@ test('seeds a database shaped exactly as the app makes it', async ({ page }) => 
             opening.result.close();
         };
     });
+    // This page reads the database itself and presses nothing, so it waits for no app.
     await page.goto('/');
     await seed(page, []);
     const seeded = await page.evaluate(

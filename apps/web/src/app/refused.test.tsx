@@ -1,9 +1,8 @@
-import { IDBFactory } from 'fake-indexeddb';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { SavedDraft, SavedGame } from '../store/format.js';
-import { openStore, type Store } from '../store/store.js';
+import type { Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
 import { HistoryScreen } from './HistoryScreen.js';
@@ -11,6 +10,7 @@ import { PlayStart } from './PlayStart.js';
 import { RecapScreen } from './RecapScreen.js';
 import { hasGameInPlay } from './record.js';
 import { fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, hand, savedGame } from './saved-games.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 
 /*
@@ -18,7 +18,6 @@ import { ScoresScreen } from './ScoresScreen.js';
  * every screen that shows a game. It is never given a total, a winner or a round to enter.
  */
 
-const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
 const ROUND = {
     entries: { ann: hand([12, 11, 10, 9, 8, 7, 6]), ben: hand([3]), cat: hand([4]) },
     out: [],
@@ -31,18 +30,13 @@ const EMPTY: SavedDraft = {
 
 const NEWER_RULES = /^This game of Flip 7 uses rules this version of the app does not have\./;
 
-const game = (change: Partial<SavedGame>): SavedGame => ({
-    id: 'g-1',
-    game: 'flip-7',
-    rules: 1,
-    options: {},
-    players: ['ann', 'ben', 'cat'],
-    rounds: [ROUND, ROUND, ROUND],
-    draft: null,
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-    ...change,
-});
+const game = (change: Partial<SavedGame>): SavedGame =>
+    savedGame({
+        game: 'flip-7',
+        players: ['ann', 'ben', 'cat'],
+        rounds: [ROUND, ROUND, ROUND],
+        ...change,
+    });
 
 const FINISHED = [
     ['newer rules', game({ rules: 99 })],
@@ -72,24 +66,15 @@ const draw = async (
     others: readonly SavedGame[] = []
 ) => {
     window.history.replaceState(null, '', `/${name}/${search}`);
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const [id, called] of [
-        ['ann', 'Ann'],
-        ['ben', 'Ben'],
-        ['cat', 'Cat'],
-    ] as const)
-        await store.savePlayer({ id, name: called, added: '2026-11-01T10:00:00Z', removed: false });
-    for (const one of [saved, ...others]) await store.saveGame(one);
-    store.close();
+    const { open } = await filledDatabase({ games: [saved, ...others] });
     const Screen = SCREENS[name];
     render(
         <AppFrame screen={name} title="The screen">
-            <Screen open={() => openStore(factory)} />
+            <Screen open={open} />
         </AppFrame>
     );
     return async () => {
-        const again = await openStore(factory);
+        const again = await open();
         const games = await again.games();
         again.close();
         return games;

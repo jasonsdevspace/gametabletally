@@ -1,6 +1,7 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, seed, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { buildGame, hand, openSaved, playersNamed } from './games.js';
+import { audit, expect, type Page, test } from './support.js';
 
 /*
  * The end of a game, as deployed: the one test that plays a game of Flip 7 through on a phone, from
@@ -9,13 +10,6 @@ import { audit, buildGame, expect, type Page, seed, test } from './support.js';
  */
 
 const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
 
 const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
@@ -32,9 +26,7 @@ test('plays a game of Flip 7 through, from its start to its recap and playing ag
     page,
 }, info) => {
     test.skip(info.project.name !== 'phone', 'A game is played on a phone.');
-    await page.goto('/');
-    await seed(page, [], NAMES.map(player));
-    await page.goto(hrefOf('play'));
+    await openSaved(page, hrefOf('play'), { players: playersNamed(NAMES) });
     await page.locator('a[data-game="flip-7"]').click();
     await expect(page).toHaveURL(newGameOf('flip-7'));
     for (const name of NAMES) await page.getByRole('button', { name: `Add ${name}` }).click();
@@ -90,29 +82,25 @@ test('plays a game of Flip 7 through, from its start to its recap and playing ag
     await audit(page);
 });
 
-const hand = (numbers: number[], modifiers: string[] = []) => ({ numbers, modifiers, bust: false });
 const SEVEN_CARDS = [12, 11, 10, 9, 8, 7, 6];
 
 /** A game of Flip 7 that Ann has won in its second round. */
 const won = (): Promise<SavedGame> =>
-    buildGame(
-        { id: 'g-1', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
-        async (model) => {
-            for (const round of [
-                [hand(SEVEN_CARDS, ['x2', '+10']), hand([3]), hand([1])],
-                [hand(SEVEN_CARDS), hand([4]), hand([1])],
-            ]) {
-                for (const one of round) await model.enter('g-1', one);
-                await model.saveRound('g-1');
-            }
+    buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        for (const round of [
+            [hand(SEVEN_CARDS, ['x2', '+10']), hand([3]), hand([1])],
+            [hand(SEVEN_CARDS), hand([4]), hand([1])],
+        ]) {
+            for (const one of round) await model.enter('g-1', one);
+            await model.saveRound('g-1');
         }
-    );
+    });
 
 const openRecap = async (page: Page) => {
-    await page.goto('/');
-    await seed(page, [await won()], NAMES.map(player));
-    await page.goto(hrefOf('recap', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('recap', 'g-1'), {
+        games: [await won()],
+        players: playersNamed(NAMES),
+    });
     await expect(page.getByText('Ann wins with 229.')).toBeVisible();
 };
 

@@ -1,8 +1,9 @@
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, expect, type Page, seed, smallTargets, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { hand, openAt, openSaved, playersNamed, savedGame } from './games.js';
+import { audit, expect, type Page, smallTargets, test } from './support.js';
 
 /*
  * A player's record on their page, as deployed: a row for each game they have finished, worked out
@@ -10,28 +11,11 @@ import { audit, expect, type Page, seed, smallTargets, test } from './support.js
  * finished none, and the axe audit and the target size check on both in each theme.
  */
 
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[], modifiers: string[] = []) => ({ numbers, modifiers, bust: false });
 const SEVEN = [12, 11, 10, 9, 8, 7, 6];
 
 /** A game as the store saves it, with no round being entered. */
-const saved = (id: string, game: string, players: string[], rounds: unknown[]): SavedGame => ({
-    id,
-    game,
-    rules: 1,
-    options: {},
-    players,
-    rounds,
-    draft: null,
-    started: '2026-11-20T19:00:00Z',
-    changed: '2026-11-20T21:00:00Z',
-});
+const saved = (id: string, game: string, players: string[], rounds: unknown[]): SavedGame =>
+    savedGame({ id, game, players, rounds });
 
 /** Flip 7 for Ann, Ben and Cat, which the seat given wins on 229, the others ending on 3. */
 const flip7 = (id: string, winner: string) =>
@@ -79,12 +63,10 @@ const GAMES: SavedGame[] = [
     },
 ];
 
-const PLAYERS = ['Ann', 'Ben', 'Cat', 'Dee'].map(player);
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat', 'Dee']);
 
 const opened = async (page: Page, id: string, name: string) => {
-    await page.goto('/');
-    await seed(page, GAMES, PLAYERS);
-    await page.goto(hrefOf('player', id));
+    await openSaved(page, hrefOf('player', id), { games: GAMES, players: PLAYERS });
     await expect(page.getByRole('heading', { name })).toBeVisible();
 };
 
@@ -132,7 +114,7 @@ for (const theme of ['light', 'dark'] as const)
         await expect(record(page)).toBeVisible();
         await audit(page);
         expect(await smallTargets(page)).toEqual([]);
-        await page.goto(hrefOf('player', 'dee'));
+        await openAt(page, hrefOf('player', 'dee'));
         await expect(page.getByText(/^No finished games yet\./)).toBeVisible();
         await audit(page);
         expect(await smallTargets(page)).toEqual([]);

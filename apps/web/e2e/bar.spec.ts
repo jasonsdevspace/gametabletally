@@ -1,6 +1,6 @@
 import { changingRoundOf, hrefOf, inApp, ROUTES } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { buildGame, doubleTheText, expect, seed, splitWords, test } from './support.js';
+import { buildGame, openSaved, playersNamed } from './games.js';
+import { doubleTheText, expect, splitWords, test } from './support.js';
 
 /*
  * The bar at the top of the app's screens on a narrow phone at twice the text size, where the
@@ -9,12 +9,7 @@ import { buildGame, doubleTheText, expect, seed, splitWords, test } from './supp
 
 const IDS = ['ann', 'ben', 'cat'];
 
-const PLAYERS = ['Ann', 'Ben', 'Cat'].map((name): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-}));
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
 /** Saves the first round, Ann taking its one trick on no bid, and opens it again to change it. */
 const changeRoundOne: NonNullable<Parameters<typeof buildGame>[1]> = async (model) => {
@@ -54,13 +49,11 @@ for (const width of [320, 360])
             page,
         }) => {
             await page.setViewportSize({ width, height: 740 });
-            await page.goto('/');
             const game = await buildGame(
-                { id: 'g-1', game: 'wizard', rules: 1, options: {}, players: IDS },
+                { game: 'wizard', players: IDS },
                 title === CHANGING ? changeRoundOne : undefined
             );
-            await seed(page, [game], PLAYERS);
-            await page.goto(address);
+            await openSaved(page, address, { games: [game], players: PLAYERS });
             const bar = page.getByRole('banner');
             const heading = bar.getByRole('heading', { level: 1 });
             await expect(heading).toHaveText(title);
