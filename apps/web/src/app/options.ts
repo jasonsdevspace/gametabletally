@@ -1,7 +1,7 @@
 import { type Game, type GameOption, GAMES, type OptionValue } from '@gametabletally/scoring';
 
+import { listOf } from '../joined-names.js';
 import type { SavedGame } from '../store/format.js';
-import { listOf } from '../website/games.js';
 
 /*
  * A game's rule options, as the scoring package declares them: offered when a game starts, saved

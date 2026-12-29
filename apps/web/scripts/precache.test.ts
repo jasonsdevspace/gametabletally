@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { precacheOf } from './precache.mjs';
+import { precacheOf } from './precache.js';
 
 const builds: string[] = [];
 

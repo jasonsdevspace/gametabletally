@@ -1,8 +1,9 @@
 import { GAMES } from '@gametabletally/scoring';
 
+import { listOf } from '../joined-names.js';
 import { Link } from '../navigation.js';
 import { hrefOf, ROUTES } from '../routes.js';
-import { cardOf, listOf, playersOf } from './games.js';
+import { cardOf, playersOf } from './games.js';
 import photoSmall from './images/game-table-440.webp';
 import photoLarge from './images/game-table-880.webp';
 import { Website } from './Website.js';

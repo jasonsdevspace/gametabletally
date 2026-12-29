@@ -188,10 +188,6 @@ export const GameGone = () => (
     </>
 );
 
-/** A player's name, or words that stand for one this phone no longer holds. */
-export const nameIn = (names: ReadonlyMap<string, string>, player: string): string =>
-    names.get(player) ?? 'Another player';
-
 const today = () => new Date();
 
 /** The games in play as a screen has them once read, or why they could not be. */
@@ -306,17 +302,21 @@ export const WithGames = ({
     // Read again whenever the app comes back to the front, since a game may have moved on or ended
     // in another tab, or a player been added there, with what was read kept in view meanwhile. A
     // read that failed is tried again the same way, and a database another tab closed is opened
-    // afresh.
+    // afresh. The browser shows the page once as its load ends too, which can be after the first
+    // read, so only a page it kept and shows again, as Back does, is read again.
     const [arrivals, setArrivals] = useState(0);
     useEffect(() => {
         const again = () => {
             if (document.visibilityState === 'visible') setArrivals((count) => count + 1);
         };
         document.addEventListener('visibilitychange', again);
-        window.addEventListener('pageshow', again);
+        const restored = (event: PageTransitionEvent) => {
+            if (event.persisted) again();
+        };
+        window.addEventListener('pageshow', restored);
         return () => {
             document.removeEventListener('visibilitychange', again);
-            window.removeEventListener('pageshow', again);
+            window.removeEventListener('pageshow', restored);
         };
     }, []);
     // Each Try again reads afresh too, and only a Try again takes a failure out of view while the

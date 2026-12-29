@@ -17,7 +17,7 @@ import {
     type PinnedFile,
     type Pins,
     unpinned,
-} from '../scripts/released.mjs';
+} from '../scripts/released.js';
 import { RULES } from './score.js';
 
 /*

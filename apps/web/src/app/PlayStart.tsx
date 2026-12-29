@@ -8,11 +8,12 @@ import { changingRoundOf, hrefOf, newGameOf } from '../routes.js';
 import { openStore, type Store } from '../store/store.js';
 import { cardOf, playersOf } from '../website/games.js';
 import { NOT_AFFILIATED } from '../website/Website.js';
+import { useDiscard } from './discard.js';
 import { fetchGameAhead } from './entries.js';
 import { type Continuing, inPlayOf } from './in-play.js';
 import { WithGames } from './opened-game.js';
 import { refusedWords } from './refused-words.js';
-import { useDiscard, useLetGo } from './summary.js';
+import { useLetGo } from './summary.js';
 
 /**
  * The start screen, where the app opens: every game in play, to continue or discard, and each game

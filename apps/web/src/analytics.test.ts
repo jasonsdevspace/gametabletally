@@ -9,7 +9,6 @@ import {
     DATABASE,
     DOMAIN,
     MOST_KEPT,
-    OLDER_KEPT,
     pathsOnly,
     stopCounting,
 } from './analytics.js';
@@ -126,11 +125,23 @@ const kept = async (): Promise<unknown[]> => {
 /** Lets every send under way finish, so a test can check what was not sent. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-/** Entries as an older version kept them in local storage, each with its own id. */
-const stored = (entries: readonly (readonly [string] | readonly [string, string])[]) =>
-    JSON.stringify(
-        entries.map(([n, g], at) => (g === undefined ? { i: `e${at}`, n } : { i: `e${at}`, n, g }))
-    );
+/** Puts entries in the list on the phone as they are, as a change made to it there would. */
+const putOnThePhone = (entries: readonly unknown[]): Promise<void> =>
+    new Promise((resolve, reject) => {
+        const opening = indexedDB.open(DATABASE);
+        opening.onerror = () => {
+            reject(opening.error ?? new Error('The counts could not be opened.'));
+        };
+        opening.onsuccess = () => {
+            const database = opening.result;
+            const writing = database.transaction('kept', 'readwrite');
+            for (const entry of entries) writing.objectStore('kept').add(entry);
+            writing.oncomplete = () => {
+                database.close();
+                resolve();
+            };
+        };
+    });
 
 // Each test has a browser database of its own, as a fresh phone does.
 beforeEach(() => {
@@ -141,7 +152,6 @@ afterEach(() => {
     stopCounting();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    localStorage.clear();
     window.history.replaceState(null, '', '/');
 });
 
@@ -338,12 +348,10 @@ describe('the events counted', () => {
         await vi.waitFor(async () => {
             expect(await kept()).toEqual([['Install']]);
         });
-        localStorage.setItem(OLDER_KEPT, stored([['Install']]));
         countEvent('Install', undefined, live, { globalPrivacyControl: true });
         await vi.waitFor(async () => {
             expect(await hasDatabase()).toBe(false);
         });
-        expect(localStorage.getItem(OLDER_KEPT)).toBeNull();
         countEvent('Install', undefined, live, {});
         await vi.waitFor(async () => {
             expect(await kept()).toEqual([['Install']]);
@@ -428,26 +436,6 @@ describe('the list on the phone', () => {
             expect(await kept()).toEqual([['Game finished', 'Skyjo']]);
         });
     });
-
-    it("moves an older version's list in once, and takes it out of local storage", async () => {
-        localStorage.setItem(OLDER_KEPT, stored([['Install'], ['Game started', 'Wizard']]));
-        countEvent('Game finished', 'skyjo', live, {});
-        await vi.waitFor(async () => {
-            expect(await kept()).toEqual([
-                ['Install'],
-                ['Game started', 'Wizard'],
-                ['Game finished', 'Skyjo'],
-            ]);
-        });
-        expect(localStorage.getItem(OLDER_KEPT)).toBeNull();
-        // A list an older page writes again after the move is not moved a second time.
-        localStorage.setItem(OLDER_KEPT, stored([['Install']]));
-        stopCounting();
-        countEvent('Install', undefined, live, {});
-        await vi.waitFor(async () => {
-            expect(await kept()).toHaveLength(4);
-        });
-    });
 });
 
 describe('events made with no connection', () => {
@@ -518,21 +506,6 @@ describe('events made with no connection', () => {
             expect(sent).toHaveLength(MOST_KEPT);
         });
         expect(sent.every(({ name }) => name === 'Game started')).toBe(true);
-    });
-
-    it("send no more than the limit from an older version's longer list", async () => {
-        localStorage.setItem(
-            OLDER_KEPT,
-            stored(Array.from({ length: MOST_KEPT + 10 }, () => ['Install'] as const))
-        );
-        const { sent, load } = network();
-        await countVisits(live, {}, load);
-        await vi.waitFor(() => {
-            expect(sent).toHaveLength(MOST_KEPT);
-        });
-        await settle();
-        expect(sent).toHaveLength(MOST_KEPT);
-        expect(await kept()).toEqual([]);
     });
 
     it('are kept when a send made with no connection fails only once the connection is back', async () => {
@@ -654,19 +627,20 @@ describe('events made with no connection', () => {
         expect(await kept()).toEqual([]);
     });
 
-    it("send from an older version's list only the three events, each with a game the app knows, and move it out of local storage", async () => {
-        localStorage.setItem(
-            OLDER_KEPT,
-            JSON.stringify([
-                { i: 'a', n: 'Game started', g: 'Alice' },
-                { i: 'b', n: 'Score', g: 229 },
-                { i: 'c', n: 'Install', g: 'g-7d1e' },
-                'Game started',
-                ['Game finished', 'Wizard'],
-                { n: 'Install' },
-                { i: 'd', n: 'Game finished', g: 'Wizard' },
-            ])
-        );
+    it('are sent only where each is one of the three events, with a game the app knows, whatever the list on the phone holds', async () => {
+        countEvent('Install', undefined, live, {});
+        await vi.waitFor(async () => {
+            expect(await kept()).toEqual([['Install']]);
+        });
+        stopCounting();
+        await putOnThePhone([
+            { n: 'Game started', g: 'Alice' },
+            { n: 'Score', g: 229 },
+            { n: 'Install', g: 'g-7d1e' },
+            'Game started',
+            ['Game finished', 'Wizard'],
+            { n: 'Game finished', g: 'Wizard' },
+        ]);
         const { sent, load } = network();
         await countVisits(live, {}, load);
         await vi.waitFor(() => {
@@ -676,13 +650,5 @@ describe('events made with no connection', () => {
             ]);
         });
         expect(await kept()).toEqual([]);
-        expect(localStorage.getItem(OLDER_KEPT)).toBeNull();
-    });
-
-    it("send nothing from an older version's list that is not one", async () => {
-        localStorage.setItem(OLDER_KEPT, '{not a list');
-        const { sent, load } = network();
-        expect(await countVisits(live, {}, load)).toBe(true);
-        expect(sent).toEqual([]);
     });
 });

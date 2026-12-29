@@ -1,9 +1,9 @@
+import { listOf } from '../joined-names.js';
 import { type GameInPlay, isFinished } from '../play/play.js';
 import { compareInstants } from '../store/format.js';
-import { listOf } from '../website/games.js';
 import { gameNameOf } from './in-play.js';
-import { nameIn } from './opened-game.js';
 import { playedWith } from './options.js';
+import { nameIn } from './player-names.js';
 import { refusedInShort } from './refused-words.js';
 
 /*

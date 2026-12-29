@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { breaks, pinned } from './released.mjs';
+import { breaks, pinned } from './released.ts';
 
 const CASES = fileURLToPath(new URL('../cases', import.meta.url));
 const RELEASED = fileURLToPath(new URL('../released', import.meta.url));

@@ -12,9 +12,10 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { App } from '../App.js';
+import { listOf } from '../joined-names.js';
 import { hrefOf, newGameOf, ROUTES, rulesOf } from '../routes.js';
 import { loadEveryScreen } from '../screens.js';
-import { cardOf, listOf, playersOf } from './games.js';
+import { cardOf, playersOf } from './games.js';
 
 /*
  * The rules pages, held to the scoring package: a page for every game it scores, naming its

@@ -11,5 +11,5 @@
         "resolveJsonModule": true,
         "customConditions": ["@gametabletally/source"]
     },
-    "include": ["src", "cases", "options", "released", "vite.config.ts"]
+    "include": ["src", "cases", "options", "released", "scripts", "vite.config.ts"]
 }

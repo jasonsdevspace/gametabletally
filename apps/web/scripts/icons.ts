@@ -27,7 +27,7 @@ const README = fileURLToPath(new URL('../../../.github/readme', import.meta.url)
  * What every icon was drawn from, as the test reads it back: each icon's drawing, the `.ico`'s
  * sizes, the README's marks, and this script, which draws them.
  */
-export const drawnFrom = () =>
+export const drawnFrom = (): string =>
     createHash('sha256')
         .update(JSON.stringify(ICONS.map((icon) => [icon, markSvg(icon)])))
         .update(JSON.stringify(ICO_SIZES))
@@ -37,7 +37,7 @@ export const drawnFrom = () =>
         .slice(0, 16);
 
 /** An `.ico` holding the PNGs given, each with its size, as browsers read one. */
-const icoOf = (pngs) => {
+const icoOf = (pngs: readonly { readonly size: number; readonly png: Buffer }[]): Buffer => {
     const header = Buffer.alloc(6);
     header.writeUInt16LE(0, 0);
     header.writeUInt16LE(1, 2);
@@ -62,7 +62,7 @@ if (realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.me
     const browser = await chromium.launch();
     const page = await browser.newPage({ deviceScaleFactor: 1 });
     /** The mark drawn as a PNG at a size, with what lies outside its corners left clear. */
-    const draw = async (svg, size) => {
+    const draw = async (svg: string, size: number): Promise<Buffer> => {
         await page.setViewportSize({ width: size, height: size });
         await page.setContent(
             `<style>html,body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`
@@ -78,7 +78,7 @@ if (realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.me
             console.log(`drew ${icon.file}`);
         }
         const favicon = markSvg(FAVICON);
-        const pngs = [];
+        const pngs: { size: number; png: Buffer }[] = [];
         for (const size of ICO_SIZES) pngs.push({ size, png: await draw(favicon, size) });
         writeFileSync(join(PUBLIC, 'favicon.ico'), icoOf(pngs));
         console.log('drew favicon.ico');

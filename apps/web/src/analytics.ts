@@ -27,9 +27,8 @@ import { NOT_FOUND_FILE, routeAt } from './routes.js';
  *
  * The list is kept in a small database of its own on the phone, apart from the games, where every
  * change is one transaction, so two open pages counting at once never undo each other's events.
- * Events an older version left in local storage are moved into it once. Where the browser cannot
- * open the database, the list is kept in memory until the page closes. It is the only thing
- * counting stores on the phone, and it is deleted where a visit does not count.
+ * Where the browser cannot open the database, the list is kept in memory until the page closes. It
+ * is the only thing counting stores on the phone, and it is deleted where a visit does not count.
  */
 
 /** The site in Plausible, and the only address whose visits are counted. */
@@ -89,9 +88,6 @@ export const DATABASE = 'gametabletally-counts';
 
 /** The store in it, each event under a key that keeps them in the order they were made. */
 const STORE = 'kept';
-
-/** The key in local storage an older version kept its waiting events under. */
-export const OLDER_KEPT = 'gametabletally-counts';
 
 /**
  * The most events kept. Past it a new event is dropped, so those kept stay as they were made, and
@@ -218,34 +214,12 @@ const memoryList = (): List => {
     };
 };
 
-/** The events an older version left in local storage, read without taking them away. */
-const olderEvents = (): Kept[] => {
-    try {
-        const read: unknown = JSON.parse(localStorage.getItem(OLDER_KEPT) ?? '[]');
-        return Array.isArray(read)
-            ? read
-                  .filter(isKept)
-                  .slice(0, MOST_KEPT)
-                  .map(({ n, g }) => (g === undefined ? { n } : { n, g }))
-            : [];
-    } catch {
-        return [];
-    }
-};
-
-/**
- * Opens the database. The first page to open it makes its store and moves in the events an older
- * version left in local storage, in the one upgrade the browser lets a single page run, and takes
- * them out of local storage once the move has gone through, so none is moved twice or lost.
- */
+/** Opens the database. The first page to open it makes its store. */
 const openDatabase = (): Promise<IDBDatabase> =>
     new Promise((resolve, reject) => {
         const opening = indexedDB.open(DATABASE, 1);
-        let moved = false;
         opening.onupgradeneeded = () => {
-            const store = opening.result.createObjectStore(STORE, { autoIncrement: true });
-            for (const event of olderEvents()) store.add(event);
-            moved = true;
+            opening.result.createObjectStore(STORE, { autoIncrement: true });
         };
         opening.onsuccess = () => {
             const database = opening.result;
@@ -254,12 +228,6 @@ const openDatabase = (): Promise<IDBDatabase> =>
                 reject(new Error('The counts have no store.'));
                 return;
             }
-            if (moved)
-                try {
-                    localStorage.removeItem(OLDER_KEPT);
-                } catch {
-                    // Nothing was stored there.
-                }
             resolve(database);
         };
         opening.onerror = () => {
@@ -335,11 +303,6 @@ const toMemory = async (events: readonly Kept[]): Promise<List> => {
 const forget = (): void => {
     stopSending();
     letGo();
-    try {
-        localStorage.removeItem(OLDER_KEPT);
-    } catch {
-        // Nothing was stored.
-    }
     try {
         indexedDB.deleteDatabase(DATABASE);
     } catch {

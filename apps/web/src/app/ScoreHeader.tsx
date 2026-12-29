@@ -101,7 +101,7 @@ export const ScoreHeader = ({ name, total, line, round, next }: ScoreHeaderProps
             <p className="dk-eyebrow">Now scoring</p>
             <div className="dk-split">
                 <p className="gtt-score-name">{name}</p>
-                <span className="gtt-digits" role="img" aria-label={spokenOf(total)}>
+                <span className="dk-numeral gtt-digits" role="img" aria-label={spokenOf(total)}>
                     {cards.map((card, at) => {
                         const key = keys[at] ?? card;
                         return (

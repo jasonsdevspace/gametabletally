@@ -1,7 +1,8 @@
 import { wizardRounds } from '@gametabletally/scoring';
 
+import { listOf } from '../joined-names.js';
 import { GameRules } from './GameRules.js';
-import { listOf, playersOf } from './games.js';
+import { playersOf } from './games.js';
 import {
     gameOf,
     optionOf,

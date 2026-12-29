@@ -3,8 +3,8 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-import { drawnFrom } from '../scripts/icons.mjs';
-import { precacheOf } from '../scripts/precache.mjs';
+import { drawnFrom } from '../scripts/icons.js';
+import { precacheOf } from '../scripts/precache.js';
 import { ROBOTS_FILE, robotsOf, SITEMAP_FILE, sitemapOf } from '../src/crawlers.js';
 import { ICO_SIZES, ICONS, MARK, markSvg, README_MARKS, README_SHAPE } from '../src/mark.js';
 import {

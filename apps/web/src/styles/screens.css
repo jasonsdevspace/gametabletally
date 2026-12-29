@@ -32,16 +32,14 @@
 /*
  * Each character of the total on a card of its own, with the lip and a fold across its middle. The
  * minus sign's card has no fold, since a fold would cross the sign and make it read as an equals
- * sign.
+ * sign. The type is design-kit's numeral, but at its full size, since the numeral is held to a
+ * share of the screen's width, which on a phone would draw the total smaller at twice the text
+ * size.
  */
 .gtt-digits {
     display: inline-flex;
     gap: var(--dk-space-1);
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-text-numeral);
-    font-variant-numeric: tabular-nums;
-    font-weight: var(--dk-weight-strong);
-    line-height: 1;
     perspective: 20em;
 }
 

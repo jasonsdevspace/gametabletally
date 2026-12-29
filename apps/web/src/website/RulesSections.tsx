@@ -1,8 +1,8 @@
 import { type Game, type GameOption, GAMES, type NumberOption } from '@gametabletally/scoring';
 import type { ComponentProps, ReactNode } from 'react';
 
+import { listOf } from '../joined-names.js';
 import type { RulesGame } from '../routes.js';
-import { listOf } from './games.js';
 
 /**
  * A game's rules as they are drawn wherever they are read: the links to the sections, and the

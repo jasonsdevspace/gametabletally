@@ -3,13 +3,13 @@ import { attachTable } from '@jasonsdevspace/design-kit/controls';
 import { Button, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useEffect, useRef } from 'react';
 
+import { listOf } from '../joined-names.js';
 import { movedHere, navigate, usePlace } from '../navigation.js';
 import { type GameInPlay, type Play, ROUND_OPEN } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
 import { refusalOf } from '../store/store.js';
-import { listOf } from '../website/games.js';
 import { canEnter, gameNameOf } from './in-play.js';
-import { nameIn } from './opened-game.js';
+import { nameIn } from './player-names.js';
 import { useSummary } from './summary.js';
 
 /*

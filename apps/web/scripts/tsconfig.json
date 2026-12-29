@@ -1,11 +1,13 @@
 {
     "extends": "../../../tsconfig.base.json",
     "compilerOptions": {
-        // What runs in Node, apart from the app: the scripts' tests, the types of the scripts, and
-        // the Vite configs in the folder above.
+        // What runs in Node, apart from the app: the scripts written in TypeScript, their tests,
+        // and the Vite configs in the folder above.
         "types": ["node"],
         "skipLibCheck": true,
-        "noEmit": true
+        "noEmit": true,
+        // Node runs these scripts as they are, so an import names the file it loads.
+        "allowImportingTsExtensions": true
     },
-    "include": ["*.test.ts", "*.d.mts", "../vite.config.ts", "../vite.worker.config.ts"]
+    "include": ["*.ts", "../vite.config.ts", "../vite.worker.config.ts"]
 }
