@@ -6,7 +6,6 @@
         // files can load with no bundler in between.
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
-        "composite": true,
         "declaration": true,
         "declarationMap": true,
         "sourceMap": true,
