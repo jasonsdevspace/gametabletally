@@ -1,15 +1,14 @@
-import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 
 import { openPlay } from '../play/play.js';
-import { openStore } from '../store/store.js';
+import type { Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { HistoryScreen } from './HistoryScreen.js';
 import { render, screen, within } from './render.testing.js';
+import { filledDatabase, hand } from './saved-games.testing.js';
 
 /* The history screen in the app's frame, over a database in memory. */
 
-const hand = (numbers: number[], modifiers: string[] = []) => ({ numbers, modifiers, bust: false });
 const SEVEN = [12, 11, 10, 9, 8, 7, 6];
 const FORMATS = {
     date: new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }),
@@ -25,51 +24,47 @@ const database = async (
     inPlay = true,
     options: Readonly<Record<string, unknown>> = {}
 ) => {
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const [id, name] of [
-        ['ann', 'Ann'],
-        ['ben', 'Ben'],
-        ['cat', 'Cat'],
-    ] as const)
-        await store.savePlayer({ id, name, added: '2026-11-01T10:00:00Z', removed: false });
-    let at = '2026-11-01T10:00:00.000Z';
-    const play = openPlay(
-        store,
-        () => at,
-        () => Promise.resolve()
-    );
-    for (const day of finished) {
-        at = `${day}T19:00:00.000Z`;
-        await play.start({
-            id: day,
-            game: 'flip-7',
-            rules: 1,
-            options,
-            players: ['ann', 'ben', 'cat'],
-        });
-        for (const ann of [hand(SEVEN, ['x2', '+10']), hand(SEVEN)]) {
-            // A lower target ends the game after the first round.
-            if (play.snapshot().games.find(({ saved }) => saved.id === day)?.draft === null) break;
-            for (const one of [ann, hand([3]), hand([4])]) await play.enter(day, one);
-            await play.saveRound(day);
-        }
-    }
-    at = '2026-11-23T19:00:00.000Z';
-    if (inPlay)
-        await play.start({
-            id: 'in-play',
-            game: 'skyjo',
-            rules: 1,
-            options: {},
-            players: ['ann', 'ben'],
-        });
-    await play.settled();
-    store.close();
-    return () => openStore(factory);
+    const { open } = await filledDatabase({
+        fill: async (store) => {
+            let at = '2026-11-01T10:00:00.000Z';
+            const play = openPlay(
+                store,
+                () => at,
+                () => Promise.resolve()
+            );
+            for (const day of finished) {
+                at = `${day}T19:00:00.000Z`;
+                await play.start({
+                    id: day,
+                    game: 'flip-7',
+                    rules: 1,
+                    options,
+                    players: ['ann', 'ben', 'cat'],
+                });
+                for (const ann of [hand(SEVEN, ['x2', '+10']), hand(SEVEN)]) {
+                    // A lower target ends the game after the first round.
+                    if (play.snapshot().games.find(({ saved }) => saved.id === day)?.draft === null)
+                        break;
+                    for (const one of [ann, hand([3]), hand([4])]) await play.enter(day, one);
+                    await play.saveRound(day);
+                }
+            }
+            at = '2026-11-23T19:00:00.000Z';
+            if (inPlay)
+                await play.start({
+                    id: 'in-play',
+                    game: 'skyjo',
+                    rules: 1,
+                    options: {},
+                    players: ['ann', 'ben'],
+                });
+            await play.settled();
+        },
+    });
+    return open;
 };
 
-const draw = (open: () => ReturnType<typeof openStore>) => {
+const draw = (open: () => Promise<Store>) => {
     window.history.replaceState(null, '', '/history/');
     render(
         <AppFrame screen="history" title="History">

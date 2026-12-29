@@ -1,11 +1,10 @@
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { SavedGame, SavedPlayer } from '../store/format.js';
-import { openStore } from '../store/store.js';
+import type { SavedGame } from '../store/format.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
 import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, savedGame } from './saved-games.testing.js';
 import { heard } from './status.testing.js';
 import {
     barredBid,
@@ -18,30 +17,13 @@ import {
 
 /* A round of Wizard in the app's frame, over a database in memory, and the words it draws. */
 
-const player = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
 const PLAYERS = ['ann', 'ben', 'cat'];
 
 const wizard = (
     draft: SavedGame['draft'],
     rounds: unknown[] = [],
     options: Readonly<Record<string, unknown>> = {}
-): SavedGame => ({
-    id: 'g-1',
-    game: 'wizard',
-    rules: 1,
-    options,
-    players: PLAYERS,
-    rounds,
-    draft,
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-});
+): SavedGame => savedGame({ game: 'wizard', options, players: PLAYERS, rounds, draft });
 
 const at = (
     step: NonNullable<SavedGame['draft']>['step'],
@@ -60,22 +42,14 @@ const saved = (counts: Record<string, [number, number]>) => ({
 /** The screen at the game's address, over a database holding the game and its players. */
 const draw = async (game: SavedGame) => {
     window.history.replaceState(null, '', '/game/?id=g-1');
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-        await store.savePlayer(one);
-    await store.saveGame(game);
-    store.close();
+    const { open } = await filledDatabase({ games: [game] });
     const { unmount } = render(
         <AppFrame screen="game" title="Game in play">
-            <GameScreen
-                open={() => openStore(factory)}
-                now={() => new Date('2026-11-15T09:00:00Z')}
-            />
+            <GameScreen open={open} now={() => new Date('2026-11-15T09:00:00Z')} />
         </AppFrame>
     );
     await screen.findByText(/^Round \d+ of \d+$/);
-    return { open: () => openStore(factory), unmount };
+    return { open, unmount };
 };
 
 const dockButton = (name: string) =>

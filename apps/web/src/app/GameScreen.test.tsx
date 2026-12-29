@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { SavedGame, SavedPlayer } from '../store/format.js';
+import type { SavedGame } from '../store/format.js';
 import { openStore } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { answered, noWakeLock, wakeLockBrowser } from './awake.testing.js';
@@ -11,28 +11,13 @@ import { Flip7Keys, handOf, lineOf, refusalWords } from './flip7-round.js';
 import { GameScreen } from './GameScreen.js';
 import { act, appLine, fireEvent, render, screen, waitFor } from './render.testing.js';
 import { busyWordsOf, canSkip, comesAfter, floorWords, outWords } from './round.js';
+import { filledDatabase, playersNamed, savedGame } from './saved-games.testing.js';
 import { heard } from './status.testing.js';
 
 /* The game in play in the app's frame, over a database in memory, and the words it draws. */
 
-const player = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const flip7 = (draft: SavedGame['draft'] = null): SavedGame => ({
-    id: 'g-1',
-    game: 'flip-7',
-    rules: 1,
-    options: {},
-    players: ['ann', 'ben', 'cat'],
-    rounds: [],
-    draft,
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-});
+const flip7 = (draft: SavedGame['draft'] = null): SavedGame =>
+    savedGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'], draft });
 
 const AT_ANN: SavedGame['draft'] = {
     index: 0,
@@ -43,23 +28,15 @@ const AT_ANN: SavedGame['draft'] = {
 /** The screen at a game's address, over a database holding the game and its players. */
 const draw = async (saved: SavedGame | null = flip7(AT_ANN), id = 'g-1') => {
     window.history.replaceState(null, '', `/game/?id=${id}`);
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-        await store.savePlayer(one);
-    if (saved !== null) await store.saveGame(saved);
-    store.close();
+    const { open } = await filledDatabase({ games: saved === null ? [] : [saved] });
     render(
         <AppFrame screen="game" title="Game in play">
-            <GameScreen
-                open={() => openStore(factory)}
-                now={() => new Date('2026-11-15T09:00:00Z')}
-            />
+            <GameScreen open={open} now={() => new Date('2026-11-15T09:00:00Z')} />
         </AppFrame>
     );
     // The screen reads the database once it is running, so the keys come once it has.
     if (saved?.draft) await screen.findByRole('button', { name: 'Bust' });
-    return { open: () => openStore(factory) };
+    return { open };
 };
 
 const press = (name: string) => {
@@ -80,12 +57,7 @@ describe('the words a round says while it moves on', () => {
 
     it('leaves the button that moves on unmarked while a skip is saved, which is not its press', async () => {
         window.history.replaceState(null, '', '/game/?id=g-1');
-        const factory = new IDBFactory();
-        const store = await openStore(factory);
-        for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-            await store.savePlayer(one);
-        await store.saveGame(flip7(AT_ANN));
-        store.close();
+        const database = await filledDatabase({ games: [flip7(AT_ANN)] });
         // Saves wait once the screen is open, so the skip stays under way.
         let hold = false;
         const gate: { open?: () => void } = {};
@@ -93,7 +65,7 @@ describe('the words a round says while it moves on', () => {
             gate.open = resolve;
         });
         const open = async () => {
-            const opened = await openStore(factory);
+            const opened = await database.open();
             return {
                 ...opened,
                 saveGame: async (game: SavedGame) => {
@@ -129,20 +101,13 @@ describe('the words a round says while it moves on', () => {
 describe('a game that could not be read', () => {
     it('reads it afresh from Try again, with focus on the screen once the callout goes', async () => {
         window.history.replaceState(null, '', '/game/?id=g-1');
-        const factory = new IDBFactory();
-        const store = await openStore(factory);
-        for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-            await store.savePlayer(one);
-        await store.saveGame(flip7(AT_ANN));
-        store.close();
+        const database = await filledDatabase({ games: [flip7(AT_ANN)] });
         let failing = true;
         render(
             <AppFrame screen="game" title="Game in play">
                 <GameScreen
                     open={() =>
-                        failing
-                            ? Promise.reject(new Error('No database here.'))
-                            : openStore(factory)
+                        failing ? Promise.reject(new Error('No database here.')) : database.open()
                     }
                     now={() => new Date('2026-11-15T09:00:00Z')}
                 />
@@ -432,20 +397,13 @@ describe('skipping a player for a round', () => {
     it('skips the player whose turn it is, says so, and keeps focus on the skip for the next', async () => {
         const four = { ...flip7(AT_ANN), players: ['ann', 'ben', 'cat', 'dan'] };
         window.history.replaceState(null, '', '/game/?id=g-1');
-        const factory = new IDBFactory();
-        const store = await openStore(factory);
-        for (const one of [
-            player('ann', 'Ann'),
-            player('ben', 'Ben'),
-            player('cat', 'Cat'),
-            player('dan', 'Dan'),
-        ])
-            await store.savePlayer(one);
-        await store.saveGame(four);
-        store.close();
+        const { open } = await filledDatabase({
+            players: playersNamed(['Ann', 'Ben', 'Cat', 'Dan']),
+            games: [four],
+        });
         render(
             <AppFrame screen="game" title="Game in play">
-                <GameScreen open={() => openStore(factory)} />
+                <GameScreen open={open} />
             </AppFrame>
         );
         const skip = await screen.findByRole('button', { name: 'Skip Ann this round' });

@@ -1,38 +1,28 @@
 import { dealerOf, GAMES } from '@gametabletally/scoring';
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { SavedPlayer } from '../store/format.js';
-import { BLOCKED_DATABASE, openStore, type Store } from '../store/store.js';
+import { BLOCKED_DATABASE, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { NewGame } from './NewGame.js';
 import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, player } from './saved-games.testing.js';
 import { heard, refusedInPlace } from './status.testing.js';
 
 /* The new game screen in the app's frame, over a database in memory. */
-
-const player = (id: string, name: string, removed = false): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed,
-});
 
 /**
  * A database in memory holding the players given, a way to open it as the screen does, and a
  * promise that settles once the screen has first read it and let it go.
  */
 const database = async (players: readonly SavedPlayer[]) => {
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of players) await store.savePlayer(one);
-    store.close();
+    const filled = await filledDatabase({ players });
     const settled: { done?: () => void } = {};
     const read = new Promise<void>((resolve) => {
         settled.done = resolve;
     });
     const open = async () => {
-        const opened = await openStore(factory);
+        const opened = await filled.open();
         return {
             ...opened,
             close: () => {
@@ -110,7 +100,11 @@ describe('the new game screen', () => {
     });
 
     it('offers the saved players but not a removed one, and seats one pressed', async () => {
-        await draw([player('ann', 'Ann'), player('ben', 'Ben'), player('old', 'Old', true)]);
+        await draw([
+            player('ann', 'Ann'),
+            player('ben', 'Ben'),
+            player('old', 'Old', { removed: true }),
+        ]);
         const saved = screen.getByRole('group', { name: 'Saved players' });
         expect(
             within(saved)
@@ -146,7 +140,7 @@ describe('the new game screen', () => {
     });
 
     it('brings back a removed player by their name, rather than adding another', async () => {
-        const { open } = await draw([player('old', 'Dot', true)]);
+        const { open } = await draw([player('old', 'Dot', { removed: true })]);
         addByName('dot');
         await waitFor(() => {
             expect(seated()).toEqual(['Dot']);

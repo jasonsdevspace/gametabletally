@@ -1,5 +1,4 @@
 import { GAMES } from '@gametabletally/scoring';
-import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 
 import { openPlay } from '../play/play.js';
@@ -7,6 +6,7 @@ import { BLOCKED_DATABASE, openStore } from '../store/store.js';
 import { NOT_AFFILIATED } from '../website/Website.js';
 import { PlayStart } from './PlayStart.js';
 import { act, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, player } from './saved-games.testing.js';
 
 /* The start screen over a database in memory, with a game in play or none. */
 
@@ -15,29 +15,19 @@ import { act, fireEvent, render, screen, waitFor, within } from './render.testin
  * has read it and let it go, so a test waits for the read rather than for a while.
  */
 const database = async (withGame: boolean) => {
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    await store.savePlayer({
-        id: 'ann',
-        name: 'Ann',
-        added: '2026-11-01T10:00:00Z',
-        removed: false,
+    const { factory, open: openFilled } = await filledDatabase({
+        players: [player('ann', 'Ann'), player('ben', 'Ben', { added: '2026-11-01T10:01:00Z' })],
+        fill: async (store) => {
+            if (withGame)
+                await openPlay(store, undefined, () => Promise.resolve()).start({
+                    id: 'g-1',
+                    game: 'skyjo',
+                    rules: 1,
+                    options: {},
+                    players: ['ann', 'ben'],
+                });
+        },
     });
-    await store.savePlayer({
-        id: 'ben',
-        name: 'Ben',
-        added: '2026-11-01T10:01:00Z',
-        removed: false,
-    });
-    if (withGame)
-        await openPlay(store, undefined, () => Promise.resolve()).start({
-            id: 'g-1',
-            game: 'skyjo',
-            rules: 1,
-            options: {},
-            players: ['ann', 'ben'],
-        });
-    store.close();
     // Each read of the games settles the next of these, so a test waits for a read itself.
     const reads: (() => void)[] = [];
     const nextRead = () =>
@@ -45,7 +35,7 @@ const database = async (withGame: boolean) => {
             reads.push(resolve);
         });
     const open = async () => {
-        const opened = await openStore(factory);
+        const opened = await openFilled();
         return {
             ...opened,
             games: async () => {

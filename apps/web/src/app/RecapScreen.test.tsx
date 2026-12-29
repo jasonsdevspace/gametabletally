@@ -1,52 +1,35 @@
-import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 
-import type { SavedGame, SavedPlayer } from '../store/format.js';
-import { openStore } from '../store/store.js';
+import type { SavedGame } from '../store/format.js';
 import { AppFrame } from './AppFrame.js';
 import { againOf, RecapScreen, winnerWords } from './RecapScreen.js';
 import { appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, hand, playersNamed, savedGame } from './saved-games.testing.js';
 import { heard } from './status.testing.js';
 
 /* The recap of a game in the app's frame, over a database in memory, and the words it draws. */
 
-const player = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[], modifiers: string[] = []) => ({ numbers, modifiers, bust: false });
 const SEVEN = [12, 11, 10, 9, 8, 7, 6];
 
-const saved = (rounds: unknown[], draft: SavedGame['draft'] = null): SavedGame => ({
-    id: 'g-1',
-    game: 'flip-7',
-    rules: 1,
-    options: {},
-    players: ['ann', 'ben', 'cat'],
-    rounds,
-    draft,
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-});
+const saved = (rounds: unknown[], draft: SavedGame['draft'] = null): SavedGame =>
+    savedGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'], rounds, draft });
 
 /** The recap at the game's address, over a database holding the game and its players. */
 const draw = async (game: SavedGame, removed: readonly string[] = []) => {
     window.history.replaceState(null, '', '/recap/?id=g-1');
-    const factory = new IDBFactory();
-    const store = await openStore(factory);
-    for (const one of [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')])
-        await store.savePlayer({ ...one, removed: removed.includes(one.id) });
-    await store.saveGame(game);
-    store.close();
+    const { open } = await filledDatabase({
+        players: playersNamed(['Ann', 'Ben', 'Cat']).map((one) => ({
+            ...one,
+            removed: removed.includes(one.id),
+        })),
+        games: [game],
+    });
     render(
         <AppFrame screen="recap" title="Recap">
-            <RecapScreen open={() => openStore(factory)} newId={() => 'g-2'} />
+            <RecapScreen open={open} newId={() => 'g-2'} />
         </AppFrame>
     );
-    return { open: () => openStore(factory) };
+    return { open };
 };
 
 describe('the winner in words', () => {
