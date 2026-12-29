@@ -318,6 +318,13 @@ test('has each page fetch the shell and its own screen, and no other screen', ()
     ).toEqual([]);
 });
 
+test("has a player's page fetch none of the history's code", () => {
+    const own = ROUTES.find(({ name }) => name === 'player');
+    const sources = sourcesOfPage(pageOf(own?.path ?? ''));
+    expect(sources.has(SCREEN_FILES.player)).toBe(true);
+    expect(sources.has('src/app/history.ts')).toBe(false);
+});
+
 test("puts the panel of a game's rules, its dialog and the words on no first load of the app's", () => {
     // The panel's dialog script is design-kit's, which no other screen of the app loads.
     const panel = [

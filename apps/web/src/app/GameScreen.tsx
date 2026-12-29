@@ -2,7 +2,7 @@ import { Button, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, Suspense, use, useEffect, useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
-import type { Play } from '../play/play.js';
+import { isChanging, type Play } from '../play/play.js';
 import { changedFrom, changingRoundOf, hrefOf, roundIn } from '../routes.js';
 import type { SavedGame, SavedStep } from '../store/format.js';
 import { useKeepAwake } from './awake.js';
@@ -12,7 +12,7 @@ import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
 import { refusedWords } from './refused-words.js';
-import { type GameWithDraft, isChanging } from './round.js';
+import type { GameWithDraft } from './round.js';
 import { RulesAgain } from './rules-failed.js';
 import { type Summary, useDiscard, useSummary } from './summary.js';
 import { Unsaved } from './unsaved.js';
@@ -136,7 +136,7 @@ const Entry = ({
     const { search } = usePlace();
     const named = roundIn(search);
     const from = changedFrom(search);
-    const opened = game?.draft && isChanging(game, game.draft) ? game.draft.index + 1 : null;
+    const opened = game?.draft && isChanging(game.saved, game.draft) ? game.draft.index + 1 : null;
     useEffect(() => {
         if (game === undefined || named === opened) return;
         navigate(opened === null ? hrefOf('game', id) : changingRoundOf(id, opened - 1, from), {
@@ -263,7 +263,7 @@ const RoundFor = ({
     return (
         <div className="gtt-game">
             <div className="dk-stack dk-stack-heading">
-                {isChanging(game, draft) ? null : actions}
+                {isChanging(game.saved, draft) ? null : actions}
             </div>
             <p>
                 {player === null
