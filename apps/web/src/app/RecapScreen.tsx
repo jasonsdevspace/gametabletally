@@ -3,7 +3,14 @@ import { Button, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, type NewGame, NOT_SAVED, NOT_STARTED, type Play } from '../play/play.js';
+import {
+    type GameInPlay,
+    isChanging,
+    type NewGame,
+    NOT_SAVED,
+    NOT_STARTED,
+    type Play,
+} from '../play/play.js';
 import type { Refused } from '../play/refused.js';
 import { changingRoundOf, fromHistory, hrefOf, newGameOf } from '../routes.js';
 import { refusalOf } from '../store/store.js';
@@ -50,8 +57,7 @@ type Standing =
 const standingOf = (game: GameInPlay): Standing => {
     const { draft, refused, result, saved } = game;
     if (refused !== null) return { kind: 'refused', refused, open: saved.draft !== null };
-    if (draft !== null && draft.index < saved.rounds.length)
-        return { kind: 'changing', round: draft.index };
+    if (draft !== null && isChanging(saved, draft)) return { kind: 'changing', round: draft.index };
     if (result.state === 'over') return { kind: 'over', winners: result.winners };
     return { kind: 'in-play' };
 };

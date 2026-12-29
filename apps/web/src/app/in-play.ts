@@ -1,6 +1,6 @@
 import { GAMES } from '@gametabletally/scoring';
 
-import type { GameInPlay } from '../play/play.js';
+import { type GameInPlay, isChanging } from '../play/play.js';
 import type { Refused } from '../play/refused.js';
 import { knowsGame } from '../play/steps.js';
 import { listOf } from '../website/games.js';
@@ -68,8 +68,7 @@ export const inPlayOf = (
     games
         .filter(({ result, refused, draft, saved }) =>
             refused === null
-                ? result.state === 'in-play' ||
-                  (draft !== null && draft.index < saved.rounds.length)
+                ? result.state === 'in-play' || isChanging(saved, draft)
                 : saved.draft !== null
         )
         .map((game) => ({
@@ -85,7 +84,5 @@ export const inPlayOf = (
             round: ((game.draft ?? game.saved.draft)?.index ?? game.saved.rounds.length) + 1,
             turn: turnOf(game, names),
             changing:
-                game.draft !== null && game.draft.index < game.saved.rounds.length
-                    ? game.draft.index
-                    : null,
+                game.draft !== null && isChanging(game.saved, game.draft) ? game.draft.index : null,
         }));

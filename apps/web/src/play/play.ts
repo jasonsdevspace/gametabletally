@@ -193,6 +193,29 @@ export interface Play {
     readonly settled: () => Promise<void>;
 }
 
+/**
+ * Whether a round being entered is a saved round opened again to change it, rather than the next
+ * one. False where no round is being entered.
+ */
+export const isChanging = (
+    saved: Pick<SavedGame, 'rounds'>,
+    draft: Pick<SavedDraft, 'index'> | null
+): boolean => draft !== null && draft.index < saved.rounds.length;
+
+/**
+ * Whether the rules have ended a game and no saved round of it is open to change, which would put
+ * it back in play until it is saved or let go, as the start screen offers it then. It reads the
+ * game as saved and the scoring package's answer for it, so a player's record counts the same
+ * games the history lists.
+ */
+export const isFinished = ({
+    result,
+    saved,
+}: {
+    readonly result: ScoreResult;
+    readonly saved: SavedGame;
+}): boolean => result.state === 'over' && !isChanging(saved, saved.draft);
+
 /** The game scored as it is saved. */
 const scored = (game: SavedGame): ScoreResult => score(toScoreInput(game));
 
@@ -241,7 +264,7 @@ export const stepAfter = (game: GameInPlay, value: unknown): SavedStep | null =>
     const round = write(draft.round, step, value);
     const steps = stepsOf(game.saved.game, game.saved.players, round);
     const at = steps.findIndex((one) => sameStep(one, step));
-    return nextStep(steps, round, at + 1, draft.index < game.saved.rounds.length);
+    return nextStep(steps, round, at + 1, isChanging(game.saved, draft));
 };
 
 /**
@@ -408,7 +431,7 @@ export const openPlay = (
     /** The game with players named as out of the round being entered, which then has no step. */
     const withPlayersOut = (game: SavedGame, out: readonly string[]): SavedGame => {
         const draft = draftOf(game);
-        const reopened = draft.index < game.rounds.length;
+        const reopened = isChanging(game, draft);
         const round = withOut(toDraftRound(draft.round), game.players, out, reopened);
         return { ...game, draft: { ...draft, round, step: null } };
     };
@@ -519,7 +542,7 @@ export const openPlay = (
                 const round = write(toDraftRound(draft.round), draft.step, value);
                 const steps = stepsOf(game.game, game.players, round);
                 const at = steps.findIndex((step) => sameStep(step, draft.step));
-                const step = nextStep(steps, round, at + 1, draft.index < game.rounds.length);
+                const step = nextStep(steps, round, at + 1, isChanging(game, draft));
                 await keep(
                     { ...game, draft: { ...draft, round, step } },
                     { kind: 'entry', before: game }
@@ -534,7 +557,7 @@ export const openPlay = (
                 const round = writeAll(toDraftRound(draft.round), values);
                 const steps = stepsOf(game.game, game.players, round);
                 const at = steps.findIndex((step) => sameStep(step, last));
-                const step = nextStep(steps, round, at + 1, draft.index < game.rounds.length);
+                const step = nextStep(steps, round, at + 1, isChanging(game, draft));
                 await keep(
                     { ...game, draft: { ...draft, round, step } },
                     { kind: 'entry', before: game }
@@ -567,7 +590,7 @@ export const openPlay = (
                 const game = gameOf(id);
                 const draft = draftOf(game);
                 const before = toDraftRound(draft.round);
-                const reopened = draft.index < game.rounds.length;
+                const reopened = isChanging(game, draft);
                 const round = withOut(before, game.players, out, reopened);
                 const steps = stepsOf(game.game, game.players, round);
                 const still = steps.some((step) => sameStep(step, draft.step));
@@ -623,7 +646,7 @@ export const openPlay = (
                 // Undo puts a round being entered back as it was being entered. A saved round opened
                 // again and saved is put back as it was saved, with the round in play as it was
                 // before it was opened, since a round can be opened only while that one is empty.
-                const reopened = draft.index < game.rounds.length;
+                const reopened = isChanging(game, draft);
                 const why = await keep(
                     { ...next, draft: followingDraft(next) },
                     {

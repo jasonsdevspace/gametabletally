@@ -4,7 +4,7 @@ import { Button, useBusy, useFocusAfterDraw, useStatus } from '@jasonsdevspace/d
 import { useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, type Play, stepAfter, type StepValue } from '../play/play.js';
+import { type GameInPlay, isChanging, type Play, stepAfter, type StepValue } from '../play/play.js';
 import { type DraftRound, playingIn, read, stepsOf, toDraftRound, withOut } from '../play/steps.js';
 import { atRound, changedFrom, hrefOf } from '../routes.js';
 import type { SavedStep } from '../store/format.js';
@@ -42,13 +42,6 @@ export const totalBefore = (game: GameInPlay, player: string, index: number): nu
 /** A game as the model holds it now, read once a change is kept. */
 export const keptOf = (play: Play, id: string): GameInPlay | undefined =>
     play.snapshot().games.find(({ saved }) => saved.id === id);
-
-/**
- * Whether a round's draft is a saved round opened again to change it, which the model walks step
- * by step, as it counts the saved rounds.
- */
-export const isChanging = (game: GameInPlay, draft: NonNullable<GameInPlay['draft']>): boolean =>
-    draft.index < game.saved.rounds.length;
 
 /** Whether a round can spare one more player, since it needs two in it, as the rules hold. */
 export const canSkip = (players: readonly string[], round: DraftRound): boolean =>
@@ -305,7 +298,7 @@ export const useRound = ({
 
     // A saved round opened again from the scores, which its address and so the bar name, and
     // which goes back to its heading there once it is saved or let go.
-    const changing = isChanging(game, draft);
+    const changing = isChanging(game.saved, draft);
     // The scores or the recap, whichever the round was opened from.
     const { search } = usePlace();
     const backToScores = (ended = false) => {

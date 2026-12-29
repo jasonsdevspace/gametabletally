@@ -1,8 +1,8 @@
 import { GAMES, score } from '@gametabletally/scoring';
 
+import { isFinished } from '../play/play.js';
 import { refusedOf } from '../play/refused.js';
 import { type SavedGame, toScoreInput } from '../store/format.js';
-import { isFinished } from './history.js';
 
 /*
  * A player's record, for each game they have played: worked out from the saved games each time it
