@@ -2,7 +2,8 @@ import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 import { Button, Callout, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useState } from 'react';
 
-import { type GameInPlay, type Play, REPLACED } from '../play/play.js';
+import type { GameInPlay, Play } from '../play/play.js';
+import { REPLACED } from '../store/store.js';
 import type { Summary } from './summary.js';
 
 /*
@@ -36,15 +37,9 @@ export const Unsaved = ({
         } finally {
             setSaving(false);
         }
-        const now = play.snapshot().games.find((one) => one.saved.id === saved.id);
-        const why = now?.error ?? null;
+        const why = play.snapshot().games.find((one) => one.saved.id === saved.id)?.error ?? null;
         if (why === null) {
-            // A copy saved since in another tab is newer, and is what the screen shows now.
-            say(
-                now?.saved.changed === saved.changed
-                    ? 'The game is saved.'
-                    : 'The game changed in another tab, so it is shown as it was saved there. The changes that could not be saved here are gone.'
-            );
+            say('The game is saved.');
             moveFocus('main');
         } else if (why === error) say(why);
     };

@@ -2,7 +2,7 @@ import type { ShowToast, ToastAction } from '@jasonsdevspace/design-kit/controls
 import { useStatus } from '@jasonsdevspace/design-kit/react';
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { REPLACED } from '../play/play.js';
+import { REPLACED } from '../store/store.js';
 import { applyUpdate, page, subscribeUpdate, type UpdateState, updateState } from '../update.js';
 
 const OFFER = 'A new version of the app is ready.';
