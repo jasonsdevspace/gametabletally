@@ -41,6 +41,12 @@ export const NEWER_DATABASE =
 export const BLOCKED_DATABASE =
     'Another tab of the app is open on an older version. Close it, then open the app again.';
 
+/**
+ * What a page says once a newer build in another tab has closed its database, after which nothing
+ * on the page can save and only a reload helps.
+ */
+export const REPLACED = 'The app was updated in another tab. Reload this page to keep scoring.';
+
 /** A request's result, once it has one. */
 const settled = <Result>(request: IDBRequest<Result>): Promise<Result> =>
     new Promise((resolve, reject) => {
@@ -65,6 +71,21 @@ const finished = (transaction: IDBTransaction): Promise<void> =>
         transaction.onerror = failed;
     });
 
+/** Starts a transaction, or says that the database is closed, as the browser's own error cannot. */
+const begin = (
+    database: IDBDatabase,
+    names: readonly string[],
+    mode: IDBTransactionMode
+): IDBTransaction => {
+    try {
+        return database.transaction(names, mode);
+    } catch (error) {
+        if (error instanceof DOMException && error.name === 'InvalidStateError')
+            throw new Error(REPLACED, { cause: error });
+        throw error;
+    }
+};
+
 /**
  * Runs one piece of work as a single transaction over the kinds of record named, and ends when
  * it is saved. The work may read and then write, and nothing else can come between the two. If
@@ -76,7 +97,7 @@ const within = async <Result>(
     mode: IDBTransactionMode,
     work: (transaction: IDBTransaction) => Promise<Result>
 ): Promise<Result> => {
-    const transaction = database.transaction(names, mode);
+    const transaction = begin(database, names, mode);
     const done = finished(transaction);
     let result: Result;
     try {
@@ -327,12 +348,15 @@ export const withStore = async <Result>(
     }
 };
 
-/** The store's own sentence for a database it would not open, or null for any other failure. */
+/** The sentences the store words itself, which a screen shows as they are. */
+const WORDED: readonly string[] = [NEWER_DATABASE, BLOCKED_DATABASE, REPLACED];
+
+/**
+ * The store's own sentence for a database that would not open or was closed, or null for any other
+ * failure.
+ */
 export const refusalOf = (error: unknown): string | null =>
-    error instanceof Error &&
-    (error.message === NEWER_DATABASE || error.message === BLOCKED_DATABASE)
-        ? error.message
-        : null;
+    error instanceof Error && WORDED.includes(error.message) ? error.message : null;
 
 /** The browser's storage manager, or null in a browser that has none. */
 const storageManager = (): StorageManager | null =>

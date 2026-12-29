@@ -185,10 +185,7 @@ export interface Play {
     readonly undo: () => Promise<boolean>;
     /** Forgets the last change, as its toast goes. */
     readonly dismissUndo: () => void;
-    /**
-     * Saves a game again whose last save failed, or takes the copy saved since in another tab,
-     * where there is one.
-     */
+    /** Saves a game again whose last save failed, as it is held here, as the next change would. */
     readonly retry: (id: string) => Promise<void>;
     /**
      * Resolves once every change asked for so far is saved or refused, so a screen that is left
@@ -350,12 +347,6 @@ const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
 export const NOT_SAVED =
     "The game's latest changes could not be saved on this phone. Keep the app open and press Try again.";
 
-/**
- * What is said once a newer build in another tab has closed the database, after which nothing on
- * the page can save and only a reload helps.
- */
-export const REPLACED = 'The app was updated in another tab. Reload this page to keep scoring.';
-
 /** What is said of a game that could not be started, where the store has no words of its own. */
 export const NOT_STARTED = 'The game could not be started. Try again.';
 
@@ -466,7 +457,7 @@ export const openPlay = (
             }
             return null;
         } catch (error) {
-            const why = store.closed() ? REPLACED : reason(error);
+            const why = reason(error);
             errors.set(game.id, why);
             return why;
         }
@@ -738,14 +729,7 @@ export const openPlay = (
         retry: (id) =>
             inOrder(async () => {
                 const game = gameOf(id);
-                // A copy saved since in another tab holds more than this one, so it is taken as it
-                // is, never written over.
-                const stored = store.closed() ? null : await store.game(id).catch(() => null);
-                if (stored !== null && compareInstants(stored.changed, game.changed) > 0) {
-                    games.set(id, stored);
-                    errors.delete(id);
-                    last = null;
-                } else await save(game);
+                await save(game);
                 publish();
             }),
         settled: () => queue.then(() => undefined),
