@@ -782,7 +782,7 @@ export const WizardRound = ({
         await actionsOf.run(
             () => actionsOf.saveRound(wizardRefusalWords, undefined, { values }),
             'The round could not be saved. Try again.',
-            { moves: true }
+            { moves: true, says: true }
         );
     };
 
