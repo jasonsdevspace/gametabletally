@@ -1,5 +1,6 @@
 import { GAMES, score } from '@gametabletally/scoring';
 
+import { refusedOf } from '../play/refused.js';
 import { type SavedGame, toScoreInput } from '../store/format.js';
 import { isFinished } from './history.js';
 
@@ -64,11 +65,15 @@ export const recordOf = (games: readonly SavedGame[], player: string): GameRecor
 
 /**
  * Whether the player is in a game that has yet to end, of a game the record counts, so the page
- * can say it counts once it ends. A game this build has no rules for is never counted, so it is
+ * can say it counts once it ends. A game the rules refuse as a whole is never counted, so it is
  * never taken for one in play either.
  */
 export const hasGameInPlay = (games: readonly SavedGame[], player: string): boolean =>
-    GAMES.some(({ id }) => scoredFor(games, player, id).some((one) => !isFinished(one)));
+    GAMES.some(({ id }) =>
+        scoredFor(games, player, id).some(
+            (one) => refusedOf(one.result) === null && !isFinished(one)
+        )
+    );
 
 /**
  * An average as the record shows it, a whole number rounded half away from zero on either side of

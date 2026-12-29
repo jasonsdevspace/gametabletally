@@ -121,7 +121,7 @@ describe('the start screen', () => {
             game: 'flip-7',
             rules: 1,
             options: {},
-            players: ['ann', 'ben'],
+            players: ['ann', 'ben', 'cat'],
         });
         other.close();
         act(() => {
@@ -138,7 +138,7 @@ describe('the start screen', () => {
             game: 'flip-7',
             rules: 1,
             options: {},
-            players: ['ann', 'ben'],
+            players: ['ann', 'ben', 'cat'],
         });
         other.close();
         render(<PlayStart open={open} />);
@@ -249,7 +249,7 @@ describe('the start screen', () => {
             game: 'flip-7',
             rules: 1,
             options: {},
-            players: ['ann', 'ben'],
+            players: ['ann', 'ben', 'cat'],
         });
         other.close();
         render(<PlayStart open={open} />);

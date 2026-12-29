@@ -489,14 +489,6 @@ describe('skipping a player for a round', () => {
         });
     });
 
-    it('says from the start of a game of two that no one can sit a round out', async () => {
-        await draw({ ...flip7(AT_ANN), players: ['ann', 'ben'] });
-        expect(skipButton()).toBeNull();
-        expect(
-            screen.getByText('A round needs two players, so no one else can sit this one out.')
-        ).toBeVisible();
-    });
-
     it('takes the last summary away as a player is skipped, so its Undo cannot take back the skip', async () => {
         await draw();
         press('Next: Ben');

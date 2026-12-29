@@ -11,6 +11,7 @@ import { ENTRIES, fetchGameAhead, RULES_PANEL } from './entries.js';
 import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
+import { refusedWords } from './refused-words.js';
 import { type GameWithDraft, isChanging } from './round.js';
 import { RulesAgain } from './rules-failed.js';
 import { type Summary, useDiscard, useSummary } from './summary.js';
@@ -100,6 +101,15 @@ const Rules = ({ saved }: { readonly saved: SavedGame }) => {
     );
 };
 
+/** The way to a game's recap, in the dock. */
+const ToRecap = ({ id }: { readonly id: string }) => (
+    <Dock>
+        <Link className="dk-button dk-button-accent dk-button-tall" href={hrefOf('recap', id)}>
+            See the recap
+        </Link>
+    </Dock>
+);
+
 /** The round being entered of one game, drawn from the model as it stands. */
 const Entry = ({
     play,
@@ -134,20 +144,25 @@ const Entry = ({
     }, [game, named, opened, id, from]);
     if (!game) return <GameGone />;
     const gameName = gameNameOf(game.saved.game);
-    const { draft } = game;
+    const { draft, refused, saved } = game;
+    // A game the rules refuse has no round to enter and no winner. One saved with a round being
+    // entered is left or discarded here, and any other is deleted from its recap.
+    if (refused !== null)
+        return (
+            <>
+                {saved.draft === null ? null : (
+                    <GameActions play={play} id={id} gameName={gameName} />
+                )}
+                <p>{refusedWords(refused, gameName)}</p>
+                {saved.draft === null ? <ToRecap id={id} /> : null}
+            </>
+        );
     // A finished game's screen says so, and its recap is in the dock.
     if (draft === null)
         return (
             <>
                 <p>This game of {gameName} is over.</p>
-                <Dock>
-                    <Link
-                        className="dk-button dk-button-accent dk-button-tall"
-                        href={hrefOf('recap', id)}
-                    >
-                        See the recap
-                    </Link>
-                </Dock>
+                <ToRecap id={id} />
             </>
         );
     // The round's entry is a file of the game's own, which holds its own place while it loads, so

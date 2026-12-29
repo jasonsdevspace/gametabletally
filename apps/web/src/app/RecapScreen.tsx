@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
 import type { GameInPlay, NewGame, Play } from '../play/play.js';
+import type { Refused } from '../play/refused.js';
 import { changingRoundOf, fromHistory, hrefOf, newGameOf } from '../routes.js';
 import { refusalOf } from '../store/store.js';
 import { listOf } from '../website/games.js';
@@ -13,6 +14,7 @@ import { visitorFormats } from './history.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, nameIn, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
 import { playedWith } from './options.js';
+import { refusedWords } from './refused-words.js';
 import { useDiscard, useSummary } from './summary.js';
 
 /*
@@ -22,7 +24,8 @@ import { useDiscard, useSummary } from './summary.js';
  * in the same seats. The scoring package says when a game is over and who won, so a tie the rules
  * share is a shared win and one they play on is no end. A round changed from here can put the game
  * back in play, which the page then says. A finished game is deleted from here at once, and the
- * page gives way to the history, where the frame's toast offers Undo.
+ * page gives way to the history, where the frame's toast offers Undo. A game the rules refuse says
+ * why in place of a winner and its scores, and can be deleted here all the same.
  */
 
 /** Who won, in a sentence, alone or sharing the win, with their total, or that no one did. */
@@ -35,13 +38,18 @@ export const winnerWords = (winners: readonly string[], total: number): string =
 
 /** Where a game stands, as the recap tells it. */
 type Standing =
+    | { readonly kind: 'refused'; readonly refused: Refused; readonly open: boolean }
     | { readonly kind: 'over'; readonly winners: readonly string[] }
     | { readonly kind: 'changing'; readonly round: number }
     | { readonly kind: 'in-play' };
 
-/** Where a game stands: a round opened to change, over with its winners, or in play. */
+/**
+ * Where a game stands: refused by the rules, with a round being entered or none, a round opened to
+ * change, over with its winners, or in play.
+ */
 const standingOf = (game: GameInPlay): Standing => {
-    const { draft, result, saved } = game;
+    const { draft, refused, result, saved } = game;
+    if (refused !== null) return { kind: 'refused', refused, open: saved.draft !== null };
     if (draft !== null && draft.index < saved.rounds.length)
         return { kind: 'changing', round: draft.index };
     if (result.state === 'over') return { kind: 'over', winners: result.winners };
@@ -76,6 +84,7 @@ const Head = ({
     names,
     totals,
     rules,
+    about,
 }: {
     readonly standing: Standing;
     readonly id: string;
@@ -84,8 +93,25 @@ const Head = ({
     readonly totals: Readonly<Record<string, number>>;
     /** The options it was played with that differ from the published rules, or nothing. */
     readonly rules: string;
+    /** The day it was started and who played, which name a game that has no scores to show. */
+    readonly about: string;
 }): ReactNode => {
     const played = rules === '' ? null : ` ${rules}`;
+    if (standing.kind === 'refused')
+        return (
+            <>
+                <p>{refusedWords(standing.refused, gameName)}</p>
+                <p>
+                    {about}
+                    {standing.open ? (
+                        <>
+                            {' '}
+                            <Link href={hrefOf('game', id)}>Go back to the game</Link>.
+                        </>
+                    ) : null}
+                </p>
+            </>
+        );
     if (standing.kind === 'over')
         return (
             <>
@@ -145,6 +171,7 @@ const Recap = ({
     if (!game) return leaving ? null : <GameGone />;
     const { result, saved } = game;
     const standing = standingOf(game);
+    const day = visitorFormats().date.format(new Date(saved.started));
 
     /**
      * Starts a new game of the same kind, with the same players in the same seats, at its first
@@ -182,7 +209,6 @@ const Recap = ({
     const remove = async () => {
         if (busy) return;
         setLeaving(true);
-        const day = visitorFormats().date.format(new Date(saved.started));
         const done = await deleteGame(id, gameNameOf(saved.game), day);
         if (done === true) {
             // Opened from the history, the recap goes back to it, so Back never shows it twice.
@@ -203,16 +229,22 @@ const Recap = ({
                 names={names}
                 totals={result.totals}
                 rules={playedWith(saved)}
+                about={`${day}. ${listOf(
+                    saved.players.map((one) => nameIn(names, one)),
+                    'and'
+                )}.`}
             />
-            <GameTables
-                play={play}
-                id={id}
-                names={names}
-                game={game}
-                from="recap"
-                lead={standing.kind !== 'over'}
-            />
-            {standing.kind === 'over' ? (
+            {standing.kind === 'refused' ? null : (
+                <GameTables
+                    play={play}
+                    id={id}
+                    names={names}
+                    game={game}
+                    from="recap"
+                    lead={standing.kind !== 'over'}
+                />
+            )}
+            {standing.kind === 'over' || (standing.kind === 'refused' && !standing.open) ? (
                 <p className="dk-actions">
                     <Button
                         ref={deleteButton}

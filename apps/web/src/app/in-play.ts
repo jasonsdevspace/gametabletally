@@ -1,7 +1,10 @@
 import { GAMES } from '@gametabletally/scoring';
 
 import type { GameInPlay } from '../play/play.js';
+import type { Refused } from '../play/refused.js';
 import { knowsGame } from '../play/steps.js';
+import { listOf } from '../website/games.js';
+import { nameIn } from './opened-game.js';
 
 /**
  * A game the start screen offers to continue or discard: its name, the round being entered and
@@ -13,6 +16,10 @@ export interface Continuing {
     readonly game: string;
     /** The game's name, as the scoring package gives it. */
     readonly name: string;
+    /** Why the rules take nothing of it, so it cannot be continued, or null for a game they score. */
+    readonly refused: Refused | null;
+    /** The players, in seat order, in words. */
+    readonly players: string;
     /** The round being entered, counted from one. */
     readonly round: number;
     /** Whose turn it is, or what the round waits on, as a sentence. */
@@ -51,21 +58,29 @@ export const turnOf = (game: GameInPlay, names: ReadonlyMap<string, string>): st
 /**
  * Every game in play, in the start screen's words, last changed first: each game the rules have
  * not ended, and each finished game with a round opened to change, which is in play until it is
- * saved or let go.
+ * saved or let go. A game the rules refuse is among them while its record holds a round being
+ * entered, and in the history otherwise, since no rules say whether it is over.
  */
 export const inPlayOf = (
     games: readonly GameInPlay[],
     names: ReadonlyMap<string, string>
 ): Continuing[] =>
     games
-        .filter(
-            ({ result, draft, saved }) =>
-                result.state === 'in-play' || (draft !== null && draft.index < saved.rounds.length)
+        .filter(({ result, refused, draft, saved }) =>
+            refused === null
+                ? result.state === 'in-play' ||
+                  (draft !== null && draft.index < saved.rounds.length)
+                : saved.draft !== null
         )
         .map((game) => ({
             id: game.saved.id,
             game: game.saved.game,
             name: gameNameOf(game.saved.game),
+            refused: game.refused,
+            players: listOf(
+                game.saved.players.map((one) => nameIn(names, one)),
+                'and'
+            ),
             round: (game.draft?.index ?? game.saved.rounds.length) + 1,
             turn: turnOf(game, names),
             changing:

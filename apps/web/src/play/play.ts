@@ -9,6 +9,7 @@ import {
     toScoreInput,
 } from '../store/format.js';
 import { keepStorage, type Store } from '../store/store.js';
+import { type Refused, refusedOf } from './refused.js';
 import {
     type DraftRound,
     emptyRound,
@@ -67,6 +68,9 @@ export interface GameInPlay {
     readonly saved: SavedGame;
     /** The scoring package's answer for the saved rounds. */
     readonly result: ScoreResult;
+    /** Why the rules take nothing of the game, or null for a game they score. */
+    readonly refused: Refused | null;
+    /** The round being entered, or null for a game that is over or that the rules refuse. */
     readonly draft: DraftInPlay | null;
     /** Why the last change was not saved, or null when everything is. */
     readonly error: string | null;
@@ -286,7 +290,10 @@ const scoredTo = (result: ScoreResult): number =>
 
 const view = (game: SavedGame, error: string | null): GameInPlay => {
     const result = scored(game);
-    if (game.draft === null) return { saved: game, result, draft: null, error };
+    const refused = refusedOf(result);
+    // No round of a refused game can be entered or saved, so none is drawn. The saved one is kept.
+    if (game.draft === null || refused !== null)
+        return { saved: game, result, refused, draft: null, error };
     const { index } = game.draft;
     const round = toDraftRound(game.draft.round);
     const preview = score({ ...toScoreInput(game), rounds: withRound(game.rounds, index, round) });
@@ -295,6 +302,7 @@ const view = (game: SavedGame, error: string | null): GameInPlay => {
     return {
         saved: game,
         result,
+        refused,
         draft: {
             ...game.draft,
             round,
@@ -654,7 +662,7 @@ export const openPlay = (
         undo: () =>
             inOrder(async () => {
                 if (last === null) return false;
-                const { before, after } = last;
+                const { kind, before, after } = last;
                 last = null;
                 // A game changed since, in another tab, is left as it is rather than lost.
                 const stored = await store.game(before.id);
@@ -663,8 +671,9 @@ export const openPlay = (
                     return false;
                 }
                 // Saved at the time it is put back, so a backup taken before the undo, holding
-                // the change, does not win a later merge over it.
-                const back = { ...before, changed: now() };
+                // the change, does not win a later merge over it. A discard changed nothing in the
+                // game, which keeps its own time, so it does not win over a later copy elsewhere.
+                const back = kind === 'discard' ? before : { ...before, changed: now() };
                 games.set(back.id, back);
                 await save(back);
                 publish();
