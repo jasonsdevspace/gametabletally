@@ -6,9 +6,10 @@ import type { Refused } from '../play/refused.js';
  */
 
 /**
- * Why a game has no scores on this phone, and what to do about it where anything can be done. It
- * holds for a phone on the newest build too, or with no connection, where no update is offered. An
- * update is looked for as the app is opened, and is never offered on a round's own screen.
+ * Why a game has no scores on this phone, and what to do about it where anything can be done. The
+ * words hold on the newest build and with no connection too, where no update is offered. An update
+ * is looked for as the app is opened or shown again, and a waiting one is not offered on the
+ * game's own screen, so they send the player to the Play screen for it.
  */
 export const refusedWords = (refused: Refused, gameName: string): string =>
     refused === 'newer'

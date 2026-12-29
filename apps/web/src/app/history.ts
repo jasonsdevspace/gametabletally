@@ -62,7 +62,8 @@ export const wonBy = (winners: readonly string[], total: number): string => {
  * Whether the rules have ended a game and no saved round of it is open to change, which would put
  * it back in play until it is saved or let go, as the start screen offers it then. It reads the
  * game as saved and the scoring package's answer for it, so a player's record counts the same
- * games the history lists.
+ * games the history names a winner for. A game the rules refuse is never finished by this, though
+ * the history may list it.
  */
 export const isFinished = ({
     result,

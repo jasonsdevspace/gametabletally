@@ -139,6 +139,10 @@ from one by merging it as below.
 - A file whose `version` is newer than the app knows is refused whole, with a sentence that says
   to update the app. Reading the parts an older app understands would drop what the newer one
   saved, with nothing said. The version is checked before the records are.
+- A file from a newer version of the app that kept the same shape is read, though a game in it may
+  name a game, a version of its rules, an option or a value the phone's version does not have. Such
+  a game is kept as it is and never scored. Every screen that shows it says why, and it scores as
+  it did once the app holds what it names.
 - Nothing saved changes when a file is refused.
 
 ## Merging a file

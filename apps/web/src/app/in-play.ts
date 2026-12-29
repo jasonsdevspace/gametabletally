@@ -7,8 +7,8 @@ import { listOf } from '../website/games.js';
 import { nameIn } from './opened-game.js';
 
 /**
- * A game the start screen offers to continue or discard: its name, the round being entered and
- * whose turn it is, in words.
+ * A game the start screen lists: its name, the round it is at and whose turn it is, in words, to
+ * continue or discard, or why the rules refuse it, to discard alone.
  */
 export interface Continuing {
     readonly id: string;

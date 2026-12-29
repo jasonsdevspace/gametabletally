@@ -7,7 +7,8 @@ import { isFinished } from './history.js';
 /*
  * A player's record, for each game they have played: worked out from the saved games each time it
  * is asked for and never saved, so a corrected rule set changes it the right way. Only finished
- * games count, the same ones the history lists, and who won each is the scoring package's answer.
+ * games count, the ones the history lists with who won, and who won each is the scoring package's
+ * answer.
  */
 
 /** How a player has done at one game. */
