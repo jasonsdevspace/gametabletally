@@ -5,7 +5,6 @@ import { base, tests, typed } from '@jasonsdevspace/config/eslint';
 import { react } from '@jasonsdevspace/config/react';
 import { defineConfig } from 'eslint/config';
 import importX from 'eslint-plugin-import-x';
-import globals from 'globals';
 
 import { workspacePackages } from './scripts/repository.mjs';
 
@@ -27,22 +26,16 @@ export default defineConfig(
     ...base({ ignores: ['**/dist-ssr'] }),
     ...typed({
         tsconfigRootDir: import.meta.dirname,
-        // The files at the root of each package, which no tsconfig.json includes.
+        // The files no tsconfig.json in their own folder or above it includes.
         allowDefaultProject: [
             'vitest.config.ts',
             'source-condition.ts',
             'apps/web/vite.config.ts',
             'apps/web/vite.worker.config.ts',
-            'packages/scoring/vite.config.ts',
         ],
     }),
     // The app runs in a browser, and its hooks follow React's rules.
     ...react({ files: ['apps/web/**/*.{ts,tsx}'] }),
-    {
-        // The app's service worker runs beside its pages, with the worker's globals too.
-        files: ['apps/web/**/*.{ts,tsx}'],
-        languageOptions: { globals: { ...globals.browser, ...globals.serviceworker } },
-    },
     ...tests(),
     {
         // Every workspace's source runs in the browser, and the scoring package's in a phone's

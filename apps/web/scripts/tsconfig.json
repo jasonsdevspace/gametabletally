@@ -1,9 +1,11 @@
 {
     "extends": "../../../tsconfig.base.json",
     "compilerOptions": {
+        // What runs in Node, apart from the app: the scripts' tests, the types of the scripts, and
+        // the Vite configs in the folder above.
         "types": ["node"],
         "skipLibCheck": true,
         "noEmit": true
     },
-    "include": ["*.test.ts", "*.d.mts"]
+    "include": ["*.test.ts", "*.d.mts", "../vite.config.ts", "../vite.worker.config.ts"]
 }

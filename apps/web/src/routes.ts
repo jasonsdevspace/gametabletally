@@ -1,7 +1,8 @@
 /**
  * Every address the app has: the one list the prerender, the sitemap, the screens, the links and
- * the tests all read, so an address added here is built, listed or not, drawn and checked with
- * nothing else to remember.
+ * the tests all read, so an address added here is built, listed or not, and checked. Its screen has
+ * a loader in `screens.tsx`, a file named in `own-files.ts` and a budget in the browser tests, as
+ * the README's guide to adding a screen sets out.
  *
  * Each address is an exact path ending in a slash, so GitHub Pages serves its prerendered page
  * and never its not-found page. A page about one thing, a game or a player, takes its id in the
