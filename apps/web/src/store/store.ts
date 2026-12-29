@@ -71,7 +71,13 @@ const finished = (transaction: IDBTransaction): Promise<void> =>
         transaction.onerror = failed;
     });
 
-/** Starts a transaction, or says that the database is closed, as the browser's own error cannot. */
+/** The databases a newer build has closed to upgrade them, which only a reload opens again. */
+const upgraded = new WeakSet<IDBDatabase>();
+
+/**
+ * Starts a transaction, or says that a newer build closed the database, as the browser's own error
+ * cannot. One closed for any other reason, such as its data being cleared, gives that error.
+ */
 const begin = (
     database: IDBDatabase,
     names: readonly string[],
@@ -80,8 +86,7 @@ const begin = (
     try {
         return database.transaction(names, mode);
     } catch (error) {
-        if (error instanceof DOMException && error.name === 'InvalidStateError')
-            throw new Error(REPLACED, { cause: error });
+        if (upgraded.has(database)) throw new Error(REPLACED, { cause: error });
         throw error;
     }
 };
@@ -327,7 +332,9 @@ export const openStore = async (
     database.onversionchange = (event) => {
         store.close();
         // A deleted database is no newer build, so only an upgrade is told.
-        if (event.newVersion !== null && event.newVersion > database.version) tell('closed');
+        if (event.newVersion === null || event.newVersion <= database.version) return;
+        upgraded.add(database);
+        tell('closed');
     };
     return store;
 };
