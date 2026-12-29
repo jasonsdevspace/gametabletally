@@ -6,7 +6,7 @@ import {
     useFocusAfterDraw,
     useStatus,
 } from '@jasonsdevspace/design-kit/react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { listOf } from '../joined-names.js';
 import type { Play, StepValue } from '../play/play.js';
@@ -605,6 +605,40 @@ const CountsView = ({
 const SETTLE = 700;
 
 /**
+ * Says words once the presses or the typing that changed them rest, as the status line lets words
+ * settle, or nothing while they are null. Words not yet said by then are let go where they change
+ * again, turn null or the screen goes. They are marked said only as they are put on the line, so
+ * words the line dropped are said with the next change, and the same words are not said again.
+ * Gives a way to mark words as said, for a caller that says them itself or wants them said again.
+ */
+const useSettled = (
+    words: string | null,
+    say: ReturnType<typeof useStatus>,
+    /** The words taken as said before any are. */
+    first = ''
+): ((words: string) => void) => {
+    const said = useRef(first);
+    useEffect(() => {
+        if (words === null || said.current === words) return undefined;
+        let live = true;
+        say(
+            () => {
+                if (!live || said.current === words) return null;
+                said.current = words;
+                return words;
+            },
+            { settle: SETTLE }
+        );
+        return () => {
+            live = false;
+        };
+    }, [words, say]);
+    return useCallback((now) => {
+        said.current = now;
+    }, []);
+};
+
+/**
  * The bid the dealer cannot make, shown once every other player has entered a bid this round, so
  * a 0 shown at the start is not taken for a bid, or once focus moves into the dealer's stepper,
  * and always while the dealer's bid is it, which holds the bids. A press or a count typed that
@@ -638,24 +672,11 @@ const useBarred = ({
     const shown = now.blocked || focusedAt === index || others.every(counts.entered);
     const words = shown ? now.words : '';
     const { blocked } = now;
-    // The words as last said, so they are said once for each time the dealer lands on the bid.
-    const spoken = useRef('');
+    const markSaid = useSettled(blocked ? words : null, say);
+    // Forgotten once the dealer leaves the bid, so the words are said each time they land on it.
     useEffect(() => {
-        if (!blocked) spoken.current = '';
-        if (!blocked || spoken.current === words) return undefined;
-        let live = true;
-        say(
-            () => {
-                if (!live || spoken.current === words) return null;
-                spoken.current = words;
-                return words;
-            },
-            { settle: SETTLE }
-        );
-        return () => {
-            live = false;
-        };
-    }, [words, blocked, say]);
+        if (!blocked) markSaid('');
+    }, [blocked, markSaid]);
     const onDealerFocus = () => {
         setFocusedAt(index);
     };
@@ -707,29 +728,10 @@ export const WizardRound = ({
     const barred = useBarred({ game, playing, dealer, counts, nameOf, phase, say });
     const { blocked } = barred;
 
-    // The tricks still to enter, as last said, so the same words are not said again. A press or a
-    // count typed says them once the presses or the typing rest, as the status line lets words
-    // settle. Words not yet said by then are let go where the tricks change again, the round moves
-    // to another step or the screen goes, and the words are marked said only as they are put on the
-    // line, so words the line dropped are said with the next change.
-    const spoken = useRef(left);
-    useEffect(() => {
-        if (phase !== 'tricks' || spoken.current === left) return undefined;
-        let live = true;
-        say(
-            () => {
-                if (!live || spoken.current === left) return null;
-                spoken.current = left;
-                return left;
-            },
-            { settle: SETTLE }
-        );
-        return () => {
-            live = false;
-        };
-    }, [left, phase, say]);
+    // The tricks still to enter, said as they change, and not as the round opens on them.
+    const markSaid = useSettled(phase === 'tricks' ? left : null, say, left);
     const sayInstead = (words: string, after: string) => {
-        spoken.current = after;
+        markSaid(after);
         say(words);
     };
 
