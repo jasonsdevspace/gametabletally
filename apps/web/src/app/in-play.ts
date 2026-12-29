@@ -1,10 +1,10 @@
 import { GAMES } from '@gametabletally/scoring';
 
+import { listOf } from '../joined-names.js';
 import { type GameInPlay, isChanging } from '../play/play.js';
 import type { Refused } from '../play/refused.js';
 import { knowsGame } from '../play/steps.js';
-import { listOf } from '../website/games.js';
-import { nameIn } from './opened-game.js';
+import { nameIn } from './player-names.js';
 
 /**
  * A game the start screen lists: its name, the round it is at and whose turn it is, in words, to

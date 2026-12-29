@@ -1,9 +1,9 @@
 import { useId, useMemo } from 'react';
 
+import { listOf } from '../joined-names.js';
 import { Link } from '../navigation.js';
 import { hrefOf } from '../routes.js';
 import type { SavedGame } from '../store/format.js';
-import { listOf } from '../website/games.js';
 import { hasGameInPlay, recordOf, rounded } from './record.js';
 
 /*

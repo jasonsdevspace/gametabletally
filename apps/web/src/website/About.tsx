@@ -3,10 +3,10 @@ import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
 import { ThemeSwitch } from '@jasonsdevspace/design-kit/react';
 import { useEffect, useRef } from 'react';
 
+import { listOf } from '../joined-names.js';
 import { Link } from '../navigation.js';
 import { hrefOf } from '../routes.js';
 import { Backup } from './Backup.js';
-import { listOf } from './games.js';
 import { NOT_AFFILIATED, Website } from './Website.js';
 
 /** The GitHub profile of the app's maker, which the about page links to. */

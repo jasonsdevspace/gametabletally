@@ -3,15 +3,15 @@ import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 import { Button, useBusy, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useState } from 'react';
 
+import { listOf } from '../joined-names.js';
 import { Link, navigate, usePlace } from '../navigation.js';
 import { type GameInPlay, isChanging, type Play, stepAfter, type StepValue } from '../play/play.js';
 import { type DraftRound, playingIn, read, stepsOf, toDraftRound, withOut } from '../play/steps.js';
 import { atRound, changedFrom, hrefOf } from '../routes.js';
 import type { SavedStep } from '../store/format.js';
 import { refusalOf } from '../store/store.js';
-import { listOf } from '../website/games.js';
 import { Dock } from './frame-places.js';
-import { nameIn } from './opened-game.js';
+import { nameIn } from './player-names.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
 import { spokenOf } from './ScoreHeader.js';
 import type { Summary } from './summary.js';

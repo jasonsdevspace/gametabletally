@@ -7,11 +7,11 @@ import {
 } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { listOf } from '../joined-names.js';
 import { type Play, previewWith, stepAfter } from '../play/play.js';
 import { type DraftRound, playingIn } from '../play/steps.js';
 import { isRecord, type SavedStep } from '../store/format.js';
-import { listOf } from '../website/games.js';
-import { nameIn } from './opened-game.js';
+import { nameIn } from './player-names.js';
 import {
     canSkip,
     type GameWithDraft,

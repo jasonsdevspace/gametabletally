@@ -10,7 +10,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { type Play, stepAfter } from '../play/play.js';
 import { isRecord } from '../store/format.js';
-import { nameIn } from './opened-game.js';
+import { nameIn } from './player-names.js';
 import {
     canSkip,
     type GameWithDraft,

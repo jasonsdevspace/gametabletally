@@ -7,6 +7,7 @@ import { changedFrom, changingRoundOf, hrefOf, roundIn } from '../routes.js';
 import type { SavedGame, SavedStep } from '../store/format.js';
 import { useKeepAwake } from './awake.js';
 import { Contained } from './contained.js';
+import { useDiscard } from './discard.js';
 import { ENTRIES, fetchGameAhead, RULES_PANEL } from './entries.js';
 import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
@@ -14,7 +15,7 @@ import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opene
 import { refusedWords } from './refused-words.js';
 import type { GameWithDraft } from './round.js';
 import { RulesAgain } from './rules-failed.js';
-import { type Summary, useDiscard, useSummary } from './summary.js';
+import { type Summary, useSummary } from './summary.js';
 import { Unsaved } from './unsaved.js';
 
 /*

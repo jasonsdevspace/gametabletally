@@ -2,10 +2,10 @@ import { GAMES } from '@gametabletally/scoring';
 import { SkipLink } from '@jasonsdevspace/design-kit/react';
 import type { ReactNode } from 'react';
 
+import { listOf } from '../joined-names.js';
 import { MARK } from '../mark.js';
 import { Link } from '../navigation.js';
 import { hrefOf, isUnder, type RouteName } from '../routes.js';
-import { listOf } from './games.js';
 
 /**
  * The website's frame, around the pages a visitor reads before they keep score: the first visit,

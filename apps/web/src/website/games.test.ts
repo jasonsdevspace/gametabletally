@@ -1,7 +1,7 @@
 import { GAMES } from '@gametabletally/scoring';
 import { describe, expect, it } from 'vitest';
 
-import { cardOf, listOf, playersOf } from './games.js';
+import { cardOf, playersOf } from './games.js';
 
 describe("the website's words for each game", () => {
     it.each(GAMES.map((game) => [game.name, game.id] as const))(
@@ -20,12 +20,5 @@ describe("the website's words for each game", () => {
     it('says how many play, with or without a limit', () => {
         expect(playersOf({ minPlayers: 2, maxPlayers: 8 })).toBe('2 to 8 players');
         expect(playersOf({ minPlayers: 3, maxPlayers: null })).toBe('3 or more players');
-    });
-
-    it('joins names with commas and the last by its word', () => {
-        expect(listOf(['Flip 7', 'Skyjo', 'Wizard'], 'or')).toBe('Flip 7, Skyjo or Wizard');
-        expect(listOf(['Flip 7', 'Skyjo'], 'and')).toBe('Flip 7 and Skyjo');
-        expect(listOf(['Flip 7'], 'and')).toBe('Flip 7');
-        expect(listOf([], 'and')).toBe('');
     });
 });
