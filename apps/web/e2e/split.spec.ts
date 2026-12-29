@@ -1,8 +1,9 @@
 import { ENTRY_FILES, SCREEN_FILES } from '../src/own-files.js';
 import { hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { scriptHolding } from './built.js';
-import { audit, expect, messages, type Page, seed, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { scriptOf } from './built.js';
+import { openAt, openSaved, playersNamed, savedGame, saveOnPhone } from './games.js';
+import { audit, expect, messages, type Page, test } from './support.js';
 
 /*
  * Each screen's code loads when the screen is first opened: a game loads its own round entry and
@@ -10,38 +11,19 @@ import { audit, expect, messages, type Page, seed, test } from './support.js';
  * file has gone from the server offers the reload that brings the newer version.
  */
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
 /** A game of the kind given, at the first seat of its first round. */
-const game = (kind: 'flip-7' | 'skyjo' | 'wizard'): SavedGame => ({
-    id: 'g-1',
-    game: kind,
-    rules: 1,
-    options: {},
-    players: NAMES.map((name) => name.toLowerCase()),
-    rounds: [],
-    draft: {
-        index: 0,
-        round: { entries: {}, out: [] },
-        step: { part: kind === 'wizard' ? 'bid' : 'entry', player: 'ann' },
-    },
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-});
-
-/** The address of the built script holding a source file, which the build test holds exists. */
-const scriptOf = (source: string): string => {
-    const path = scriptHolding(source);
-    if (!path) throw new Error(`No built script holds ${source}.`);
-    return path;
-};
+const game = (kind: 'flip-7' | 'skyjo' | 'wizard'): SavedGame =>
+    savedGame({
+        game: kind,
+        players: ['ann', 'ben', 'cat'],
+        draft: {
+            index: 0,
+            round: { entries: {}, out: [] },
+            step: { part: kind === 'wizard' ? 'bid' : 'entry', player: 'ann' },
+        },
+    });
 
 /** Every script the page asks for from now on, by its address. */
 const scriptsAskedFor = (page: Page): string[] => {
@@ -55,23 +37,17 @@ const scriptsAskedFor = (page: Page): string[] => {
 const tab = (page: Page, name: string) =>
     page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name, exact: true });
 
-/** The start screen of the app, taken over, with the players saved and the games given. */
-const openPlay = async (page: Page, games: readonly SavedGame[] = []) => {
-    await page.goto('/');
-    await seed(page, games, NAMES.map(player));
-    await page.goto(hrefOf('play'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
-};
+/** The start screen of the app, taken over, with the players saved. */
+const openPlay = (page: Page) => openSaved(page, hrefOf('play'), { players: PLAYERS });
 
 for (const kind of ['flip-7', 'skyjo', 'wizard'] as const)
     test(`loads only the round entry of a game of ${kind}, and fetches the scores as it opens`, async ({
         page,
     }) => {
-        await page.goto('/');
-        await seed(page, [game(kind)], NAMES.map(player));
+        // What is asked for is heard from the page this is about, not the one before it.
+        await saveOnPhone(page, { games: [game(kind)], players: PLAYERS });
         const asked = scriptsAskedFor(page);
-        await page.goto(hrefOf('game', 'g-1'));
-        await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+        await openAt(page, hrefOf('game', 'g-1'));
         await expect.poll(() => asked).toContain(scriptOf(ENTRY_FILES[kind]));
         await expect.poll(() => asked).toContain(scriptOf(SCREEN_FILES.scores));
         for (const other of Object.values(ENTRY_FILES).filter((file) => file !== ENTRY_FILES[kind]))
@@ -81,10 +57,9 @@ for (const kind of ['flip-7', 'skyjo', 'wizard'] as const)
 test('fetches the game in play and its round entry as the start screen offers it', async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [game('skyjo')], NAMES.map(player));
+    await saveOnPhone(page, { games: [game('skyjo')], players: PLAYERS });
     const asked = scriptsAskedFor(page);
-    await page.goto(hrefOf('play'));
+    await openAt(page, hrefOf('play'));
     await expect(page.getByRole('link', { name: /^Continue the game/ })).toBeVisible();
     await expect.poll(() => asked).toContain(scriptOf(SCREEN_FILES.game));
     await expect.poll(() => asked).toContain(scriptOf(ENTRY_FILES.skyjo));

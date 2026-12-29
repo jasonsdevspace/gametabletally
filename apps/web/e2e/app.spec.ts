@@ -1,8 +1,8 @@
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, type Page, seed, smallTargets, test } from './support.js';
+import { buildGame, openSaved, playersNamed } from './games.js';
+import { audit, expect, type Page, smallTargets, test } from './support.js';
 
 /*
  * The app's frame and its start screen, as deployed: the game in play offered to continue, the tab
@@ -10,24 +10,18 @@ import { audit, buildGame, expect, type Page, seed, smallTargets, test } from '.
  * on a desktop and a phone profile in each theme.
  */
 
-const player = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
 /** The start screen with a game of Wizard in play, Ben's bid next. */
 const withGameInPlay = async (page: Page) => {
     const game = await buildGame(
-        { id: 'g-wizard', game: 'wizard', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
+        { id: 'g-wizard', game: 'wizard', players: ['ann', 'ben', 'cat'] },
         async (model) => {
             await model.enter('g-wizard', 1);
         }
     );
-    await page.goto('/');
-    await seed(page, [game], [player('ann', 'Ann'), player('ben', 'Ben'), player('cat', 'Cat')]);
-    await page.goto(hrefOf('play'));
+    await openSaved(page, hrefOf('play'), {
+        games: [game],
+        players: playersNamed(['Ann', 'Ben', 'Cat']),
+    });
 };
 
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Sections' });

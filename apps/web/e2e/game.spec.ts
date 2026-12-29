@@ -1,8 +1,9 @@
 import type { Locator } from '@playwright/test';
 
 import { hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, expect, messages, type Page, seed, smallTargets, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { openSaved, playersNamed, savedGame } from './games.js';
+import { audit, expect, messages, type Page, smallTargets, test } from './support.js';
 
 /*
  * The game in play, as deployed: a round of Flip 7 entered player by player on a phone by tapping
@@ -12,38 +13,23 @@ import { audit, expect, messages, type Page, seed, smallTargets, test } from './
  * summary after each entry and each save, with its Undo, clear of the keys at twice the text size.
  */
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
 /** A game of Flip 7 or Skyjo with the rounds given saved, at the first seat of the next round. */
-const game = (kind: 'flip-7' | 'skyjo', rounds: readonly unknown[] = []): SavedGame => ({
-    id: 'g-1',
-    game: kind,
-    rules: 1,
-    options: {},
-    players: NAMES.map((name) => name.toLowerCase()),
-    rounds,
-    draft: {
-        index: rounds.length,
-        round: { entries: {}, out: [] },
-        step: { part: 'entry', player: 'ann' },
-    },
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-});
+const game = (kind: 'flip-7' | 'skyjo', rounds: readonly unknown[] = []): SavedGame =>
+    savedGame({
+        game: kind,
+        players: ['ann', 'ben', 'cat'],
+        rounds,
+        draft: {
+            index: rounds.length,
+            round: { entries: {}, out: [] },
+            step: { part: 'entry', player: 'ann' },
+        },
+    });
 
-const open = async (page: Page, saved: SavedGame = game('flip-7')) => {
-    await page.goto('/');
-    await seed(page, [saved], NAMES.map(player));
-    await page.goto(hrefOf('game', saved.id));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
-};
+const open = (page: Page, saved: SavedGame = game('flip-7')) =>
+    openSaved(page, hrefOf('game', saved.id), { games: [saved], players: PLAYERS });
 
 const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 

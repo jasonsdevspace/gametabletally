@@ -2,14 +2,13 @@ import { GAMES } from '@gametabletally/scoring';
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf, newGameOf } from '../src/routes.js';
-import type { SavedPlayer } from '../src/store/format.js';
+import { openAt, openSaved, playersNamed } from './games.js';
 import {
     audit,
     doubleTheText,
     expect,
     messages,
     type Page,
-    seed,
     smallTargets,
     test,
 } from './support.js';
@@ -23,13 +22,6 @@ import {
  */
 
 const NAMES = ['Ann', 'Ben', 'Cat', 'Dan'];
-
-const player = (id: string, name: string): SavedPlayer => ({
-    id,
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
 
 const nameField = (page: Page) => page.getByRole('textbox', { name: "A new player's name" });
 
@@ -45,13 +37,7 @@ const seated = (page: Page) =>
 
 /** The new game screen with saved players, from the start screen's link for a game. */
 const fromTheLink = async (page: Page, game: string) => {
-    await page.goto('/');
-    await seed(
-        page,
-        [],
-        NAMES.map((name) => player(name.toLowerCase(), name))
-    );
-    await page.goto(hrefOf('play'));
+    await openSaved(page, hrefOf('play'), { players: playersNamed(NAMES) });
     await page.locator(`a[data-game="${game}"]`).click();
     await expect(page).toHaveURL(newGameOf(game));
     await expect(page.getByRole('group', { name: 'Saved players' })).toBeVisible();
@@ -78,7 +64,7 @@ for (const game of GAMES)
         await expect(page).toHaveURL(/\/game\/\?id=[\w-]+$/);
         // The start screen now offers the new game to continue, at the first seat's turn, or at
         // the bids of a game whose round takes every player's bid on one screen.
-        await page.goto(hrefOf('play'));
+        await openAt(page, hrefOf('play'));
         await expect(page.getByRole('heading', { name: 'Game in play' })).toBeVisible();
         await expect(page.getByText(game.name, { exact: true }).first()).toBeVisible();
         await expect(page.getByText(/^(Ann's score|The bids) (is|are) next\.$/)).toBeVisible();

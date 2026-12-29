@@ -1,6 +1,7 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { buildGame, openSaved, playersNamed } from './games.js';
+import { audit, expect, messages, type Page, test } from './support.js';
 
 /*
  * A game of Wizard, as deployed: the one test that plays a game through on a phone, with six
@@ -13,13 +14,6 @@ import { audit, buildGame, expect, messages, type Page, seed, test } from './sup
 
 const NAMES = ['Ann', 'Ben', 'Cat', 'Dee', 'Eve', 'Fay'];
 
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 const eyebrow = (page: Page) => page.locator('.gtt-wizard-title .dk-eyebrow');
 
@@ -27,9 +21,7 @@ test('plays a game of Wizard with six players through, from its start to its rec
     page,
 }, info) => {
     test.skip(info.project.name !== 'phone', 'A game is played on a phone.');
-    await page.goto('/');
-    await seed(page, [], NAMES.map(player));
-    await page.goto(hrefOf('play'));
+    await openSaved(page, hrefOf('play'), { players: playersNamed(NAMES) });
     await page.locator('a[data-game="wizard"]').click();
     await expect(page).toHaveURL(newGameOf('wizard'));
     for (const name of NAMES) await page.getByRole('button', { name: `Add ${name}` }).click();
@@ -96,29 +88,26 @@ const tricksOf = (ids: readonly string[], took: (at: number) => number) =>
 /** A game of Wizard with three players and one round saved, Ann bidding one and taking it. */
 const oneRound = (): Promise<SavedGame> => {
     const ids = ['ann', 'ben', 'cat'];
-    return buildGame(
-        { id: 'g-1', game: 'wizard', rules: 1, options: {}, players: ids },
-        async (model) => {
-            await model.enterAll(
-                'g-1',
-                zeroBids(ids, (at) => (at === 0 ? 1 : 0))
-            );
-            await model.saveRound(
-                'g-1',
-                undefined,
-                tricksOf(ids, (at) => (at === 0 ? 1 : 0))
-            );
-        }
-    );
+    return buildGame({ game: 'wizard', players: ids }, async (model) => {
+        await model.enterAll(
+            'g-1',
+            zeroBids(ids, (at) => (at === 0 ? 1 : 0))
+        );
+        await model.saveRound(
+            'g-1',
+            undefined,
+            tricksOf(ids, (at) => (at === 0 ? 1 : 0))
+        );
+    });
 };
 
 test('opens a saved round again with its bids and its tricks, and saves a change to them', async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [await oneRound()], ['Ann', 'Ben', 'Cat'].map(player));
-    await page.goto(hrefOf('scores', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('scores', 'g-1'), {
+        games: [await oneRound()],
+        players: playersNamed(['Ann', 'Ben', 'Cat']),
+    });
     await page.getByRole('button', { name: 'Change Round 1' }).click();
     await expect(page.locator('#bid-ann')).toHaveValue('1');
     await dock(page).getByRole('button', { name: 'Save the bids' }).click();
@@ -137,17 +126,11 @@ test('shows the error of a count typed past its range and of one left blank, wit
     page,
 }) => {
     const ids = ['ann', 'ben', 'cat'];
-    const fresh = await buildGame({
-        id: 'g-1',
-        game: 'wizard',
-        rules: 1,
-        options: {},
-        players: ids,
+    const fresh = await buildGame({ game: 'wizard', players: ids });
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [fresh],
+        players: playersNamed(['Ann', 'Ben', 'Cat']),
     });
-    await page.goto('/');
-    await seed(page, [fresh], ['Ann', 'Ben', 'Cat'].map(player));
-    await page.goto(hrefOf('game', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
     const ann = page.getByRole('spinbutton', { name: 'Ann deals, bid', exact: true });
     await ann.fill('7');
     await ann.press('Tab');

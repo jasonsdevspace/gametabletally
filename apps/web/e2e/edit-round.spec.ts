@@ -1,15 +1,7 @@
 import { hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import {
-    audit,
-    buildGame,
-    expect,
-    messages,
-    type Page,
-    seed,
-    smallTargets,
-    test,
-} from './support.js';
+import type { SavedGame } from '../src/store/format.js';
+import { buildGame, hand, openAt, openSaved, playersNamed } from './games.js';
+import { audit, expect, messages, type Page, smallTargets, test } from './support.js';
 
 /*
  * An earlier round changed from the scores page, as deployed: each saved round's heading opens it
@@ -19,38 +11,26 @@ import {
  * the round's heading each time.
  */
 
-const NAMES = ['Ann', 'Ben', 'Cat'];
-
-const player = (name: string): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-});
-
-const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
 /** A game of Flip 7 with three rounds saved and the fourth not yet begun. */
 const threeRounds = (): Promise<SavedGame> =>
-    buildGame(
-        { id: 'g-1', game: 'flip-7', rules: 1, options: {}, players: ['ann', 'ben', 'cat'] },
-        async (model) => {
-            for (const round of [
-                [hand([3]), hand([4]), hand([5])],
-                [hand([6]), hand([7]), hand([8])],
-                [hand([1]), hand([2]), hand([9])],
-            ]) {
-                for (const one of round) await model.enter('g-1', one);
-                await model.saveRound('g-1');
-            }
+    buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        for (const round of [
+            [hand([3]), hand([4]), hand([5])],
+            [hand([6]), hand([7]), hand([8])],
+            [hand([1]), hand([2]), hand([9])],
+        ]) {
+            for (const one of round) await model.enter('g-1', one);
+            await model.saveRound('g-1');
         }
-    );
+    });
 
 const openScores = async (page: Page) => {
-    await page.goto('/');
-    await seed(page, [await threeRounds()], NAMES.map(player));
-    await page.goto(hrefOf('scores', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('scores', 'g-1'), {
+        games: [await threeRounds()],
+        players: PLAYERS,
+    });
     await expect(page.getByRole('list', { name: 'Standings' })).toBeVisible();
 };
 
@@ -160,7 +140,7 @@ test('leaves the round as it was when the change is let go, and goes back to its
     await dock(page).getByRole('button', { name: 'Cancel the change to round 2' }).click();
     await expect(heading(page, 2)).toBeFocused();
     await expect(row(page, 'Ann')).toContainText('Ann, 10 in all');
-    await page.goto(hrefOf('game', 'g-1'));
+    await openAt(page, hrefOf('game', 'g-1'));
     await expect(bar(page)).toHaveText('Game in play');
     await expect(key(page, '12')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -183,10 +163,10 @@ test('says a change the rules refuse in words, and does not save it', async ({ p
 test('says why a round cannot be opened while the round in play holds an entry', async ({
     page,
 }) => {
-    await page.goto('/');
-    await seed(page, [await threeRounds()], NAMES.map(player));
-    await page.goto(hrefOf('game', 'g-1'));
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [await threeRounds()],
+        players: PLAYERS,
+    });
     await key(page, '4').click();
     await dock(page).getByRole('link', { name: 'Scores' }).click();
     await heading(page, 1).click();

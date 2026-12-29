@@ -3,16 +3,16 @@ import type { Locator } from '@playwright/test';
 
 import { RULES_FILES, RULES_PANEL_FILE } from '../src/own-files.js';
 import { changingRoundOf, hrefOf } from '../src/routes.js';
-import type { SavedGame, SavedPlayer } from '../src/store/format.js';
-import { scriptHolding } from './built.js';
+import type { SavedGame } from '../src/store/format.js';
+import { scriptOf } from './built.js';
+import { buildGame, openAt, openSaved, playersNamed, ready, saveOnPhone } from './games.js';
 import {
     audit,
-    buildGame,
     doubleTheText,
     expect,
     fontsReady,
     type Page,
-    seed,
+    recordLine,
     splitWords,
     test,
 } from './support.js';
@@ -26,18 +26,13 @@ import {
 
 const IDS = ['ann', 'ben', 'cat'];
 
-const PLAYERS = ['Ann', 'Ben', 'Cat'].map((name): SavedPlayer => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-}));
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
 type Kind = keyof typeof RULES_FILES;
 type Build = NonNullable<Parameters<typeof buildGame>[1]>;
 
 const newGame = (kind: Kind, build?: Build, options: SavedGame['options'] = {}) =>
-    buildGame({ id: 'g-1', game: kind, rules: 1, options, players: IDS }, build);
+    buildGame({ game: kind, options, players: IDS }, build);
 
 /** Saves whole rounds of Wizard, in which every bid is nothing and Ann takes every trick. */
 const wizardRounds =
@@ -71,14 +66,9 @@ const NEEDS_CONNECTION =
 /** What the toast says of the panel's own file, which has no Try again button beside it. */
 const PRESS_AGAIN = `${NOT_SHOWN} Press Rules to try again.`;
 
-const ready = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
-
 /** Saves a game on the phone and opens it from the start screen, as a table goes on with one. */
 const openGame = async (page: Page, game: SavedGame) => {
-    await page.goto('/');
-    await seed(page, [game], PLAYERS);
-    await page.goto(hrefOf('play'));
-    await ready(page);
+    await openSaved(page, hrefOf('play'), { games: [game], players: PLAYERS });
     await page.getByRole('link', { name: /^Continue the game/ }).click();
     await expect(rules(page)).toBeVisible();
 };
@@ -349,11 +339,11 @@ test.describe('with the worker', () => {
     test.use({ serviceWorkers: 'allow' });
 
     test('opens the rules with the connection off after one visit', async ({ page, context }) => {
-        await page.goto('/');
-        await seed(page, [await newGame('wizard')], PLAYERS);
+        // The worker is waited for before the connection goes, so the page opens after that.
+        await saveOnPhone(page, { games: [await newGame('wizard')], players: PLAYERS });
         await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
         await context.setOffline(true);
-        await page.goto(hrefOf('game', 'g-1'));
+        await openAt(page, hrefOf('game', 'g-1'));
         await openRules(page);
         await expect(
             panel(page).getByRole('heading', { name: 'Wizards and Jesters' })
@@ -361,25 +351,8 @@ test.describe('with the worker', () => {
     });
 });
 
-/** The address of the built script holding a source file. */
-const scriptOf = (source: string): string => {
-    const path = scriptHolding(source);
-    if (!path) throw new Error(`No built script holds ${source}.`);
-    return path;
-};
-
 /** Everything the panel's own status line says from now on, in order. */
-const heardIn = async (page: Page) => {
-    await page.locator('dialog [role="log"]').evaluate((line) => {
-        const said: string[] = [];
-        new MutationObserver((changes) => {
-            for (const { addedNodes } of changes)
-                for (const node of addedNodes) said.push(node.textContent ?? '');
-        }).observe(line, { childList: true });
-        Object.assign(window, { saidInPanel: said });
-    });
-    return () => page.evaluate((): unknown => Reflect.get(window, 'saidInPanel'));
-};
+const heardIn = (page: Page) => recordLine(page, page.locator('dialog [role="log"]'));
 
 test('opens at once while the words are on their way, and says so, with focus kept on its title', async ({
     page,
@@ -680,18 +653,11 @@ for (const width of [320, 360, 390])
         page,
     }) => {
         await page.setViewportSize({ width, height: 640 });
-        await page.goto('/');
-        await seed(
-            page,
-            [
-                await newGame('wizard', async (model) => {
-                    await wizardRounds(12)(model);
-                    await model.reopen('g-1', 11);
-                }),
-            ],
-            PLAYERS
-        );
-        await page.goto(changingRoundOf('g-1', 11));
+        const game = await newGame('wizard', async (model) => {
+            await wizardRounds(12)(model);
+            await model.reopen('g-1', 11);
+        });
+        await openSaved(page, changingRoundOf('g-1', 11), { games: [game], players: PLAYERS });
         await expect(rules(page)).toBeVisible();
         const bar = page.getByRole('heading', { level: 1 });
         await expect(bar).toHaveText('Changing round 12');

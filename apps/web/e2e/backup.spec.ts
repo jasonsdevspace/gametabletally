@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 import { hrefOf } from '../src/routes.js';
 import { DATABASE, GAMES } from '../src/store/store.js';
-import { audit, buildGame, expect, messages, type Page, seed, test } from './support.js';
+import { buildGame, openAt, openSaved } from './games.js';
+import { audit, expect, messages, type Page, test } from './support.js';
 
 /*
  * Saving every game to a file and restoring from one, on the about page: a file saved in one
@@ -37,16 +38,8 @@ test('saves every game to a file in one browser and restores it in another, by k
     page,
     browser,
 }) => {
-    const game = await buildGame({
-        id: 'g-moved',
-        game: 'flip-7',
-        rules: 1,
-        options: {},
-        players: ['ann', 'ben'],
-    });
-    await page.goto('/');
-    await seed(page, [game]);
-    await page.goto(hrefOf('about'));
+    const game = await buildGame({ id: 'g-moved', game: 'flip-7', players: ['ann', 'ben'] });
+    await openSaved(page, hrefOf('about'), { games: [game] });
     const save = page.getByRole('button', { name: 'Save to a file' });
     await expect(save).toBeVisible();
     await expect(page.getByText(/agreed to keep your games/)).toBeVisible();
@@ -70,7 +63,7 @@ test('saves every game to a file in one browser and restores it in another, by k
     const other = await browser.newContext();
     try {
         const second = await other.newPage();
-        await second.goto(hrefOf('about'));
+        await openAt(second, hrefOf('about'));
         const restore = second.getByRole('button', { name: 'Restore from a file' });
         await restore.focus();
         const [chooser] = await Promise.all([
@@ -88,7 +81,7 @@ test('saves every game to a file in one browser and restores it in another, by k
 test('says why a file that is not one of the app’s was not read, and changes nothing', async ({
     page,
 }) => {
-    await page.goto(hrefOf('about'));
+    await openAt(page, hrefOf('about'));
     const [chooser] = await Promise.all([
         page.waitForEvent('filechooser'),
         page.getByRole('button', { name: 'Restore from a file' }).click(),
