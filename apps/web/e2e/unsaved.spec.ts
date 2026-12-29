@@ -1,38 +1,24 @@
-import type { SavedGame } from '../src/store/format.js';
-import { audit, expect, seed, test } from './support.js';
+import { openSaved, playersNamed, savedGame } from './games.js';
+import { audit, expect, test } from './support.js';
 
 /*
  * A save the phone refuses, in a browser, where the alert that says so comes at the end of a
  * round's keys and the screen scrolls under the dock.
  */
 
-const PLAYERS = ['Ann', 'Ben', 'Cat'].map((name) => ({
-    id: name.toLowerCase(),
-    name,
-    added: '2026-11-01T10:00:00Z',
-    removed: false,
-}));
+const PLAYERS = playersNamed(['Ann', 'Ben', 'Cat']);
 
-const GAME: SavedGame = {
-    id: 'g-1',
+const GAME = savedGame({
     game: 'flip-7',
-    rules: 1,
-    options: {},
     players: PLAYERS.map(({ id }) => id),
-    rounds: [],
     draft: { index: 0, round: { entries: {}, out: [] }, step: { part: 'entry', player: 'ann' } },
-    started: '2026-11-14T10:00:00Z',
-    changed: '2026-11-14T10:00:00Z',
-};
+});
 
 test('brings Try again into view on a small phone as a save is refused, and saves from it', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto('/');
-    await seed(page, [GAME], PLAYERS);
-    await page.goto('/game/?id=g-1');
-    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await openSaved(page, '/game/?id=g-1', { games: [GAME], players: PLAYERS });
     const next = page.getByRole('button', { name: 'Next: Ben' });
     await expect(next).toBeVisible();
     await page.evaluate(() => {
