@@ -172,23 +172,51 @@ Each screen's code loads when the screen is first opened, as
 4. Is given a budget in `apps/web/e2e/build.spec.ts`.
 5. Is never imported directly, which a test holds.
 
-### Adding a game's rules
+### Adding a game
 
-Every game the scoring package scores has a page of its rules, and a test fails for one with none.
-The page is a screen of the website, added as above:
+A game is its scoring rules, a way to enter its round and a page of its rules. The page is a screen
+of the website, added as above. A new game:
 
-1. Its route is named `rules-` and the game's id, its path is `/rules/`, the id and a slash, and its
-   title is the game's name and "rules".
-2. Its module exports the game's words, as a function of the options a game is played by, and gives
-   them to `apps/web/src/website/GameRules.tsx` for the page. `RulesSections.tsx` beside it sets
-   them under the same headings as every other game's, on the page and in the panel over a round.
-3. The module reads the players, the target score and the options' names from the scoring package,
-   as `SkyjoRules.tsx` and `WizardRules.tsx` do, and a test fails where the page lacks them.
-4. Its worked example and what it says of a tie get a test of their own in `rules.test.tsx`.
-5. Its address goes in the two lists in `apps/web/src/crawlers.test.ts`.
-6. Its words are loaded for the panel by `apps/web/src/app/entries.ts` and named in `RULES_FILES` in
-   `apps/web/src/own-files.ts`. `played-words.test.tsx` takes them in its `WORDS`, and a way to
-   score the game up to its target in `overAt`, and then holds them for every target score.
+1. Has its scoring rules in a file of its own in `packages/scoring/src`, as `skyjo.ts` is, listed in
+   `RULES` in `score.ts` beside it. What the app reads of them, such as the type of an entry, is
+   exported from `index.ts`.
+2. Has its cases in `packages/scoring/cases`, in a folder named by the game's id and a file named by
+   the version of its rules, such as `skyjo/1.json`, and its options in `packages/scoring/options`
+   in the same way. `cases.test.ts` and `options.test.ts` in `packages/scoring/src` list them.
+3. Has its answers written to `packages/scoring/released` by
+   `npm run pin-cases -w @gametabletally/scoring`, and listed in `released.test.ts` beside its
+   cases.
+4. Has the steps of its round in `apps/web/src/play/steps.ts`. A step of a new kind also goes in
+   `apps/web/src/store/format.ts`, has its words in `apps/web/src/app/in-play.ts` and is described
+   in [docs/saved-games.md](docs/saved-games.md).
+5. Has its round entry in a file of its own in `apps/web/src/app`, as `skyjo-round.tsx` is, loaded
+   in `ENTRIES` in `apps/web/src/app/entries.ts` and named in `ENTRY_FILES` in
+   `apps/web/src/own-files.ts`.
+6. Is chosen by `screenOf` and drawn by `RoundFor` in `apps/web/src/app/GameScreen.tsx`.
+   `every-game.test.tsx` beside it starts every game, and fails for one whose round it cannot find.
+7. Has a route for its rules named `rules-` and the game's id, whose path is `/rules/`, the id and a
+   slash, and whose title is the game's name and "rules". The address goes in the two lists in
+   `apps/web/src/crawlers.test.ts`.
+8. Has a module for that page, which exports the game's words, as a function of the options a game
+   is played by, and gives them to `apps/web/src/website/GameRules.tsx`. `RulesSections.tsx` beside
+   it sets them under the same headings as every other game's, on the page and in the panel over a
+   round. The module reads the players, the target score and the options' names from the scoring
+   package, as `SkyjoRules.tsx` and `WizardRules.tsx` do, and a test fails where the page lacks
+   them.
+9. Has a test of its worked example and of what its page says of a tie in
+   `apps/web/src/website/rules.test.tsx`.
+10. Has its words loaded for the panel in `RULES` in `apps/web/src/app/entries.ts` and named in
+    `RULES_FILES` in `apps/web/src/own-files.ts`. `played-words.test.tsx` takes them in its `WORDS`,
+    and a way to score the game up to its target in `overAt`, and then holds them for every target
+    score.
+11. Has a budget for its round entry in `apps/web/e2e/build.spec.ts`, beside the one for its page of
+    rules, and a browser test in `apps/web/e2e` that plays it.
+12. Has its line and its mark in `CARDS` in `apps/web/src/website/games.ts`, and the ground of its
+    tile in `apps/web/src/styles/app.css`.
+13. Is named in the description in `apps/web/public/manifest.webmanifest`, in this README's opening,
+    its path through the app, its table of games and its trademarks, and in the
+    [scoring package's README](packages/scoring/README.md), which has a section on each game's
+    rules.
 
 ### The mark and the look
 
