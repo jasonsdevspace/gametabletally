@@ -14,7 +14,7 @@ import { Dock } from './frame-places.js';
 import { nameIn } from './opened-game.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
 import { spokenOf } from './ScoreHeader.js';
-import type { Summary } from './summary.js';
+import { type Summary, useLetGo } from './summary.js';
 import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
 
 /*
@@ -321,6 +321,7 @@ export const useRound = ({
     // action the dock's busy words name, apart from a skip, a put back or a change let go.
     const [moving, setMoving] = useState(false);
     const say = useStatus();
+    const letGo = useLetGo(play);
 
     // A saved round opened again from the scores, which its address and so the bar name, and
     // which goes back to its heading there once it is saved or let go.
@@ -356,15 +357,9 @@ export const useRound = ({
         if (held()) return;
         summary.clear();
         setBusy(true);
-        try {
-            await play.dropDraft(id);
-        } catch (error: unknown) {
-            say(refusalOf(error) ?? 'The change could not be let go. Try again.');
-            return;
-        } finally {
-            setBusy(false);
-        }
-        backToScores();
+        const gone = await letGo(id);
+        setBusy(false);
+        if (gone) backToScores();
     };
 
     /**

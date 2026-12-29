@@ -117,6 +117,14 @@ const refusal = async () => {
     expect(document.body).not.toHaveTextContent(/full disk/);
 };
 
+/** Waits for the frame's toast to show the words, for someone who hears nothing. */
+const shownInToast = (words: string) =>
+    waitFor(() => {
+        const toast = document.querySelector('.dk-app-toast [data-shown]');
+        expect(toast).toBeVisible();
+        expect(toast).toHaveTextContent(words);
+    });
+
 describe('an entry the phone could not save', () => {
     it.each([
         ['a technical reason', QUOTA],
@@ -263,7 +271,7 @@ describe('a changed round the phone could not let go', () => {
         phone.refusing = QUOTA;
         for (const _ of ['once', 'twice']) {
             await press(cancel);
-            await heard(appLine(), LET_GO_FAILED);
+            await shownInToast(LET_GO_FAILED);
             expect(screen.getByRole('button', { name: cancel })).toHaveFocus();
         }
         phone.refusing = null;
@@ -285,7 +293,7 @@ describe('a changed round the phone could not let go', () => {
             phone.refusing = QUOTA;
             for (const __ of ['once', 'twice']) {
                 await press(cancel);
-                await heard(appLine(), LET_GO_FAILED);
+                await shownInToast(LET_GO_FAILED);
                 // The same button, never one drawn again, so focus is not lost on the way.
                 expect(button).toHaveFocus();
             }
