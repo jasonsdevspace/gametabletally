@@ -61,15 +61,18 @@ const GamePanel = ({
             </Button>
         </p>
     );
-    // A game the rules refuse has no turn and no round to go on with, so its players tell it from
+    // A game the rules refuse has no turn, so its players and the round it reached tell it from
     // another of the same kind.
     if (game.refused !== null)
         return (
             <li className="dk-panel dk-panel-raised">
-                <h3 className="dk-panel-title">{game.name}</h3>
+                <div className="dk-split">
+                    <h3 className="dk-panel-title">{game.name}</h3>
+                    <p className="dk-note dk-figures">Round {game.round}</p>
+                </div>
                 <p className="dk-note">{game.players}</p>
                 <p>{refusedWords(game.refused, game.name)}</p>
-                {discardGame(` with ${game.players}`)}
+                {discardGame(` with ${game.players}, round ${String(game.round)}`)}
             </li>
         );
     return (

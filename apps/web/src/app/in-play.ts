@@ -81,7 +81,8 @@ export const inPlayOf = (
                 game.saved.players.map((one) => nameIn(names, one)),
                 'and'
             ),
-            round: (game.draft?.index ?? game.saved.rounds.length) + 1,
+            // A game the rules refuse has only the round its record holds.
+            round: ((game.draft ?? game.saved.draft)?.index ?? game.saved.rounds.length) + 1,
             turn: turnOf(game, names),
             changing:
                 game.draft !== null && game.draft.index < game.saved.rounds.length

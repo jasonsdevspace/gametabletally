@@ -99,7 +99,7 @@ const Head = ({
     const played = rules === '' ? null : ` ${rules}`;
     if (standing.kind === 'refused')
         return (
-            <>
+            <div className="dk-stack dk-stack-pair">
                 <p>{refusedWords(standing.refused, gameName)}</p>
                 <p>
                     {about}
@@ -110,7 +110,7 @@ const Head = ({
                         </>
                     ) : null}
                 </p>
-            </>
+            </div>
         );
     if (standing.kind === 'over')
         return (

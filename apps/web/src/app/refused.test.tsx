@@ -137,14 +137,19 @@ describe('a finished game the rules refuse', () => {
 });
 
 describe.each(OPEN)('a game the rules refuse, saved with %s', (_, saved) => {
-    it('is on the start screen by its players, to discard and never to continue', async () => {
+    const round = `round ${String((saved.draft?.index ?? 0) + 1)}`;
+
+    it('is on the start screen by its players and its round, to discard and never to continue', async () => {
         const games = await draw('play', saved, '');
         const panel = within(await screen.findByRole('region', { name: 'Game in play' }));
         expect(panel.getByText('Ann, Ben and Cat')).toBeVisible();
+        expect(panel.getByText(new RegExp(`^${round}$`, 'i'))).toBeVisible();
         expect(panel.getByText(NEWER_RULES)).toBeVisible();
         expect(panel.queryByRole('link')).toBeNull();
         fireEvent.click(
-            panel.getByRole('button', { name: 'Discard the game of Flip 7 with Ann, Ben and Cat' })
+            panel.getByRole('button', {
+                name: `Discard the game of Flip 7 with Ann, Ben and Cat, ${round}`,
+            })
         );
         await waitFor(async () => {
             expect(await games()).toEqual([]);
