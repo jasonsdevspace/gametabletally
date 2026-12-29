@@ -178,17 +178,20 @@ A game is its scoring rules, a way to enter its round and a page of its rules. T
 of the website, added as above. A new game:
 
 1. Has its scoring rules in a file of its own in `packages/scoring/src`, as `skyjo.ts` is, listed in
-   `RULES` in `score.ts` beside it. What the app reads of them, such as the type of an entry, is
-   exported from `index.ts`.
+   `RULES` in `score.ts` beside it and in `index.test.ts`, which holds what each game says of
+   itself. What the app reads of them, such as the type of an entry, is exported from `index.ts`. A
+   new reason to refuse an entry goes in `types.ts`, in `problems.test.ts` and in the table in the
+   [scoring package's README](packages/scoring/README.md).
 2. Has its cases in `packages/scoring/cases`, in a folder named by the game's id and a file named by
    the version of its rules, such as `skyjo/1.json`, and its options in `packages/scoring/options`
    in the same way. `cases.test.ts` and `options.test.ts` in `packages/scoring/src` list them.
 3. Has its answers written to `packages/scoring/released` by
    `npm run pin-cases -w @gametabletally/scoring`, and listed in `released.test.ts` beside its
    cases.
-4. Has the steps of its round in `apps/web/src/play/steps.ts`. A step of a new kind also goes in
-   `apps/web/src/store/format.ts`, has its words in `apps/web/src/app/in-play.ts` and is described
-   in [docs/saved-games.md](docs/saved-games.md).
+4. Has the steps of its round in `apps/web/src/play/steps.ts`, and their order in
+   [docs/saved-games.md](docs/saved-games.md). A step of a new kind also goes in
+   `apps/web/src/store/format.ts`, and has its words in `apps/web/src/app/in-play.ts` and, where it
+   belongs to no player, in `nextLabel` in `apps/web/src/app/round.tsx`.
 5. Has its round entry in a file of its own in `apps/web/src/app`, as `skyjo-round.tsx` is, loaded
    in `ENTRIES` in `apps/web/src/app/entries.ts` and named in `ENTRY_FILES` in
    `apps/web/src/own-files.ts`.
@@ -210,9 +213,11 @@ of the website, added as above. A new game:
     and a way to score the game up to its target in `overAt`, and then holds them for every target
     score.
 11. Has a budget for its round entry in `apps/web/e2e/build.spec.ts`, beside the one for its page of
-    rules, and a browser test in `apps/web/e2e` that plays it.
-12. Has its line and its mark in `CARDS` in `apps/web/src/website/games.ts`, and the ground of its
-    tile in `apps/web/src/styles/app.css`.
+    rules, a place in the list of games in `apps/web/e2e/split.spec.ts`, and a browser test in
+    `apps/web/e2e` that plays it.
+12. Has its line and its mark in `CARDS` in `apps/web/src/website/games.ts`, the ground of its tile
+    in `apps/web/src/styles/app.css`, and its name in the not affiliated line that
+    `apps/web/src/App.test.tsx` holds.
 13. Is named in the description in `apps/web/public/manifest.webmanifest`, in this README's opening,
     its path through the app, its table of games and its trademarks, and in the
     [scoring package's README](packages/scoring/README.md), which has a section on each game's
