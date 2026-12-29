@@ -4,7 +4,7 @@
         "lib": ["ES2023", "DOM", "DOM.Iterable"],
         "jsx": "react-jsx",
         // No Node types, so the app's source cannot read `process` or `Buffer`, which a phone
-        // does not have. The Vite config is checked by tsconfig.node.json, which has them.
+        // does not have. The Vite configs are checked by scripts/tsconfig.json, which has them.
         "types": ["vite/client"],
         // jest-dom's matchers for Vitest declare types their own dependencies disagree with, so
         // declaration files are left unchecked.

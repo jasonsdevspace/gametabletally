@@ -25,7 +25,10 @@ export interface Continuing {
 export const gameNameOf = (game: string): string =>
     GAMES.find(({ id }) => id === game)?.name ?? game;
 
-/** Whether the app has a screen for entering a round of the game, which every game it knows has. */
+/**
+ * Whether the app knows the steps of a round of the game, which stands for having a screen to enter
+ * one. A test starts every game the scoring package holds and finds that screen.
+ */
 export const canEnter = (game: string): boolean => knowsGame(game);
 
 /**
