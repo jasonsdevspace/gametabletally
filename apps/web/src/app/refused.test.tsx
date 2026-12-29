@@ -29,7 +29,7 @@ const EMPTY: SavedDraft = {
     step: { part: 'entry', player: 'ann' },
 };
 
-const NEEDS_UPDATE = /^This game of Flip 7 needs a newer version of the app\./;
+const NEWER_RULES = /^This game of Flip 7 uses rules this version of the app does not have\./;
 
 const game = (change: Partial<SavedGame>): SavedGame => ({
     id: 'g-1',
@@ -104,7 +104,7 @@ describe.each([...FINISHED, ...OPEN])('a game the rules refuse, with %s', (_, sa
         'says on the %s screen that the app has to be updated, and changes nothing',
         async (name) => {
             const games = await draw(name, saved);
-            expect(await screen.findByText(NEEDS_UPDATE)).toBeVisible();
+            expect(await screen.findByText(NEWER_RULES)).toBeVisible();
             expectNoScore();
             expect(await games()).toEqual([saved]);
         }
@@ -114,7 +114,7 @@ describe.each([...FINISHED, ...OPEN])('a game the rules refuse, with %s', (_, sa
 describe('a finished game the rules refuse', () => {
     it('is in the history, with why in place of who won, and not on the start screen', async () => {
         await draw('history', FINISHED[0][1]);
-        const row = await screen.findByRole('link', { name: /^Needs a newer version of the app/ });
+        const row = await screen.findByRole('link', { name: /^Cannot be scored in this version/ });
         expect(row).toHaveTextContent('Flip 7');
         expect(row).toHaveTextContent('Ann, Ben and Cat');
         expect(row).toHaveAttribute('href', expect.stringMatching(/^\/recap\/\?.*g-1/));
@@ -127,7 +127,7 @@ describe('a finished game the rules refuse', () => {
 
     it('names its players on the recap, where it can be deleted and not played again', async () => {
         const games = await draw('recap', FINISHED[0][1]);
-        expect(await screen.findByText(/2026\. Ann, Ben and Cat\.$/)).toBeVisible();
+        expect(await screen.findByText(/^Started .*2026, with Ann, Ben and Cat\.$/)).toBeVisible();
         expect(screen.queryByRole('button', { name: /Play again/ })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Delete this game' }));
         await waitFor(async () => {
@@ -141,7 +141,7 @@ describe.each(OPEN)('a game the rules refuse, saved with %s', (_, saved) => {
         const games = await draw('play', saved, '');
         const panel = within(await screen.findByRole('region', { name: 'Game in play' }));
         expect(panel.getByText('Ann, Ben and Cat')).toBeVisible();
-        expect(panel.getByText(NEEDS_UPDATE)).toBeVisible();
+        expect(panel.getByText(NEWER_RULES)).toBeVisible();
         expect(panel.queryByRole('link')).toBeNull();
         fireEvent.click(
             panel.getByRole('button', { name: 'Discard the game of Flip 7 with Ann, Ben and Cat' })

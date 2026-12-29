@@ -5,12 +5,15 @@ import type { Refused } from '../play/refused.js';
  * or a round to enter.
  */
 
-/** Why a game has no scores on this phone, and what to do about it where anything can be done. */
+/**
+ * Why a game has no scores on this phone, and what to do about it where anything can be done. It
+ * holds for a phone on the newest build too, or with no connection, where no update is offered.
+ */
 export const refusedWords = (refused: Refused, gameName: string): string =>
     refused === 'newer'
-        ? `This game of ${gameName} needs a newer version of the app. Open the app with a connection, and choose Update when it is offered.`
-        : `This game of ${gameName} cannot be scored.`;
+        ? `This game of ${gameName} uses rules this version of the app does not have. Open the app with a connection, and press Update if it is offered.`
+        : `This game of ${gameName} cannot be scored, since it was saved in a way its rules do not allow.`;
 
 /** The same in a few words, where the history says who won. */
 export const refusedInShort = (refused: Refused): string =>
-    refused === 'newer' ? 'Needs a newer version of the app' : 'Cannot be scored';
+    refused === 'newer' ? 'Cannot be scored in this version' : 'Cannot be scored';

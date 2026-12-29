@@ -229,7 +229,7 @@ const Recap = ({
                 names={names}
                 totals={result.totals}
                 rules={playedWith(saved)}
-                about={`${day}. ${listOf(
+                about={`Started ${day}, with ${listOf(
                     saved.players.map((one) => nameIn(names, one)),
                     'and'
                 )}.`}
