@@ -328,7 +328,7 @@ export const useRound = ({
         if (kept === undefined || kept.error === null) return false;
         if (kept.draft === null || (changing && kept.draft.index !== draft.index))
             moveFocus('main');
-        else if (kept.error === game.error) say(kept.error);
+        if (kept.draft !== null && kept.error === game.error) say(kept.error);
         return true;
     };
 

@@ -2,7 +2,7 @@ import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 import { Button, Callout, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useState } from 'react';
 
-import type { GameInPlay, Play } from '../play/play.js';
+import { type GameInPlay, type Play, REPLACED } from '../play/play.js';
 import type { Summary } from './summary.js';
 
 /*
@@ -36,9 +36,15 @@ export const Unsaved = ({
         } finally {
             setSaving(false);
         }
-        const why = play.snapshot().games.find((one) => one.saved.id === saved.id)?.error ?? null;
+        const now = play.snapshot().games.find((one) => one.saved.id === saved.id);
+        const why = now?.error ?? null;
         if (why === null) {
-            say('The game is saved.');
+            // A copy saved since in another tab is newer, and is what the screen shows now.
+            say(
+                now?.saved.changed === saved.changed
+                    ? 'The game is saved.'
+                    : 'The game changed in another tab, so it is shown as it was saved there. The changes that could not be saved here are gone.'
+            );
             moveFocus('main');
         } else if (why === error) say(why);
     };
@@ -46,14 +52,17 @@ export const Unsaved = ({
         <Callout
             tone="danger"
             live="alert"
+            // Once a newer build has closed the database only a reload helps, as the words say.
             actions={
-                <Button
-                    ref={button}
-                    busy={saving ? 'Saving the game.' : false}
-                    onClick={() => void again()}
-                >
-                    Try again
-                </Button>
+                error === REPLACED ? undefined : (
+                    <Button
+                        ref={button}
+                        busy={saving ? 'Saving the game.' : false}
+                        onClick={() => void again()}
+                    >
+                        Try again
+                    </Button>
+                )
             }
         >
             {error}

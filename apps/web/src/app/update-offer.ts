@@ -2,11 +2,11 @@ import type { ShowToast, ToastAction } from '@jasonsdevspace/design-kit/controls
 import { useStatus } from '@jasonsdevspace/design-kit/react';
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import { REPLACED } from '../play/play.js';
 import { applyUpdate, page, subscribeUpdate, type UpdateState, updateState } from '../update.js';
 
 const OFFER = 'A new version of the app is ready.';
 const RELOAD_ONLY = 'The games on this phone need a newer version of the app.';
-const REPLACED = 'The app was updated in another tab. Reload this page to keep scoring.';
 const MISSING = 'This screen could not load. Reload this page to keep scoring.';
 
 /** What the toast offers for a state, and where. */

@@ -185,7 +185,10 @@ export interface Play {
     readonly undo: () => Promise<boolean>;
     /** Forgets the last change, as its toast goes. */
     readonly dismissUndo: () => void;
-    /** Saves a game again whose last save failed. */
+    /**
+     * Saves a game again whose last save failed, or takes the copy saved since in another tab,
+     * where there is one.
+     */
     readonly retry: (id: string) => Promise<void>;
     /**
      * Resolves once every change asked for so far is saved or refused, so a screen that is left
@@ -323,6 +326,12 @@ const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
 export const NOT_SAVED =
     "The game's latest changes could not be saved on this phone. Keep the app open and press Try again.";
 
+/**
+ * What is said once a newer build in another tab has closed the database, after which nothing on
+ * the page can save and only a reload helps.
+ */
+export const REPLACED = 'The app was updated in another tab. Reload this page to keep scoring.';
+
 /** What is said of a game that could not be started, where the store has no words of its own. */
 export const NOT_STARTED = 'The game could not be started. Try again.';
 
@@ -369,8 +378,10 @@ export const openPlay = (
     const views = new WeakMap<SavedGame, GameInPlay>();
     // Each change waits for the one before it, so two taps never save over each other.
     let queue: Promise<unknown> = Promise.resolve();
-    // The games counted as finished, so a round undone and saved again is not counted twice.
+    // The games counted as finished, so a round undone and saved again is not counted twice, and
+    // the ones the last round has ended, counted once that round is saved.
     const finished = new Set<string>();
+    const ending = new Set<string>();
 
     const viewOf = (game: SavedGame): GameInPlay => {
         const error = errors.get(game.id) ?? null;
@@ -425,9 +436,13 @@ export const openPlay = (
         try {
             await store.saveGame(game);
             errors.delete(game.id);
+            if (ending.delete(game.id) && scored(game).state === 'over') {
+                finished.add(game.id);
+                count('Game finished', game.game);
+            }
             return null;
         } catch (error) {
-            const why = reason(error);
+            const why = store.closed() ? REPLACED : reason(error);
             errors.set(game.id, why);
             return why;
         }
@@ -625,6 +640,8 @@ export const openPlay = (
                 // again and saved is put back as it was saved, with the round in play as it was
                 // before it was opened, since a round can be opened only while that one is empty.
                 const reopened = draft.index < game.rounds.length;
+                if (before.state !== 'over' && after.state === 'over' && !finished.has(id))
+                    ending.add(id);
                 const why = await keep(
                     { ...next, draft: followingDraft(next) },
                     {
@@ -637,10 +654,6 @@ export const openPlay = (
                     after.state === 'over' &&
                     (before.state !== 'over' || scoredTo(before) !== scoredTo(after));
                 const resumed = before.state === 'over' && after.state !== 'over';
-                if (before.state !== 'over' && after.state === 'over' && !finished.has(id)) {
-                    finished.add(id);
-                    count('Game finished', game.game);
-                }
                 return { saved: true, outcome: ended ? 'ended' : resumed ? 'resumed' : null };
             }),
         reopen: (id, index) =>
@@ -701,7 +714,14 @@ export const openPlay = (
         retry: (id) =>
             inOrder(async () => {
                 const game = gameOf(id);
-                await save(game);
+                // A copy saved since in another tab holds more than this one, so it is taken as it
+                // is, never written over.
+                const stored = store.closed() ? null : await store.game(id).catch(() => null);
+                if (stored !== null && compareInstants(stored.changed, game.changed) > 0) {
+                    games.set(id, stored);
+                    errors.delete(id);
+                    last = null;
+                } else await save(game);
                 publish();
             }),
         settled: () => queue.then(() => undefined),
