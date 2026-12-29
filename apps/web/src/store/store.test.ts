@@ -12,7 +12,14 @@ import {
     toScoreInput,
 } from './format.js';
 import { hearNewer } from './newer.js';
-import { BLOCKED_DATABASE, keepStorage, NEWER_DATABASE, openStore, storageKept } from './store.js';
+import {
+    BLOCKED_DATABASE,
+    keepStorage,
+    NEWER_DATABASE,
+    openStore,
+    refusalOf,
+    storageKept,
+} from './store.js';
 
 /*
  * The store runs here against an IndexedDB that lives in memory, with the real one's
@@ -432,6 +439,14 @@ describe('a database and a build of different versions', () => {
             });
             expect(store.closed()).toBe(true);
             expect(heard).not.toHaveBeenCalled();
+            // Nor does a save that fails for it say that the app was updated.
+            const saving = store.savePlayer({
+                id: 'ann',
+                name: 'Ann',
+                added: '2026-11-01T10:00:00Z',
+                removed: false,
+            });
+            await expect(saving.catch(refusalOf)).resolves.toBeNull();
         } finally {
             stop();
         }

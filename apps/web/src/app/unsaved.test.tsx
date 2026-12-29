@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
-import type { SavedDraft, SavedGame } from '../store/format.js';
+import { FORMAT_VERSION, type SavedDraft, type SavedGame } from '../store/format.js';
 import { openStore, REPLACED, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
@@ -65,18 +65,24 @@ const draw = async (
         refusing: Error | null;
         read: () => Promise<SavedGame | null>;
         /** Closes the page's database, as a newer build in another tab does. */
-        close: () => void;
+        close: () => Promise<void>;
     } = {
         refusing: null,
         read: () => store.game('g-1'),
-        close: () => {
-            opened.at(-1)?.close();
-        },
+        close: () =>
+            new Promise((resolve, reject) => {
+                const opening = factory.open('gametabletally', FORMAT_VERSION + 1);
+                opening.onsuccess = () => {
+                    opening.result.close();
+                    resolve();
+                };
+                opening.onerror = () => {
+                    reject(opening.error ?? new Error('The database did not open.'));
+                };
+            }),
     };
-    const opened: Store[] = [];
     const open = async (): Promise<Store> => {
         const real = await openStore(factory);
-        opened.push(real);
         return {
             ...real,
             saveGame: async (one) => {
@@ -161,7 +167,7 @@ describe('a phone whose database a newer build has closed', () => {
     it('says to reload, with no Try again', async () => {
         const phone = await draw(game({}));
         await screen.findByRole('button', { name: 'Bust' });
-        phone.close();
+        await phone.close();
         await press('Next: Ben');
         await waitFor(() => {
             expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
@@ -176,7 +182,7 @@ describe('a phone whose database a newer build has closed', () => {
         await press('Next: Ben');
         await refusal();
         phone.refusing = null;
-        phone.close();
+        await phone.close();
         await press('Try again');
         await waitFor(() => {
             expect(screen.getByRole('alert')).toHaveTextContent(REPLACED);
@@ -194,9 +200,9 @@ describe('a phone whose database a newer build has closed', () => {
             '?id=g-1&round=1'
         );
         await screen.findByRole('button', { name: 'Bust' });
-        phone.close();
+        await phone.close();
         await press('Cancel the change to round 1');
-        await heard(appLine(), REPLACED);
+        await shownInToast(REPLACED);
     });
 });
 
@@ -279,6 +285,17 @@ describe('a changed round the phone could not let go', () => {
         await waitFor(async () => {
             expect((await phone.read())?.draft?.index).toBe(1);
         });
+    });
+
+    it('says nothing failed where a second press comes while the first is saved', async () => {
+        await draw(game({ rounds: FINISHED, draft: CHANGED }), PlayStart, 'play', '');
+        const button = await screen.findByRole('button', {
+            name: 'Cancel the change to round 1 of Flip 7',
+        });
+        fireEvent.click(button);
+        fireEvent.click(button);
+        await heard(appLine(), 'The change to round 1 of Flip 7 is let go.');
+        expect(document.querySelector('.dk-app-toast')).not.toHaveTextContent(LET_GO_FAILED);
     });
 
     it.each([
