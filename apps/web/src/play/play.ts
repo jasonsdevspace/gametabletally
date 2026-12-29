@@ -308,7 +308,7 @@ const followingDraft = (game: SavedGame): SavedDraft | null =>
 const touched = (game: SavedGame): boolean => {
     if (game.draft === null) return false;
     const { index, round } = game.draft;
-    const origin = index < game.rounds.length ? toDraftRound(game.rounds[index]) : emptyRound();
+    const origin = isChanging(game, game.draft) ? toDraftRound(game.rounds[index]) : emptyRound();
     return !sameValue(toDraftRound(round), origin);
 };
 
