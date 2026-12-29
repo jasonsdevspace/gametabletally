@@ -1,0 +1,226 @@
+import { IDBFactory } from 'fake-indexeddb';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
+import type { SavedDraft, SavedGame } from '../store/format.js';
+import { openStore, type Store } from '../store/store.js';
+import { AppFrame } from './AppFrame.js';
+import { GameScreen } from './GameScreen.js';
+import { PlayStart } from './PlayStart.js';
+import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { ScoresScreen } from './ScoresScreen.js';
+import { heard } from './status.testing.js';
+
+/*
+ * A phone whose storage refuses a save, as each change to a round meets it. The browser's own
+ * reason is technical or empty, so none of it is shown, and nothing entered is lost.
+ */
+
+afterEach(() => {
+    window.history.replaceState(null, '', '/');
+});
+
+const hand = (numbers: number[]) => ({ numbers, modifiers: [], bust: false });
+const FLIP = hand([12, 11, 10, 9, 8, 7, 6]);
+const ROUND = { entries: { ann: FLIP, ben: hand([3]), cat: hand([4]) }, out: [] };
+const LAST: SavedDraft = {
+    index: 2,
+    round: { entries: { ann: FLIP, ben: hand([3]) }, out: [] },
+    step: { part: 'entry', player: 'cat' },
+};
+const CHANGED: SavedDraft = { ...LAST, index: 0, round: ROUND };
+
+const game = (change: Partial<SavedGame>): SavedGame => ({
+    id: 'g-1',
+    game: 'flip-7',
+    rules: 1,
+    options: {},
+    players: ['ann', 'ben', 'cat'],
+    rounds: [],
+    draft: { index: 0, round: { entries: {}, out: [] }, step: { part: 'entry', player: 'ann' } },
+    started: '2026-11-14T10:00:00Z',
+    changed: '2026-11-14T10:00:00Z',
+    ...change,
+});
+
+/** A screen over a database that refuses saves while `refusing` holds an error. */
+const draw = async (
+    saved: SavedGame,
+    Screen: (props: { open: () => Promise<Store> }) => ReactNode = GameScreen,
+    name: 'game' | 'play' | 'scores' = 'game',
+    search = '?id=g-1'
+) => {
+    window.history.replaceState(null, '', `/${name}/${search}`);
+    const factory = new IDBFactory();
+    const store = await openStore(factory);
+    for (const [id, called] of [
+        ['ann', 'Ann'],
+        ['ben', 'Ben'],
+        ['cat', 'Cat'],
+    ] as const)
+        await store.savePlayer({ id, name: called, added: '2026-11-01T10:00:00Z', removed: false });
+    await store.saveGame(saved);
+    const phone: { refusing: Error | null; read: () => Promise<SavedGame | null> } = {
+        refusing: null,
+        read: () => store.game('g-1'),
+    };
+    const open = async (): Promise<Store> => {
+        const real = await openStore(factory);
+        return {
+            ...real,
+            saveGame: async (one) => {
+                if (phone.refusing) throw phone.refusing;
+                await real.saveGame(one);
+            },
+        };
+    };
+    render(
+        <AppFrame screen={name} title="The screen">
+            <Screen open={open} />
+        </AppFrame>
+    );
+    return phone;
+};
+
+const QUOTA = new DOMException(
+    'Encountered full disk while opening backing store.',
+    'QuotaExceededError'
+);
+const EMPTY = new DOMException('', 'AbortError');
+
+/** Presses a button as a keyboard does, with focus on it. */
+const press = async (name: string) => {
+    const button = await screen.findByRole('button', { name });
+    await waitFor(() => {
+        expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    });
+    button.focus();
+    fireEvent.click(button);
+};
+
+const refusal = async () => {
+    // The alert takes its words a moment after it is on the page.
+    await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(NOT_SAVED);
+    });
+    expect(document.body).not.toHaveTextContent(/full disk/);
+};
+
+describe('an entry the phone could not save', () => {
+    it.each([
+        ['a technical reason', QUOTA],
+        ['no reason', EMPTY],
+    ])('says so plainly for %s, and saves it from Try again', async (_, error) => {
+        const phone = await draw(game({}));
+        await screen.findByRole('button', { name: 'Bust' });
+        phone.refusing = error;
+        await press('Next: Ben');
+        await refusal();
+        phone.refusing = null;
+        await press('Try again');
+        await heard(appLine(), 'The game is saved.');
+        expect(screen.queryByRole('alert')).toBeNull();
+        await waitFor(() => {
+            expect(screen.getByRole('main')).toHaveFocus();
+        });
+        expect((await phone.read())?.draft?.step).toEqual({ part: 'entry', player: 'ben' });
+    });
+
+    it('says a second failure again, with focus kept on Try again', async () => {
+        const phone = await draw(game({}));
+        await screen.findByRole('button', { name: 'Bust' });
+        phone.refusing = QUOTA;
+        await press('Next: Ben');
+        await refusal();
+        await press('Try again');
+        await heard(appLine(), NOT_SAVED);
+        expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
+    });
+});
+
+describe('a skip the phone could not save', () => {
+    it('leaves focus on the way to put the player back', async () => {
+        const phone = await draw(game({}));
+        phone.refusing = QUOTA;
+        await press('Skip Ann this round');
+        await refusal();
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Put Ann back' })).toHaveFocus();
+        });
+    });
+});
+
+describe('a round the phone could not save', () => {
+    it('keeps the refusal and Try again on the screen of a game it ended', async () => {
+        const phone = await draw(game({ rounds: [ROUND, ROUND], draft: LAST }));
+        await screen.findByRole('button', { name: 'Bust' });
+        fireEvent.click(screen.getByRole('button', { name: /^4\b/ }));
+        phone.refusing = QUOTA;
+        await press('Save the round');
+        expect(await screen.findByText('This game of Flip 7 is over.')).toBeVisible();
+        await refusal();
+        await waitFor(() => {
+            expect(screen.getByRole('main')).toHaveFocus();
+        });
+        phone.refusing = null;
+        await press('Try again');
+        await heard(appLine(), 'The game is saved.');
+        expect((await phone.read())?.rounds).toHaveLength(3);
+    });
+});
+
+describe('a changed round the phone could not let go', () => {
+    it('keeps focus on the screen, and lets it go from Try again', async () => {
+        const phone = await draw(
+            game({ rounds: [ROUND], draft: CHANGED }),
+            GameScreen,
+            'game',
+            '?id=g-1&round=1'
+        );
+        phone.refusing = QUOTA;
+        await press('Cancel the change to round 1');
+        await refusal();
+        await waitFor(() => {
+            expect(screen.getByRole('main')).toHaveFocus();
+        });
+        phone.refusing = null;
+        await press('Try again');
+        await heard(appLine(), 'The game is saved.');
+        expect((await phone.read())?.draft?.index).not.toBe(0);
+    });
+
+    it('is still on the start screen to let go again', async () => {
+        const phone = await draw(game({ rounds: [ROUND], draft: CHANGED }), PlayStart, 'play', '');
+        await screen.findByText('Round 1 is being changed.');
+        phone.refusing = QUOTA;
+        const cancel = 'Cancel the change to round 1 of Flip 7';
+        await press(cancel);
+        await heard(appLine(), 'The change could not be let go. Try again.');
+        expect(screen.getByText('Round 1 is being changed.')).toBeVisible();
+        phone.refusing = null;
+        await press(cancel);
+        await heard(appLine(), 'The change to round 1 of Flip 7 is let go.');
+        await act(() => Promise.resolve());
+        expect((await phone.read())?.draft?.index).not.toBe(0);
+    });
+});
+
+describe('a saved round that cannot be opened from the scores', () => {
+    it('says to finish the round being entered first', async () => {
+        await draw(
+            game({
+                rounds: [ROUND],
+                draft: { ...LAST, index: 1 },
+            }),
+            ScoresScreen,
+            'scores'
+        );
+        const change = await screen.findAllByRole('button', { name: /round 1/i });
+        fireEvent.click(
+            within(change[0]?.parentElement ?? document.body).getAllByRole('button')[0] ??
+                document.body
+        );
+        await heard(appLine(), ROUND_OPEN);
+    });
+});

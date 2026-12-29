@@ -8,7 +8,7 @@ import {
     type SavedStep,
     toScoreInput,
 } from '../store/format.js';
-import { keepStorage, type Store } from '../store/store.js';
+import { keepStorage, refusalOf, type Store } from '../store/store.js';
 import { type Refused, refusedOf } from './refused.js';
 import {
     type DraftRound,
@@ -318,9 +318,21 @@ const view = (game: SavedGame, error: string | null): GameInPlay => {
 const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
     compareInstants(second.saved.changed, first.saved.changed);
 
-/** What a store's refusal says, as a sentence. */
-const reason = (error: unknown): string =>
-    error instanceof Error ? error.message : 'The change was not saved.';
+/** What is said of a game the store refused with no sentence of its own for a visitor. */
+export const NOT_SAVED =
+    "The game's latest changes could not be saved on this phone. Keep the app open and press Try again.";
+
+/** What is said of a game that could not be started, where the store has no words of its own. */
+export const NOT_STARTED = 'The game could not be started. Try again.';
+
+/** What is said of opening a saved round over one that holds something entered. */
+export const ROUND_OPEN = 'Save or let go of the round being entered first.';
+
+/**
+ * What a store's refusal says, as a sentence: its own where it was written for a visitor, and never
+ * the browser's, which may be technical or empty.
+ */
+const reason = (error: unknown): string => refusalOf(error) ?? NOT_SAVED;
 
 /** The last change, with what was there before it and when the game was saved after it. */
 interface Last {
@@ -635,8 +647,7 @@ export const openPlay = (
                 const game = gameOf(id);
                 if (!Number.isSafeInteger(index) || index < 0 || index >= game.rounds.length)
                     throw new Error('The game has no saved round at this place.');
-                if (touched(game))
-                    throw new Error('Save or let go of the round being entered first.');
+                if (touched(game)) throw new Error(ROUND_OPEN);
                 const round = toDraftRound(game.rounds[index]);
                 const step = stepsOf(game.game, game.players, round)[0] ?? null;
                 await keep({ ...game, draft: { index, round, step } }, null);

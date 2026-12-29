@@ -3,7 +3,7 @@ import { Button, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
-import type { GameInPlay, NewGame, Play } from '../play/play.js';
+import { type GameInPlay, type NewGame, NOT_SAVED, NOT_STARTED, type Play } from '../play/play.js';
 import type { Refused } from '../play/refused.js';
 import { changingRoundOf, fromHistory, hrefOf, newGameOf } from '../routes.js';
 import { refusalOf } from '../store/store.js';
@@ -194,9 +194,9 @@ const Recap = ({
             // played on.
             const refused = play.snapshot().games.find((one) => one.saved.id === fresh.id)?.error;
             if (refused === null || refused === undefined) navigate(hrefOf('game', fresh.id));
-            else say(refused);
+            else say(refused === NOT_SAVED ? NOT_STARTED : refused);
         } catch (error: unknown) {
-            say(refusalOf(error) ?? 'The game could not be started. Try again.');
+            say(refusalOf(error) ?? NOT_STARTED);
         } finally {
             setBusy(false);
         }

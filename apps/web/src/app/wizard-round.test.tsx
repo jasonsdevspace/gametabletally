@@ -545,7 +545,7 @@ describe('a round of Wizard', () => {
         await waitFor(() => {
             expect(count('bid-ben')).toBeNull();
         });
-        expect(screen.getByText('Ben is out of this round.')).toBeTruthy();
+        expect(screen.getByText('Ben is out, and a round needs two players.')).toBeTruthy();
         // The way to put Ben back is live once the skip is done.
         const putBack = screen.getByRole('button', { name: 'Put Ben back' });
         await waitFor(() => {

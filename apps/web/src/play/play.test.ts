@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
-import { type GameInPlay, type NewGame, openPlay, type Play } from './play.js';
+import { type GameInPlay, type NewGame, NOT_SAVED, openPlay, type Play } from './play.js';
 import playSource from './play.ts?raw';
 import { toDraftRound } from './steps.js';
 import stepsSource from './steps.ts?raw';
@@ -271,7 +271,7 @@ describe('saving every change', () => {
         await play.start(newGame('flip-7'));
         refuse = true;
         await play.enter('g-1', hand([4]));
-        expect(shown(play, 'g-1').error).toBe('The phone is out of room.');
+        expect(shown(play, 'g-1').error).toBe(NOT_SAVED);
         expect(shown(play, 'g-1').draft?.round).toMatchObject({ entries: { ann: hand([4]) } });
         expect((await reopenFrom(factory)).snapshot().games[0]?.draft?.round).toEqual({
             entries: {},
@@ -1010,7 +1010,7 @@ describe('what each change keeps and refuses', () => {
         await play.enter('g-1', hand([4]));
         await play.load();
         expect(shown(play, 'g-1').draft?.round).toMatchObject({ entries: { ann: hand([4]) } });
-        expect(shown(play, 'g-1').error).toBe('The phone is out of room.');
+        expect(shown(play, 'g-1').error).toBe(NOT_SAVED);
     });
 
     it('says a round was not saved when the store refuses it, and keeps it to save again', async () => {
@@ -1032,7 +1032,7 @@ describe('what each change keeps and refuses', () => {
         expect(await play.saveRound('g-1')).toEqual({
             saved: false,
             problems: [],
-            error: 'The phone is out of room.',
+            error: NOT_SAVED,
         });
         expect(shown(play, 'g-1').saved.rounds).toHaveLength(1);
         refuse = false;

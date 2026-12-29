@@ -11,12 +11,12 @@ import { type Play, previewWith, stepAfter } from '../play/play.js';
 import { type DraftRound, playingIn } from '../play/steps.js';
 import { isRecord, type SavedStep } from '../store/format.js';
 import { listOf } from '../website/games.js';
-import { Failure } from './failure.js';
 import { nameIn } from './opened-game.js';
 import {
     canSkip,
     type GameWithDraft,
     nextLabel,
+    OutRow,
     outWords,
     RoundDock,
     SkipRows,
@@ -26,6 +26,7 @@ import {
 import type { RoundLine } from './round-summary.js';
 import { drawnOf, ScoreHeader, spokenOf } from './ScoreHeader.js';
 import type { Summary } from './summary.js';
+import { Unsaved } from './unsaved.js';
 
 /*
  * A round of Skyjo being entered. Players count their own cards, so each types the total they
@@ -562,7 +563,7 @@ export const SkyjoRound = ({
                 onChange={change}
                 onMode={choose}
             />
-            <Failure words={game.error} />
+            <Unsaved play={play} game={game} summary={summary} />
             <RoundDock
                 id={id}
                 index={draft.index}
@@ -695,19 +696,12 @@ export const SkyjoEnder = ({
                 <p id="ender-outcome">{outcomeOf(chosen)}</p>
             )}
             {out.length === 0 ? null : (
-                <p className="dk-actions dk-note">
-                    <span>{outWords(out.map(nameOf))}</span>
-                    {out.map((one) => (
-                        <Button
-                            key={one}
-                            text
-                            off={busy}
-                            onClick={() => void actionsOf.back('', one)}
-                        >
-                            Put {nameOf(one)} back
-                        </Button>
-                    ))}
-                </p>
+                <OutRow
+                    out={out.map((one) => ({ player: one, name: nameOf(one) }))}
+                    floor={false}
+                    off={busy}
+                    onBack={(one) => void actionsOf.back('', one)}
+                />
             )}
             {last === undefined ? null : (
                 <p className="dk-actions">
@@ -723,7 +717,7 @@ export const SkyjoEnder = ({
                     </Button>
                 </p>
             )}
-            <Failure words={game.error} />
+            <Unsaved play={play} game={game} summary={summary} />
             <RoundDock
                 id={id}
                 index={draft.index}

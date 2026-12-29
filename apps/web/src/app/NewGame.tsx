@@ -10,7 +10,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { navigate, usePlace, useRunning } from '../navigation.js';
-import { openPlay } from '../play/play.js';
+import { NOT_SAVED, NOT_STARTED, openPlay } from '../play/play.js';
 import { hrefOf } from '../routes.js';
 import type { SavedPlayer } from '../store/format.js';
 import { openStore, refusalOf, type Store, withStore } from '../store/store.js';
@@ -364,9 +364,9 @@ export const NewGame = ({
                 go(hrefOf('game', id));
                 return;
             }
-            setRefused(error);
+            setRefused(error === NOT_SAVED ? NOT_STARTED : error);
         } catch (error) {
-            setRefused(refusalOf(error) ?? 'The game could not be started. Try again.');
+            setRefused(refusalOf(error) ?? NOT_STARTED);
         }
         setBusy(false);
     };
