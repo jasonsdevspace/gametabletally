@@ -1,14 +1,16 @@
 import { useStatus } from '@jasonsdevspace/design-kit/react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 import type { Play } from '../play/play.js';
-import { useToast } from './frame-places.js';
+import { refusalOf } from '../store/store.js';
+import { useTell, useToast } from './frame-places.js';
 import { useSummaryState } from './opened-game.js';
 
 /*
  * The summary after an entry or a save of a round, in the frame's toast with one Undo, which every
  * screen of the frame shares: the round's screen offers it, and any screen that changes the games
- * takes it away first, so its Undo never reaches past a change it does not describe.
+ * takes it away first, so its Undo never reaches past a change it does not describe. Beside it is
+ * the way a change to a saved round is let go, which the round and the start screen share.
  */
 
 /**
@@ -72,4 +74,31 @@ export const useSummary = (play: Play): Summary => {
         [play, show, say, state]
     );
     return useMemo(() => ({ offer, clear, undoing: state.undoing }), [offer, clear, state]);
+};
+
+/**
+ * Lets a change to a saved round go, and resolves to whether it did. Where it could not, the
+ * frame's toast says so, since the round and its Cancel look as they did, and the next press takes
+ * those words away. A second press while one runs is let go.
+ */
+export const useLetGo = (play: Play): ((id: string) => Promise<boolean>) => {
+    const tell = useTell();
+    const running = useRef(false);
+    return useCallback(
+        async (id: string) => {
+            if (running.current) return false;
+            running.current = true;
+            tell('');
+            try {
+                await play.dropDraft(id);
+                return true;
+            } catch (error: unknown) {
+                tell(refusalOf(error) ?? 'The change could not be let go. Try again.');
+                return false;
+            } finally {
+                running.current = false;
+            }
+        },
+        [play, tell]
+    );
 };

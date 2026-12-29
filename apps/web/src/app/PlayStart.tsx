@@ -11,9 +11,9 @@ import { NOT_AFFILIATED } from '../website/Website.js';
 import { useDiscard } from './discard.js';
 import { fetchGameAhead } from './entries.js';
 import { type Continuing, inPlayOf } from './in-play.js';
-import { useLetGo } from './let-go.js';
 import { WithGames } from './opened-game.js';
 import { refusedWords } from './refused-words.js';
+import { useLetGo } from './summary.js';
 
 /**
  * The start screen, where the app opens: every game in play, to continue or discard, and each game

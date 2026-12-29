@@ -11,11 +11,10 @@ import { atRound, changedFrom, hrefOf } from '../routes.js';
 import type { SavedStep } from '../store/format.js';
 import { refusalOf } from '../store/store.js';
 import { Dock } from './frame-places.js';
-import { useLetGo } from './let-go.js';
 import { nameIn } from './player-names.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
 import { spokenOf } from './ScoreHeader.js';
-import type { Summary } from './summary.js';
+import { type Summary, useLetGo } from './summary.js';
 import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
 
 /*
