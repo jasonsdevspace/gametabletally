@@ -78,8 +78,8 @@ export const useSummary = (play: Play): Summary => {
 
 /**
  * Lets a change to a saved round go, and resolves to whether it did. Where it could not, the
- * frame's toast says so, since the round and its Cancel look as they did, and the next press takes
- * those words away. A second press while one runs is let go.
+ * frame's toast says so, since the round and its Cancel look as they did, and the next press of
+ * Cancel takes those words away. A second press while one runs is ignored.
  */
 export const useLetGo = (play: Play): ((id: string) => Promise<boolean>) => {
     const tell = useTell();

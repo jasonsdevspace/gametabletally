@@ -17,8 +17,8 @@ const discardsRunning = new WeakSet<Play>();
  * not, beside the id of the game being taken away, or null. The game is named by its name, and by
  * the day it was played where that is given, and the same words say it is back once Undo puts it
  * back. A tap while an Undo or any discard of the model's is under way is ignored, so a discard of
- * another game never runs beside one, and the button that discards is design-kit's busy button while
- * its discard runs, so a double tap discards once.
+ * another game never runs beside one, and the button that discards is design-kit's busy button
+ * while its discard runs, so a double tap discards once.
  */
 export const useDiscard = (
     play: Play,

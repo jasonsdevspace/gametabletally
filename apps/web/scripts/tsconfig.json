@@ -1,8 +1,8 @@
 {
     "extends": "../../../tsconfig.base.json",
     "compilerOptions": {
-        // What runs in Node, apart from the app: the scripts written in TypeScript, their tests, and
-        // the Vite configs in the folder above.
+        // What runs in Node, apart from the app: the scripts written in TypeScript, their tests,
+        // and the Vite configs in the folder above.
         "types": ["node"],
         "skipLibCheck": true,
         "noEmit": true,

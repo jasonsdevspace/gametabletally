@@ -328,10 +328,11 @@ or a value the rule set did not have, since a game refused that way was given no
 while a released answer has changed or a released case is gone, naming each.
 
 `options` holds, for each rule set, the options it was released with, in files named as the cases
-are, such as `options/wizard/1.json`: each option's `id`, `kind` and `default`, the `values` a choice
-takes and the switches a switch `excludes`. A saved game names its options by these, so within a
-version a test fails where an option or a value is taken away, a kind or a default changes, or the
-exclusions between released options do.
+are, such as `options/wizard/1.json`. Each option has its `id`, `kind` and `default`, with the
+`values` a number option takes or the switches a switch `excludes`. A saved game names its options
+by these, so within a version a test fails where an option or a value is taken away, where a kind or
+a default changes, or where the exclusions between released options change. These files are written
+by hand, and an option or a value added later is not held until it is written in.
 
 ## One script
 

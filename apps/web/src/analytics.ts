@@ -214,7 +214,7 @@ const memoryList = (): List => {
     };
 };
 
-/** Opens the database, whose store the first page to open it makes. */
+/** Opens the database. The first page to open it makes its store. */
 const openDatabase = (): Promise<IDBDatabase> =>
     new Promise((resolve, reject) => {
         const opening = indexedDB.open(DATABASE, 1);

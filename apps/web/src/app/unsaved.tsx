@@ -10,7 +10,8 @@ import type { Summary } from './summary.js';
  * That a game could not be saved on this phone, as design-kit's danger callout, read as it comes.
  * The game is held as it was changed, so Try again saves that and nothing is entered twice. A
  * finished game's screen says it whole. A round says it in the dock's own row, in two words with
- * the rest read out, since there it is in view and moves no key a finger is on its way to.
+ * the rest read out, since there it is in view and moves no key a finger is on its way to. Where
+ * only a reload would help, a round says it whole too, above that row.
  */
 
 interface Unsaved {
