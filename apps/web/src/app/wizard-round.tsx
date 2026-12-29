@@ -25,7 +25,6 @@ import {
 } from './round.js';
 import type { RoundLine } from './round-summary.js';
 import type { Summary } from './summary.js';
-import { Unsaved } from './unsaved.js';
 
 /*
  * A round of Wizard, entered in the two moments it is played in. Before the hand, every player's
@@ -899,9 +898,10 @@ export const WizardRound = ({
                     onText={change}
                 />
             )}
-            <Unsaved play={play} game={game} summary={summary} />
             <RoundDock
-                id={id}
+                play={play}
+                game={game}
+                summary={summary}
                 index={draft.index}
                 changing={changing}
                 off={busy}
