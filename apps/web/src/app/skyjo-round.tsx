@@ -26,7 +26,6 @@ import {
 import type { RoundLine } from './round-summary.js';
 import { drawnOf, ScoreHeader, spokenOf } from './ScoreHeader.js';
 import type { Summary } from './summary.js';
-import { Unsaved } from './unsaved.js';
 
 /*
  * A round of Skyjo being entered. Players count their own cards, so each types the total they
@@ -563,9 +562,10 @@ export const SkyjoRound = ({
                 onChange={change}
                 onMode={choose}
             />
-            <Unsaved play={play} game={game} summary={summary} />
             <RoundDock
-                id={id}
+                play={play}
+                game={game}
+                summary={summary}
                 index={draft.index}
                 changing={changing}
                 off={busy}
@@ -717,9 +717,10 @@ export const SkyjoEnder = ({
                     </Button>
                 </p>
             )}
-            <Unsaved play={play} game={game} summary={summary} />
             <RoundDock
-                id={id}
+                play={play}
+                game={game}
+                summary={summary}
                 index={draft.index}
                 changing={changing}
                 off={busy}

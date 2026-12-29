@@ -235,6 +235,9 @@ describe('a changed round the phone could not save', () => {
         fireEvent.click(await screen.findByRole('button', { name: /^5\b/ }));
         await refusal();
         const before = screen.getByRole('alert');
+        // A quick second press of Try again would land on Cancel, so the two never swap places.
+        expect(screen.getByRole('button', { name: 'Cancel the change to round 1' })).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
         await press('Save round 1');
         await waitFor(() => {
             expect(screen.getByRole('main')).toHaveFocus();

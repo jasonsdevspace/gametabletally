@@ -324,7 +324,7 @@ const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
 
 /** What is said of a game the store refused with no sentence of its own for a visitor. */
 export const NOT_SAVED =
-    "The game's latest changes could not be saved on this phone. Keep the app open and press Try again.";
+    "The game's latest changes could not be saved on this phone. Keep the app open and try again.";
 
 /** What is said of a game that could not be started, where the store has no words of its own. */
 export const NOT_STARTED = 'The game could not be started. Try again.';
