@@ -17,15 +17,13 @@ import {
 } from '../src/own-files.js';
 import { inApp, NOT_FOUND_FILE, ROUTES } from '../src/routes.js';
 import { installCacheOf, readPrecache } from '../worker/answer.js';
-import { builtScripts, scriptHolding } from './built.js';
+import { builtScripts, DIST, scriptHolding } from './built.js';
 import { expect, test } from './support.js';
 
 /*
  * The build itself, read from the files: the manifest an install reads, and the list of files the
  * service worker caches, held to every file the build writes.
  */
-
-const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 
 interface Icon {
     readonly src: string;

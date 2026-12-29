@@ -36,3 +36,10 @@ export const builtScripts = (): ReadonlyMap<string, readonly string[]> => {
 /** The address of the built script that holds a source file, or nothing. */
 export const scriptHolding = (source: string): string | undefined =>
     [...builtScripts()].find(([, sources]) => sources.includes(source))?.[0];
+
+/** The address of the built script that holds a source file, which fails where none does. */
+export const scriptOf = (source: string): string => {
+    const path = scriptHolding(source);
+    if (!path) throw new Error(`No built script holds ${source}.`);
+    return path;
+};
