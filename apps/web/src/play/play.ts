@@ -185,7 +185,10 @@ export interface Play {
     readonly undo: () => Promise<boolean>;
     /** Forgets the last change, as its toast goes. */
     readonly dismissUndo: () => void;
-    /** Saves a game again whose last save failed, as it is held here, as the next change would. */
+    /**
+     * Saves a game again whose last save failed, as it is held here. Like any change, it replaces
+     * what another tab has saved since.
+     */
     readonly retry: (id: string) => Promise<void>;
     /**
      * Resolves once every change asked for so far is saved or refused, so a screen that is left
