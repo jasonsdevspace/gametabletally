@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import type { Play } from '../play/play.js';
 import type { Store } from '../store/store.js';
-import { GamesProvider, WithOpenedGame } from './opened-game.js';
-import { render, screen } from './render.testing.js';
+import { GamesProvider, WithGames, WithOpenedGame } from './opened-game.js';
+import { act, render, screen, waitFor } from './render.testing.js';
 import { filledDatabase, savedGame } from './saved-games.testing.js';
 
 /* How a screen about one game reads it, and lets its database go once the screen is left. */
@@ -87,4 +87,34 @@ it('opens the database afresh for the frame once another tab has closed the one 
     );
     await screen.findByText('Read');
     expect(opened).toHaveLength(2);
+});
+
+it("reads the saved games once as a screen opens, though the page's load ends after it, and again as Back restores the page", async () => {
+    const database = await filledDatabase({ games: [GAME] });
+    let reads = 0;
+    const open = async (): Promise<Store> => {
+        const store = await database.open();
+        return {
+            ...store,
+            games: () => {
+                reads += 1;
+                return store.games();
+            },
+        };
+    };
+    render(<WithGames open={open}>{() => <p>Read</p>}</WithGames>);
+    await screen.findByText('Read');
+    expect(reads).toBe(1);
+    const shown = async (persisted: boolean) => {
+        act(() => {
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }));
+        });
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    };
+    await shown(false);
+    expect(reads).toBe(1);
+    await shown(true);
+    await waitFor(() => {
+        expect(reads).toBe(2);
+    });
 });

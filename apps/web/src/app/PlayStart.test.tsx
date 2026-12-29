@@ -115,7 +115,7 @@ describe('the start screen', () => {
         });
         other.close();
         act(() => {
-            window.dispatchEvent(new Event('pageshow'));
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
         });
         expect(await screen.findByRole('heading', { level: 3, name: 'Flip 7' })).toBeVisible();
     });
@@ -158,7 +158,7 @@ describe('the start screen', () => {
             expect(screen.getByRole('alert')).toHaveTextContent(BLOCKED_DATABASE);
         });
         act(() => {
-            window.dispatchEvent(new Event('pageshow'));
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
         });
         expect(await screen.findByRole('region', { name: 'Game in play' })).toBeTruthy();
         expect(screen.queryByRole('alert')).toBeNull();
@@ -187,7 +187,7 @@ describe('the start screen', () => {
         );
         const alert = await screen.findByRole('alert');
         act(() => {
-            window.dispatchEvent(new Event('pageshow'));
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
         });
         expect(screen.getByRole('alert')).toBe(alert);
         await waitFor(() => {
@@ -198,7 +198,7 @@ describe('the start screen', () => {
         // A read that works takes the failure's place.
         const read = nextRead();
         act(() => {
-            window.dispatchEvent(new Event('pageshow'));
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
         });
         await act(() => read);
         expect(await screen.findByRole('region', { name: 'Game in play' })).toBeTruthy();
