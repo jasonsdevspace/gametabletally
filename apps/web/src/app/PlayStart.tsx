@@ -5,14 +5,14 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from '../navigation.js';
 import type { Play } from '../play/play.js';
 import { changingRoundOf, hrefOf, newGameOf } from '../routes.js';
-import { openStore, refusalOf, type Store } from '../store/store.js';
+import { openStore, type Store } from '../store/store.js';
 import { cardOf, playersOf } from '../website/games.js';
 import { NOT_AFFILIATED } from '../website/Website.js';
 import { fetchGameAhead } from './entries.js';
 import { type Continuing, inPlayOf } from './in-play.js';
 import { WithGames } from './opened-game.js';
 import { refusedWords } from './refused-words.js';
-import { useDiscard } from './summary.js';
+import { useDiscard, useLetGo } from './summary.js';
 
 /**
  * The start screen, where the app opens: every game in play, to continue or discard, and each game
@@ -132,6 +132,7 @@ const InPlay = ({
 }) => {
     const games = useSyncExternalStore(play.subscribe, play.snapshot, play.snapshot).games;
     const [discard, discarding] = useDiscard(play);
+    const dropChange = useLetGo(play);
     const say = useStatus();
     const shown = inPlayOf(games, names);
 
@@ -142,12 +143,8 @@ const InPlay = ({
 
     /** Lets a round's change go, leaving the game as it was saved. */
     const letGo = async (game: Continuing) => {
-        try {
-            await play.dropDraft(game.id);
+        if (await dropChange(game.id))
             say(`The change to round ${String(game.round)} of ${game.name} is let go.`);
-        } catch (error: unknown) {
-            say(refusalOf(error) ?? 'The change could not be let go. Try again.');
-        }
     };
 
     return (

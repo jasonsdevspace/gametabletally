@@ -525,7 +525,7 @@ describe('the new game screen', () => {
         const dock = screen.getByRole('region', { name: 'Actions' });
         await waitFor(() => {
             expect(within(dock).getByRole('alert')).toHaveTextContent(
-                'Error: The phone is out of room.'
+                'Error: The game could not be started. Try again.'
             );
         });
     });

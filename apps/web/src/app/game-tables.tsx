@@ -4,8 +4,9 @@ import { Button, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit
 import { useEffect, useRef } from 'react';
 
 import { movedHere, navigate, usePlace } from '../navigation.js';
-import type { GameInPlay, Play } from '../play/play.js';
+import { type GameInPlay, type Play, ROUND_OPEN } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
+import { refusalOf } from '../store/store.js';
 import { listOf } from '../website/games.js';
 import { canEnter, gameNameOf } from './in-play.js';
 import { nameIn } from './opened-game.js';
@@ -226,9 +227,9 @@ export const GameTables = ({
             navigate(changingRoundOf(id, index, from), { replace: true });
         } catch (error: unknown) {
             say(
-                error instanceof Error
-                    ? error.message
-                    : `Round ${String(index + 1)} could not be opened.`
+                error instanceof Error && error.message === ROUND_OPEN
+                    ? ROUND_OPEN
+                    : (refusalOf(error) ?? `Round ${String(index + 1)} could not be opened.`)
             );
         }
     };

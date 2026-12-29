@@ -8,7 +8,7 @@ import {
     type SavedStep,
     toScoreInput,
 } from '../store/format.js';
-import { keepStorage, type Store } from '../store/store.js';
+import { keepStorage, refusalOf, type Store } from '../store/store.js';
 import { type Refused, refusedOf } from './refused.js';
 import {
     type DraftRound,
@@ -172,7 +172,8 @@ export interface Play {
     readonly reopen: (id: string, index: number) => Promise<void>;
     /**
      * Lets the draft go: a reopened round stays as it was saved, and the game goes on with an
-     * empty next round, or none once it is over.
+     * empty next round, or none once it is over. Where the store refuses that, it throws and the
+     * draft stays open, since what was let go here would be back once the game was read again.
      */
     readonly dropDraft: (id: string) => Promise<void>;
     /** Removes a game, which undo puts back. */
@@ -184,7 +185,10 @@ export interface Play {
     readonly undo: () => Promise<boolean>;
     /** Forgets the last change, as its toast goes. */
     readonly dismissUndo: () => void;
-    /** Saves a game again whose last save failed. */
+    /**
+     * Saves a game again whose last save failed, as it is held here. Like any change, it replaces
+     * what another tab has saved since.
+     */
     readonly retry: (id: string) => Promise<void>;
     /**
      * Resolves once every change asked for so far is saved or refused, so a screen that is left
@@ -318,9 +322,21 @@ const view = (game: SavedGame, error: string | null): GameInPlay => {
 const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
     compareInstants(second.saved.changed, first.saved.changed);
 
-/** What a store's refusal says, as a sentence. */
-const reason = (error: unknown): string =>
-    error instanceof Error ? error.message : 'The change was not saved.';
+/** What is said of a game the store refused with no sentence of its own for a visitor. */
+export const NOT_SAVED =
+    "The game's latest changes could not be saved on this phone. Keep the app open and try again.";
+
+/** What is said of a game that could not be started, where the store has no words of its own. */
+export const NOT_STARTED = 'The game could not be started. Try again.';
+
+/** What is said of opening a saved round over one that holds something entered. */
+export const ROUND_OPEN = 'Save or let go of the round being entered first.';
+
+/**
+ * What a store's refusal says, as a sentence: its own where it was written for a visitor, and never
+ * the browser's, which may be technical or empty.
+ */
+const reason = (error: unknown): string => refusalOf(error) ?? NOT_SAVED;
 
 /** The last change, with what was there before it and when the game was saved after it. */
 interface Last {
@@ -356,8 +372,10 @@ export const openPlay = (
     const views = new WeakMap<SavedGame, GameInPlay>();
     // Each change waits for the one before it, so two taps never save over each other.
     let queue: Promise<unknown> = Promise.resolve();
-    // The games counted as finished, so a round undone and saved again is not counted twice.
+    // The games counted as finished, so a round undone and saved again is not counted twice, and
+    // the ones the last round has ended, counted once that round is saved.
     const finished = new Set<string>();
+    const ending = new Set<string>();
 
     const viewOf = (game: SavedGame): GameInPlay => {
         const error = errors.get(game.id) ?? null;
@@ -412,6 +430,10 @@ export const openPlay = (
         try {
             await store.saveGame(game);
             errors.delete(game.id);
+            if (ending.delete(game.id) && scored(game).state === 'over') {
+                finished.add(game.id);
+                count('Game finished', game.game);
+            }
             return null;
         } catch (error) {
             const why = reason(error);
@@ -612,6 +634,8 @@ export const openPlay = (
                 // again and saved is put back as it was saved, with the round in play as it was
                 // before it was opened, since a round can be opened only while that one is empty.
                 const reopened = draft.index < game.rounds.length;
+                if (before.state !== 'over' && after.state === 'over' && !finished.has(id))
+                    ending.add(id);
                 const why = await keep(
                     { ...next, draft: followingDraft(next) },
                     {
@@ -624,10 +648,6 @@ export const openPlay = (
                     after.state === 'over' &&
                     (before.state !== 'over' || scoredTo(before) !== scoredTo(after));
                 const resumed = before.state === 'over' && after.state !== 'over';
-                if (before.state !== 'over' && after.state === 'over' && !finished.has(id)) {
-                    finished.add(id);
-                    count('Game finished', game.game);
-                }
                 return { saved: true, outcome: ended ? 'ended' : resumed ? 'resumed' : null };
             }),
         reopen: (id, index) =>
@@ -635,8 +655,7 @@ export const openPlay = (
                 const game = gameOf(id);
                 if (!Number.isSafeInteger(index) || index < 0 || index >= game.rounds.length)
                     throw new Error('The game has no saved round at this place.');
-                if (touched(game))
-                    throw new Error('Save or let go of the round being entered first.');
+                if (touched(game)) throw new Error(ROUND_OPEN);
                 const round = toDraftRound(game.rounds[index]);
                 const step = stepsOf(game.game, game.players, round)[0] ?? null;
                 await keep({ ...game, draft: { index, round, step } }, null);
@@ -645,10 +664,12 @@ export const openPlay = (
             inOrder(async () => {
                 const game = gameOf(id);
                 draftOf(game);
-                await keep(
-                    { ...game, draft: followingDraft(game) },
-                    { kind: 'draft', before: game }
-                );
+                const without = { ...game, draft: followingDraft(game), changed: now() };
+                await store.saveGame(without);
+                games.set(id, without);
+                errors.delete(id);
+                last = { kind: 'draft', game: id, before: game, after: without.changed };
+                publish();
             }),
         discard: (id) =>
             inOrder(async () => {

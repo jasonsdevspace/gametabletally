@@ -167,6 +167,9 @@ new version runs. Decision record 2 says why.
 - Each thing the app does is one transaction that reads and writes together, so a change is
   saved whole or not at all and is never decided on what another change has since replaced.
 - A player or a game that breaks the rules above is refused when it is saved.
+- A change to a game in play that the phone cannot save stays on the page, to be saved again from
+  there. Letting go of a change to a saved round is the exception: the round stays open until that
+  is saved.
 - A record already there that is not a player or a game is passed over when the records are
   read, is left out of an exported file, and is counted, so the about page says a file saved now will leave it out.
   A player such a record names is still kept when they are removed.

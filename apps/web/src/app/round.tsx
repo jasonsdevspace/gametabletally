@@ -1,4 +1,5 @@
 import type { Problem } from '@gametabletally/scoring';
+import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 import { Button, useBusy, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 import { useState } from 'react';
 
@@ -7,12 +8,14 @@ import { type GameInPlay, type Play, stepAfter, type StepValue } from '../play/p
 import { type DraftRound, playingIn, read, stepsOf, toDraftRound, withOut } from '../play/steps.js';
 import { atRound, changedFrom, hrefOf } from '../routes.js';
 import type { SavedStep } from '../store/format.js';
+import { refusalOf } from '../store/store.js';
 import { listOf } from '../website/games.js';
 import { Dock } from './frame-places.js';
 import { nameIn } from './opened-game.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
 import { spokenOf } from './ScoreHeader.js';
-import type { Summary } from './summary.js';
+import { type Summary, useLetGo } from './summary.js';
+import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
 
 /*
  * What a round being entered does the same for every game: moving the turn on, saving the round,
@@ -94,6 +97,43 @@ export const skipWords = (name: string, index: number, before: number): string =
     `${name} is out of round ${String(index + 1)}, with no score for it. ${name}'s total stays at ${spokenOf(before)}.`;
 
 /**
+ * Who is out of the round, each with a way to put them back, and, where the round can spare no one
+ * else, that this is why.
+ */
+export const OutRow = ({
+    out,
+    floor,
+    off,
+    onBack,
+}: {
+    readonly out: readonly { readonly player: string; readonly name: string }[];
+    /** Whether the round is down to the fewest players it takes. */
+    readonly floor: boolean;
+    readonly off: boolean;
+    readonly onBack: (player: string) => void;
+}) => {
+    const names = out.map((one) => one.name);
+    return (
+        <p className="dk-actions dk-note">
+            <span>{floor ? floorWords(names) : outWords(names)}</span>
+            {out.map((one) => (
+                <Button
+                    key={one.player}
+                    text
+                    id={`put-back-${one.player}`}
+                    off={off}
+                    onClick={() => {
+                        onBack(one.player);
+                    }}
+                >
+                    Put {one.name} back
+                </Button>
+            ))}
+        </p>
+    );
+};
+
+/**
  * The way to skip the player whose turn it is, under the header and so the whole hand away from
  * the button for the next player, then who is out of the round with a way to put each back, or,
  * where a skip would leave one player in the round, why no one else can sit it out.
@@ -116,29 +156,10 @@ export const SkipRows = ({
     readonly onSkip: () => void;
     readonly onBack: (player: string) => void;
 }) => {
-    const backs = out.map((one) => (
-        <Button
-            key={one.player}
-            text
-            id={`put-back-${one.player}`}
-            off={off}
-            onClick={() => {
-                onBack(one.player);
-            }}
-        >
-            Put {one.name} back
-        </Button>
-    ));
-    const names = out.map((one) => one.name);
+    const who = <OutRow out={out} floor={!skippable} off={off} onBack={onBack} />;
     // Where no one else can be skipped, who is out and why share one line, so the keys keep their
     // place above the dock on a phone.
-    if (!skippable)
-        return (
-            <p className="dk-actions dk-note">
-                <span>{floorWords(names)}</span>
-                {backs}
-            </p>
-        );
+    if (!skippable) return who;
     return (
         <>
             <p className="dk-actions">
@@ -146,12 +167,7 @@ export const SkipRows = ({
                     {last ? `Skip ${name} and finish the round` : `Skip ${name} this round`}
                 </Button>
             </p>
-            {out.length === 0 ? null : (
-                <p className="dk-actions dk-note">
-                    <span>{outWords(names)}</span>
-                    {backs}
-                </p>
-            )}
+            {out.length === 0 ? null : who}
         </>
     );
 };
@@ -176,11 +192,19 @@ export const busyWordsOf = (label: string): string => {
 /**
  * A round's dock: the button that moves the round on, last, nearest the thumb, and beside it the
  * way to the scores, or, for a saved round opened again, the way to let the change go. The button
- * that moves the round on is the kit's busy button while what it started runs, so a second press
- * is let go.
+ * that moves the round on is design-kit's busy button while what it started runs, so a second
+ * press is let go.
+ *
+ * While the game's last save is refused the row says so, with Try again in the place of the
+ * scores, so a quick second press after a save that works lands on nothing that changes the game.
+ * A saved round opened again keeps Cancel there instead, since such a press would let the change
+ * go, and the button that moves it on saves again. Where only a reload would help, that is said
+ * whole above the row.
  */
 export const RoundDock = ({
-    id,
+    play,
+    game,
+    summary,
     index,
     changing,
     off,
@@ -192,7 +216,9 @@ export const RoundDock = ({
     onNext,
     onCancel,
 }: {
-    readonly id: string;
+    readonly play: Play;
+    readonly game: GameInPlay;
+    readonly summary: Summary;
     readonly index: number;
     readonly changing: boolean;
     /** Whether a change to the round is under way, which turns the dock's buttons off. */
@@ -211,19 +237,27 @@ export const RoundDock = ({
 }) => {
     const next = useBusy<HTMLButtonElement>();
     const busyWords = busyWordsOf(label);
+    const again = canSaveAgain(game);
     return (
         <Dock>
+            {again ? null : <Unsaved play={play} game={game} summary={summary} />}
             <div className="dk-app-dock-inline">
                 {changing ? (
                     <Button tall off={off} onClick={onCancel}>
                         Cancel{' '}
                         <span className="dk-visually-hidden">the change to round {index + 1}</span>
                     </Button>
+                ) : again ? (
+                    <TryAgain play={play} game={game} summary={summary} tall />
                 ) : (
-                    <Link className="dk-button dk-button-tall" href={hrefOf('scores', id)}>
+                    <Link
+                        className="dk-button dk-button-tall"
+                        href={hrefOf('scores', game.saved.id)}
+                    >
                         Scores
                     </Link>
                 )}
+                {again && game.error !== null ? <NotSaved error={game.error} /> : null}
                 <Button
                     ref={next}
                     accent
@@ -287,6 +321,7 @@ export const useRound = ({
     // action the dock's busy words name, apart from a skip, a put back or a change let go.
     const [moving, setMoving] = useState(false);
     const say = useStatus();
+    const letGo = useLetGo(play);
 
     // A saved round opened again from the scores, which its address and so the bar name, and
     // which goes back to its heading there once it is saved or let go.
@@ -302,21 +337,29 @@ export const useRound = ({
     /** Whether a tap would land in whichever step a change under way reaches. */
     const held = () => busy || summary.undoing();
 
+    /**
+     * Whether the store refused the last change, which the game keeps all the same, so what a press
+     * takes off the screen goes as it would have and focus follows it. The dock's alert says why
+     * as it comes. One already up with the same words is not read again, so those are said here.
+     * A change that closed the round took its buttons off the screen, and focus with them.
+     */
+    const unsaved = (): boolean => {
+        const kept = keptOf(play, id);
+        if (kept === undefined || kept.error === null) return false;
+        if (kept.draft === null || (changing && kept.draft.index !== draft.index))
+            moveFocus('main');
+        if (kept.draft !== null && kept.error === game.error) say(kept.error);
+        return true;
+    };
+
     /** Lets the change go, and goes back to the scores once that is kept, or says why it is not. */
     const cancel = async () => {
         if (held()) return;
         summary.clear();
         setBusy(true);
-        try {
-            await play.dropDraft(id);
-        } catch (error: unknown) {
-            say(error instanceof Error ? error.message : 'The change could not be let go.');
-            return;
-        } finally {
-            setBusy(false);
-        }
-        // A save the store refused is said by the screen's alert, and the change stays.
-        if (keptOf(play, id)?.error === null) backToScores();
+        const gone = await letGo(id);
+        setBusy(false);
+        if (gone) backToScores();
     };
 
     /**
@@ -349,7 +392,7 @@ export const useRound = ({
             const ended = saved.outcome === 'ended';
             if (changing) backToScores(ended);
             else if (ended) navigate(hrefOf('recap', id), { replace: true });
-        } else if (saved.error !== null) say(saved.error);
+        } else if (saved.error !== null) unsaved();
         else if (!quiet)
             say(saved.problems[0] ? refusal(saved.problems[0]) : 'The round could not be saved.');
         return saved;
@@ -378,11 +421,11 @@ export const useRound = ({
                 return;
             }
             await play.enter(id, value);
-            // What the rules made of the entry as it was entered, read once it is kept. An entry
-            // the store refused is said by the screen's alert, so no summary says it is in.
+            // What the rules made of the entry as it was entered, read once it is kept. No summary
+            // says an entry the store refused is in.
             const kept = keptOf(play, id);
             const player = step?.player ?? null;
-            if (kept?.error === null && kept.draft !== null && player !== null)
+            if (!unsaved() && kept?.draft && player !== null)
                 summary.offer(
                     entrySummary(
                         lineOf(
@@ -434,8 +477,7 @@ export const useRound = ({
                 // it, so they are taken out and the round asks for what it still needs.
             }
             await play.setOut(id, without);
-            if (keptOf(play, id)?.error !== null) return;
-            say(`${skipWords(name, draft.index, before)}${nextWords(player)}`);
+            if (!unsaved()) say(`${skipWords(name, draft.index, before)}${nextWords(player)}`);
             // Focus stays on the skip, which names the next player, unless no one else can be
             // skipped, when it goes to the way to put this player back.
             if (
@@ -446,7 +488,7 @@ export const useRound = ({
             )
                 focusAfterDraw(`put-back-${player}`);
         } catch (error: unknown) {
-            say(error instanceof Error ? error.message : 'The player could not be skipped.');
+            say(refusalOf(error) ?? 'The player could not be skipped. Try again.');
         } finally {
             setBusy(false);
         }
@@ -494,11 +536,10 @@ export const useRound = ({
         try {
             const rest = draft.round.out.filter((one) => one !== who);
             await play.setOut(id, rest);
-            if (keptOf(play, id)?.error !== null) return;
-            if (!quiet) say(`${backWords(player, who, rest)}${nextWords(turn)}`);
+            if (!unsaved() && !quiet) say(`${backWords(player, who, rest)}${nextWords(turn)}`);
             if (move) focusAfterDraw(focusAfterBack(rest));
         } catch (error: unknown) {
-            say(error instanceof Error ? error.message : 'The player could not be put back.');
+            say(refusalOf(error) ?? 'The player could not be put back. Try again.');
         } finally {
             setBusy(false);
         }
@@ -506,12 +547,13 @@ export const useRound = ({
 
     /**
      * Makes a change to the round while nothing else is, with the last summary taken away first,
-     * and resolves to whether it was kept, saying why where it was not.
+     * and resolves to whether it was kept, saying why where it was not, unless `says` leaves that
+     * to the work.
      */
     const run = async (
         work: () => Promise<unknown>,
         failed: string,
-        { moves = false }: { readonly moves?: boolean } = {}
+        { moves = false, says = false }: { readonly moves?: boolean; readonly says?: boolean } = {}
     ): Promise<boolean> => {
         if (held()) return false;
         summary.clear();
@@ -519,10 +561,10 @@ export const useRound = ({
         setMoving(moves);
         try {
             await work();
-            // A save the store refused is said by the screen's alert.
-            return keptOf(play, id)?.error === null;
+            // A save of the round says for itself why it was not made, the rules' reason included.
+            return says ? keptOf(play, id)?.error === null : !unsaved();
         } catch (error: unknown) {
-            say(error instanceof Error ? error.message : failed);
+            say(refusalOf(error) ?? failed);
             return false;
         } finally {
             setBusy(false);
@@ -532,7 +574,7 @@ export const useRound = ({
 
     /** Moves the round to a step of its own, to correct an entry, or says why it did not. */
     const goTo = (step: SavedStep) =>
-        run(() => play.goTo(id, step), 'The round could not go back to it.');
+        run(() => play.goTo(id, step), 'The round could not go back. Try again.');
 
     return {
         id,

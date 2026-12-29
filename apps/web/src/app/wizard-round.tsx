@@ -12,13 +12,12 @@ import type { Play, StepValue } from '../play/play.js';
 import { type DraftRound, playingIn } from '../play/steps.js';
 import { isRecord, type SavedGame, toScoreInput } from '../store/format.js';
 import { listOf } from '../website/games.js';
-import { Failure } from './failure.js';
 import { nameIn } from './opened-game.js';
 import {
     canSkip,
     type GameWithDraft,
     keptOf,
-    outWords,
+    OutRow,
     RoundDock,
     skipWords,
     totalBefore,
@@ -324,7 +323,7 @@ const Count = ({
  * while the round keeps two. The list of players to skip closes once a skip is kept, and otherwise
  * gives focus back to the button that opened it.
  */
-const OutRows = ({
+const SkipList = ({
     playing,
     out,
     names,
@@ -387,22 +386,12 @@ const OutRows = ({
                 </p>
             ) : null}
             {out.length === 0 ? null : (
-                <p className="dk-actions dk-note">
-                    <span>{outWords(out.map((one) => nameIn(names, one)))}</span>
-                    {out.map((one) => (
-                        <Button
-                            key={one}
-                            text
-                            id={`put-back-${one}`}
-                            off={off}
-                            onClick={() => {
-                                onBack(one);
-                            }}
-                        >
-                            Put {nameIn(names, one)} back
-                        </Button>
-                    ))}
-                </p>
+                <OutRow
+                    out={out.map((one) => ({ player: one, name: nameIn(names, one) }))}
+                    floor={!skippable}
+                    off={off}
+                    onBack={onBack}
+                />
             )}
         </>
     );
@@ -775,7 +764,7 @@ export const WizardRound = ({
         if (values === null || blocked) return;
         const done = await actionsOf.run(
             () => play.enterAll(id, values),
-            'The bids could not be saved.',
+            'The bids could not be saved. Try again.',
             { moves: true }
         );
         if (!done) return;
@@ -791,8 +780,8 @@ export const WizardRound = ({
         if (values === null || given !== dealt) return;
         await actionsOf.run(
             () => actionsOf.saveRound(wizardRefusalWords, undefined, { values }),
-            'The round could not be saved.',
-            { moves: true }
+            'The round could not be saved. Try again.',
+            { moves: true, says: true }
         );
     };
 
@@ -806,9 +795,14 @@ export const WizardRound = ({
     const skip = async (one: string): Promise<boolean> => {
         const done = await actionsOf.run(
             () => play.setOut(id, [...draft.round.out, one]),
-            'The player could not be skipped.'
+            'The player could not be skipped. Try again.'
         );
-        if (!done) return false;
+        if (!done) {
+            // A skip the store refused is kept in the round, so the button pressed is gone.
+            const out = keptOf(play, id)?.draft?.round.out.includes(one) ?? false;
+            if (out) focusOn(`put-back-${one}`);
+            return out;
+        }
         const after = dealerOf(
             players,
             { ...draft.round, out: [...draft.round.out, one] },
@@ -834,12 +828,14 @@ export const WizardRound = ({
         if (step?.part === 'tricks') await actionsOf.goTo({ part: 'bid', player: one });
         setOver(null);
         const name = nameOf(one);
-        sayInstead(
-            bid === undefined
-                ? `${name} is back in round ${String(round)}. Set ${name}'s bid.`
-                : `${name} is back in round ${String(round)} with a bid of ${String(bid)}. Change it if ${name} bids again.`,
-            left
-        );
+        // One the store refused is said by the screen's alert.
+        if (keptOf(play, id)?.error === null)
+            sayInstead(
+                bid === undefined
+                    ? `${name} is back in round ${String(round)}. Set ${name}'s bid.`
+                    : `${name} is back in round ${String(round)} with a bid of ${String(bid)}. Change it if ${name} bids again.`,
+                left
+            );
         focusOn('counts-line');
     };
 
@@ -847,13 +843,15 @@ export const WizardRound = ({
         const first = playing[0];
         if (first === undefined) return;
         setOver(null);
-        if (!(await actionsOf.goTo({ part: 'bid', player: first }))) return;
-        sayInstead(`Change the bids for round ${String(round)}.`, left);
+        const done = await actionsOf.goTo({ part: 'bid', player: first });
+        // A move the store refused is kept in the round, so the button pressed is gone.
+        if (!done && keptOf(play, id)?.draft?.step?.part !== 'bid') return;
+        if (done) sayInstead(`Change the bids for round ${String(round)}.`, left);
         focusOn('counts-line');
     };
 
     const below = (
-        <OutRows
+        <SkipList
             playing={playing}
             out={draft.round.out}
             names={names}
@@ -900,9 +898,10 @@ export const WizardRound = ({
                     onText={change}
                 />
             )}
-            <Failure words={game.error} />
             <RoundDock
-                id={id}
+                play={play}
+                game={game}
+                summary={summary}
                 index={draft.index}
                 changing={changing}
                 off={busy}

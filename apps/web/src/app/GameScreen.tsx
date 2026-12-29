@@ -15,6 +15,7 @@ import { refusedWords } from './refused-words.js';
 import { type GameWithDraft, isChanging } from './round.js';
 import { RulesAgain } from './rules-failed.js';
 import { type Summary, useDiscard, useSummary } from './summary.js';
+import { Unsaved } from './unsaved.js';
 
 /*
  * The game in play: the score header on top, and below it, in reach of a thumb, the keys a round
@@ -157,11 +158,13 @@ const Entry = ({
                 {saved.draft === null ? <ToRecap id={id} /> : null}
             </>
         );
-    // A finished game's screen says so, and its recap is in the dock.
+    // A finished game's screen says so, and its recap is in the dock. One whose last round could
+    // not be saved is here in place of its recap, so it can be saved again.
     if (draft === null)
         return (
             <>
                 <p>This game of {gameName} is over.</p>
+                <Unsaved play={play} game={game} summary={summary} />
                 <ToRecap id={id} />
             </>
         );

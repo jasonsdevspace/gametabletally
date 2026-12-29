@@ -10,7 +10,6 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { type Play, stepAfter } from '../play/play.js';
 import { isRecord } from '../store/format.js';
-import { Failure } from './failure.js';
 import { nameIn } from './opened-game.js';
 import {
     canSkip,
@@ -311,9 +310,10 @@ export const Flip7Round = ({
                 />
             </div>
             <Flip7Keys name={name} hand={hand} why={why} off={busy} onChange={change} />
-            <Failure words={game.error} />
             <RoundDock
-                id={id}
+                play={play}
+                game={game}
+                summary={summary}
                 index={draft.index}
                 changing={changing}
                 off={busy}
