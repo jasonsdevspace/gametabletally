@@ -15,6 +15,9 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: Boolean(process.env['CI']),
     retries: process.env['CI'] ? 1 : 0,
+    // Playwright takes half the processors unless told, so the tests in CI take every one the
+    // runner has. A run on a developer's own machine keeps the half.
+    ...(process.env['CI'] ? { workers: '100%' } : {}),
     // A test that passes only when run again is flaky, and fails the run by name rather than
     // hiding behind the retry.
     failOnFlakyTests: Boolean(process.env['CI']),
