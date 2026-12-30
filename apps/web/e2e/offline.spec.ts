@@ -1,7 +1,8 @@
 import { precacheOf } from '../scripts/precache.js';
 import { SCREEN_FILES } from '../src/own-files.js';
-import { ROUTES } from '../src/routes.js';
+import { hrefOf, ROUTES } from '../src/routes.js';
 import { DIST, scriptHolding } from './built.js';
+import { buildGame, openSaved, playersNamed } from './games.js';
 import { expect, type Page, test } from './support.js';
 
 /*
@@ -98,6 +99,35 @@ test('once the worker serves the page, a move to a screen not yet opened draws w
     }
     await expect(page.locator('html')).not.toHaveAttribute('data-saw-loading');
 });
+
+for (const [game, name] of [
+    ['flip-7', 'Flip 7'],
+    ['skyjo', 'Skyjo'],
+    ['wizard', 'Wizard'],
+] as const)
+    test(`once the app is on the phone, a game of ${name} opened again draws its round and the way to its rules at once, with no loading line`, async ({
+        page,
+    }) => {
+        await page.addInitScript(() => {
+            new MutationObserver(() => {
+                const { dataset } = document.documentElement;
+                if (document.querySelector('.dk-loading')) dataset['sawLoading'] = 'true';
+                if (document.querySelector('main .gtt-game'))
+                    dataset['firstRound'] ??= [...document.querySelectorAll('header button')]
+                        .map((button) => button.textContent)
+                        .join();
+            }).observe(document, { childList: true, subtree: true });
+        });
+        await openSaved(page, hrefOf('game', 'g-1'), {
+            games: [await buildGame({ game, players: ['ann', 'ben', 'cat'] })],
+            players: playersNamed(['Ann', 'Ben', 'Cat']),
+        });
+        await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+        await page.reload();
+        await expect(page.locator('main .gtt-game')).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-first-round', 'Rules');
+        await expect(page.locator('html')).not.toHaveAttribute('data-saw-loading');
+    });
 
 test('installs without downloading again a hashed file the page loaded, and fetches every page and unhashed file afresh', async ({
     page,

@@ -90,6 +90,38 @@ test('holds a screen whose code is on its way with its title and a loading line,
     await expect(page.locator('#main')).toBeFocused();
 });
 
+test('says a round is loading where its file is slow, then draws it', async ({ page }) => {
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await saveOnPhone(page, { games: [game('skyjo')], players: PLAYERS });
+    await page.route(`**${scriptOf(ENTRY_FILES.skyjo)}`, async (route) => {
+        await held;
+        await route.continue();
+    });
+    await openAt(page, hrefOf('game', 'g-1'));
+    await expect(page.getByRole('main').getByText('Loading the round.')).toBeVisible();
+    release();
+    await expect(page.locator('main .gtt-game')).toBeVisible();
+});
+
+test("says so where a round's file did not load, and draws the round on the next try", async ({
+    page,
+}) => {
+    let refusing = true;
+    await saveOnPhone(page, { games: [game('skyjo')], players: PLAYERS });
+    await page.route(`**${scriptOf(ENTRY_FILES.skyjo)}`, async (route) => {
+        if (refusing) await route.fulfill({ status: 404, body: 'Not found' });
+        else await route.continue();
+    });
+    await openAt(page, hrefOf('game', 'g-1'));
+    await expect(page.getByText('This screen could not be shown.')).toBeVisible();
+    refusing = false;
+    await page.locator('.dk-toast').getByRole('button', { name: 'Reload' }).click();
+    await expect(page.locator('main .gtt-game')).toBeVisible();
+});
+
 test('offers a reload where a screen asks for a file the newer version took off the server', async ({
     page,
 }) => {
