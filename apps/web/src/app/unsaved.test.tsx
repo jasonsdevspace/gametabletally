@@ -378,6 +378,37 @@ describe('a saved round that cannot be opened from the scores', () => {
     });
 });
 
+describe('an Undo on offer as a game is discarded', () => {
+    it('does nothing while the discard runs, and takes back its own change once it is refused', async () => {
+        const phone = await draw(game({}));
+        await press(/^4\b/);
+        await press('Next: Ben');
+        await shownInToast('Undo');
+        const next = await screen.findByText('Ben', { selector: '.gtt-score-name' });
+        phone.refusing = QUOTA;
+        await press('Discard the game');
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await shownInToast('The game could not be discarded. Try again.');
+        expect(next).toHaveTextContent('Ben');
+        phone.refusing = null;
+        await press('Undo');
+        await waitFor(() => {
+            expect(document.querySelector('.gtt-score-name')).toHaveTextContent('Ann');
+        });
+    });
+
+    it('leaves the game discarded where it is pressed as the discard runs', async () => {
+        const phone = await draw(game({}));
+        await press(/^4\b/);
+        await press('Next: Ben');
+        await shownInToast('Undo');
+        await press('Discard the game');
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await shownInToast('The game of Flip 7 is discarded.');
+        expect(await phone.read()).toBeNull();
+    });
+});
+
 describe('a game the phone could not take away or start again', () => {
     const OVER = game({ rounds: [ROUND, ROUND, ROUND], draft: null });
 

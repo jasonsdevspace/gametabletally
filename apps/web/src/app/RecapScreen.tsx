@@ -198,7 +198,7 @@ const Recap = ({
         }
         setBusy(true);
         try {
-            await play.start(fresh);
+            await summary.holdUndo(() => play.start(fresh));
             // A start the store refused leaves the game in memory alone, so it is said and not
             // played on.
             const refused = play.snapshot().games.find((one) => one.saved.id === fresh.id)?.error;

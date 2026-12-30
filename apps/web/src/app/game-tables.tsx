@@ -229,7 +229,7 @@ export const GameTables = ({
         tell('');
         try {
             if (!changing || draft?.index !== index) {
-                await play.reopen(id, index);
+                await summary.holdUndo(() => play.reopen(id, index));
                 summary.clear();
             }
             navigate(changingRoundOf(id, index, from), { replace: true });

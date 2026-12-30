@@ -37,7 +37,7 @@ export const useDiscard = (
             setDiscarding(id);
             tell('');
             try {
-                await play.discard(id);
+                await summary.holdUndo(() => play.discard(id));
             } catch (error: unknown) {
                 tell(refusalOf(error) ?? `The game could not be ${done}. Try again.`);
                 return false;
