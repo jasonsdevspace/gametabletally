@@ -371,6 +371,15 @@ describe('the week before an ordinary update is offered', () => {
         return { ...view, rerender };
     };
 
+    /** Closes the offer, and lets the page see that it has gone. */
+    const close = async () => {
+        press('Close');
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(shownNow()).toBe('');
+    };
+
     /** The page put away and picked up again. */
     const showAgain = () => {
         act(() => {
@@ -407,8 +416,7 @@ describe('the week before an ordinary update is offered', () => {
 
     it('starts again as the visitor closes the offer, on every screen', async () => {
         const { rerender } = await offeredBy(newer());
-        press('Close');
-        expect(shownNow()).toBe('');
+        await close();
         showAgain();
         expect(shownNow()).toBe('');
         rerender(frameAt('game', '?id=g-1'));
@@ -451,8 +459,7 @@ describe('the week before an ordinary update is offered', () => {
         beganAgo(0);
         const before = note();
         await offeredBy(newer('installed', IMPORTANT + 1));
-        press('Close');
-        expect(shownNow()).toBe('');
+        await close();
         expect(note()).toBe(before);
         showAgain();
         expect(shownNow()).toBe(OFFER);
@@ -461,7 +468,7 @@ describe('the week before an ordinary update is offered', () => {
     it('offers an important update that comes after an ordinary one was closed', async () => {
         const first = newer();
         const { registration } = await offeredBy(first);
-        press('Close');
+        await close();
         const second = newer('installing', IMPORTANT + 1);
         act(() => {
             first.become('redundant');
@@ -485,8 +492,7 @@ describe('the week before an ordinary update is offered', () => {
         });
         await heard(second);
         expect(shownNow()).toBe(OFFER);
-        press('Close');
-        expect(shownNow()).toBe('');
+        await close();
         expect(note()).toBe(before);
     });
 
