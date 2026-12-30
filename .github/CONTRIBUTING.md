@@ -43,6 +43,10 @@ of #N" when the issue has more to do. "Closes" is repeated before each issue a p
 finishes, since GitHub reads only the first otherwise. Every check in CI passes before a pull
 request is merged, the browser tests and the Lighthouse audit among them.
 
+Some of what the app promises only a person with a phone can check, and the
+[checks by hand](../docs/hand-checks.md) list the steps. Walk them on the live site each time the
+version of design-kit, the design system the app is drawn with, moves.
+
 ## Security
 
 Report a security issue privately, as the [security policy](SECURITY.md) says, not in a public
