@@ -275,7 +275,7 @@ describe('the deploy workflow', () => {
     const deployJobs = jobsIn(workflows.get('.github/workflows/deploy.yml') ?? '');
     /** A job of the deploy workflow, by its id. */
     const deployJob = (id: string) => deployJobs.find(([job]) => job === id)?.[1] ?? '';
-    const HEAD_NEEDS = /^ {8}needs: site\s*$/m;
+    const HEAD_NEEDS = /^ {8}needs: checks\s*$/m;
     const DEPLOY_NEEDS = /^ {8}needs: \[site, head\]\s*$/m;
     const DEPLOY_PERMISSIONS =
         /^ {8}permissions:\n {12}contents: read\n {12}pages: write\n {12}id-token: write\n(?! {12})/m;

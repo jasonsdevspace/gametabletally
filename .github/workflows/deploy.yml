@@ -61,7 +61,7 @@ jobs:
     # no environment, so a commit left out never starts the deploy job and records no deployment.
     head:
         name: Check the commit is the head of main
-        needs: site
+        needs: checks
         runs-on: ubuntu-26.04
         timeout-minutes: 5
         permissions:
