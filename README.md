@@ -74,8 +74,8 @@ The live address counts page views with [Plausible](https://plausible.io/), with
 count for a browser that sends Global Privacy Control. A page is sent by its path alone, so the id
 of a game or a player never leaves the phone, and no other address, a local build or a test among
 them, is counted. Beside page views it counts a game started and a game finished, each with the
-game's name, and an install where the browser reports one. Each count also holds the page it was made
-on and the site the visitor came from, and never which page of that site.
+game's name, and an install where the browser reports one. Each count also holds the page open
+when it is sent and the site the visitor came from, and never which page of that site.
 
 The rest of this page is for engineers.
 

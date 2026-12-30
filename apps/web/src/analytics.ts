@@ -19,11 +19,11 @@ import { NOT_FOUND_FILE, routeAt } from './routes.js';
  * start, or a request a blocker stops, leaves the app as it was.
  *
  * Beside page views, three events are counted and no others: a game started and a game finished,
- * each with the game's name from the app's own list, and an install. The tracker adds the page and
- * the site the visitor came from to an event too, cut the same way. An event is kept on the phone
- * until it is sent, and taken off the list as it is sent, so it is never sent twice. One made or
- * failing while the browser says it is offline, or after the connection went or came back while it
- * was on its way, goes back on the list and is sent once the connection returns. One that fails
+ * each with the game's name from the app's own list, and an install. The tracker adds the page open
+ * as an event is sent and the site the visitor came from, cut the same way. An event is kept on the
+ * phone until it is sent, and taken off the list as it is sent, so it is never sent twice. One made
+ * or failing while the browser says it is offline, or after the connection went or came back while
+ * it was on its way, goes back on the list and is sent once the connection returns. One that fails
  * with the browser online throughout, as a blocker makes it, is dropped, so the list never holds
  * what can never be sent.
  *

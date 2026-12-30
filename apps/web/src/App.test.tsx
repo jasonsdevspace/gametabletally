@@ -288,7 +288,7 @@ describe("the website's pages", () => {
             'each game finished',
             'each install',
             "the game's name",
-            'the page it was made on and the site you came from',
+            'the page open when it is sent and the site you came from',
             'country, region and city',
             'the operating system',
             'sets no cookies',
