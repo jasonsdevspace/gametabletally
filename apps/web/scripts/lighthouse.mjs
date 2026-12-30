@@ -5,14 +5,14 @@
  *
  *   npm run lighthouse
  *
- * Runs after a build, in two passes. Every address, and the not-found page, must score a hundred
- * for accessibility. Then each of them is measured as a phone on a slow network loads it on a first
- * visit: each must score at least ninety for performance, paint its largest content within the time
- * a visit counts as good, shift its layout no more than that either, and carry no more script or
- * style than its budget. Each page loads the shell and its own screen's code, so every page is
- * measured rather than a few standing for the rest. One trace on a shared machine can be slow for
- * reasons of its own, so a page that misses on performance is measured twice more and judged on the
- * middle of the three.
+ * Runs after a build, over every address and the not-found page, each loaded once as a phone on a
+ * slow network loads it on a first visit, for accessibility and performance together. Each must
+ * score a hundred for accessibility and at least ninety for performance, paint its largest content
+ * within the time a visit counts as good, shift its layout no more than that either, and carry no
+ * more script or style than its budget. Each page loads the shell and its own screen's code, so
+ * every page is measured rather than a few standing for the rest. One trace on a shared machine can
+ * be slow for reasons of its own, so a page that misses on a timing is traced twice more, for
+ * performance alone, and judged on the middle of the three.
  *
  * Lighthouse will not audit a page that answers with a 404, so the not-found page is audited at
  * its own file, which is served as any file is.
@@ -48,7 +48,7 @@ const scriptBudgetOf = (path) => (inApp(routeAt(path)) ? BUDGET.AppScript : BUDG
 const TRACES = 3;
 
 const NOT_FOUND = `/${NOT_FOUND_FILE}`;
-/** Every page, for accessibility. */
+/** Every page the audit loads. */
 const PAGES = [...ROUTES.map(({ path }) => path), NOT_FOUND];
 
 /** What a report measures of one visit. */
@@ -87,11 +87,8 @@ const middle = (measures) => {
     };
 };
 
-/** What a page misses of the gate, each in a few words, or nothing when it passes. */
+/** What a page misses of the gate on a first visit, each in a few words, or nothing if it passes. */
 const missed = (path, m) => [
-    ...(m.accessibility < 1
-        ? [`accessibility ${Math.round(m.accessibility * 100)} (${m.findings.join(', ')})`]
-        : []),
     ...(m.performance < PERFORMANCE ? [`performance ${Math.round(m.performance * 100)}`] : []),
     ...(m.paint > LARGEST_PAINT_MS ? [`largest paint ${Math.round(m.paint)} ms`] : []),
     ...(m.shift > LAYOUT_SHIFT ? [`layout shift ${m.shift.toFixed(3)}`] : []),
@@ -129,22 +126,21 @@ const run = async (path, categories) => {
 
 try {
     for (const path of PAGES) {
-        const { accessibility, findings } = await run(path, ['accessibility']);
+        const first = await run(path, ['accessibility', 'performance']);
+        const { accessibility, findings } = first;
         const detail = findings.length > 0 ? `, ${findings.join(', ')}` : '';
         console.log(`${path}: accessibility ${Math.round(accessibility * 100)}${detail}`);
         if (accessibility < 1)
             failures.push(`${path} (accessibility ${Math.round(accessibility * 100)}${detail})`);
-    }
-    for (const path of PAGES) {
-        const measures = [await run(path, ['performance'])];
+        const measures = [first];
         // A page that misses is traced until there are three, and judged on the middle one.
-        if (timing(measures[0]).length > 0)
+        if (timing(first).length > 0)
             while (measures.length < TRACES) measures.push(await run(path, ['performance']));
         const judged = middle(measures);
         console.log(
             `${path} on a first visit: performance ${Math.round(judged.performance * 100)}, largest paint ${Math.round(judged.paint)} ms, layout shift ${judged.shift.toFixed(3)}, script ${judged.script} bytes, style ${judged.style} bytes${measures.length > 1 ? `, the middle of ${measures.length}` : ''}`
         );
-        const misses = missed(path, { ...judged, accessibility: 1 });
+        const misses = missed(path, judged);
         if (misses.length > 0) failures.push(`${path} (${misses.join(', ')})`);
     }
 } finally {

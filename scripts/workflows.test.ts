@@ -236,6 +236,29 @@ describe('the jobs and what they run', () => {
     });
 });
 
+describe('the browser test jobs', () => {
+    const jobs = new Map(jobsIn(uncommented(workflows.get('.github/workflows/ci.yml') ?? '')));
+
+    it('run every part the tests are split into', () => {
+        const browser = jobs.get('browser') ?? '';
+        const parts = /^ +shard: \[([\d, ]+)\]$/m.exec(browser)?.[1]?.split(', ') ?? [];
+        const total = /--shard="\$SHARD\/(\d+)"$/m.exec(browser)?.[1];
+        expect(parts.length).toBeGreaterThan(1);
+        expect(parts).toEqual(parts.map((_, at) => String(at + 1)));
+        expect(total).toBe(String(parts.length));
+    });
+
+    it('answer to one check that runs whatever they did, and passes only when all of them passed', () => {
+        const check = jobs.get('browser-tests') ?? '';
+        expect(check).toMatch(/^ {8}name: Browser tests$/m);
+        expect(check).toMatch(/^ {8}needs: browser$/m);
+        // A job GitHub skips counts as passed to the rule on main, so this one is never skipped.
+        expect(check).toMatch(/^ {8}if: always\(\)$/m);
+        expect(check).toMatch(/^ +RESULT: \$\{\{ needs\.browser\.result \}\}$/m);
+        expect(check).toMatch(/^ +if \[ "\$RESULT" != success \]; then\n.*\n +exit 1$/m);
+    });
+});
+
 /** A head check's script, line by line, failing loudly on a step that has no `run: |` block. */
 const headBlockOf = (step: string): string => {
     const at = step.indexOf('run: |');

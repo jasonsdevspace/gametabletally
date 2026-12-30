@@ -361,22 +361,20 @@ test('switches between light and dark from the about page', async ({ page }) => 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-for (const theme of ['light', 'dark'] as const)
-    test(`passes the axe audit in the ${theme} theme, the game tiles' text among it`, async ({
-        page,
-    }) => {
-        await page.addInitScript(
-            ([key, value]) => {
-                localStorage.setItem(key, value);
-            },
-            [THEME_KEY, theme] as const
-        );
-        for (const path of PAGES) {
-            await page.goto(path);
-            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            await audit(page);
-        }
-    });
+// The light theme is audited page by page in `pages.spec.ts`, with every target's size beside it.
+test("passes the axe audit in the dark theme, the game tiles' text among it", async ({ page }) => {
+    await page.addInitScript(
+        ([key, value]) => {
+            localStorage.setItem(key, value);
+        },
+        [THEME_KEY, 'dark'] as const
+    );
+    for (const path of PAGES) {
+        await page.goto(path);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await audit(page);
+    }
+});
 
 test("draws each game's tile on its own ground, apart from the band it sits on", async ({
     page,
