@@ -15,8 +15,8 @@ export const NOT_KEPT =
     'That did not go through. Check the game, which changed in another tab or the installed app.';
 
 /**
- * How long, in milliseconds, a press is ignored after the one before it changed what is under the
- * finger.
+ * How long, in milliseconds, a press is ignored after a press, or a copy of the game saved in
+ * another tab, changed what is under the finger.
  */
 export const SETTLE = 1000;
 
@@ -69,7 +69,8 @@ export interface SummaryState {
     /**
      * Whether a press is ignored, as while an Undo is under way and for a moment after another
      * tab's copy landed, since the press was meant for what was there before. A press ignored for
-     * that starts the moment again, as the start screen's do.
+     * that starts the moment again, as the start screen's do, and the toast says it did not go
+     * through, once for each copy and not where it still says so of a change let go.
      */
     readonly ignoring: () => boolean;
     /** Runs a change that the shown summary's Undo waits out, and resolves or throws as it does. */
@@ -78,12 +79,13 @@ export interface SummaryState {
     readonly held: () => boolean;
 }
 
-/** A summary state of its own. */
-const summaryState = (): SummaryState => {
+/** A summary state of its own, which tells of a press ignored for another tab's copy. */
+const summaryState = (tell: Tell): SummaryState => {
     let dismiss: (() => void) | null = null;
     let undoing = false;
     let holding = 0;
     let landed = -SETTLE;
+    let said = false;
     return {
         hold: (next) => {
             dismiss = next;
@@ -98,11 +100,13 @@ const summaryState = (): SummaryState => {
         },
         settle: () => {
             landed = performance.now();
+            said = false;
         },
         ignoring: () => {
             const now = performance.now();
             if (now - landed >= SETTLE) return undoing;
             landed = now;
+            if (!undoing && !said) said = tell(NOT_KEPT, true);
             return true;
         },
         holdUndo: async (change) => {
@@ -122,7 +126,8 @@ const SummaryContext = createContext<SummaryState | null>(null);
 /** The frame's summary state, or one of the screen's own outside the frame. */
 export const useSummaryState = (): SummaryState => {
     const shared = useContext(SummaryContext);
-    const [own] = useState(summaryState);
+    const tell = useTell();
+    const [own] = useState(() => summaryState(tell));
     return shared ?? own;
 };
 
@@ -182,8 +187,8 @@ const lenderOf =
  */
 export const GamesProvider = ({ children }: { readonly children: ReactNode }) => {
     const [shared] = useState<Shared>(() => ({ current: null }));
-    const [summary] = useState(summaryState);
     const tell = useTell();
+    const [summary] = useState(() => summaryState(tell));
     const [lend] = useState(() => lenderOf(shared, summary, tell));
     useEffect(
         () => () => {

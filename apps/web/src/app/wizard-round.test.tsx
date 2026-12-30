@@ -774,7 +774,11 @@ describe('a round of Wizard changed in another tab', () => {
         saved({ ann: [1, 1], ben: [0, 0], cat: [0, 0] }),
         saved({ ann: [2, 2], ben: [0, 0], cat: [1, 0] }),
     ];
-    const pause = (time = 60) => act(() => new Promise((resolve) => setTimeout(resolve, time)));
+    // Focus asked for as one wait ends has moved by the end of the second.
+    const pause = async (time = 60) => {
+        for (const wait of [time, 60])
+            await act(() => new Promise((resolve) => setTimeout(resolve, wait)));
+    };
     const pressOn = (name: string | RegExp) => {
         const button = screen.getByRole('button', { name });
         button.focus();
@@ -834,6 +838,56 @@ describe('a round of Wizard changed in another tab', () => {
         fireEvent.click(screen.getByRole('button', { name: /^Enter the tricks/ }));
         await pause();
         expect(screen.getByRole('button', { name: /^Enter the tricks/ })).toBeInTheDocument();
+    });
+
+    describe('in the moment after a newer copy lands', () => {
+        const OUT = { entries: { ann: { bid: 1 }, ben: { bid: 0 } }, out: ['cat'] };
+        const TRICKS = { part: 'tricks', player: 'ann' } as const;
+        /** Draws the round, then its newer copy as the app is shown again. */
+        const landed = async (draft: ReturnType<typeof at>, before = () => Promise.resolve()) => {
+            const { open } = await draw(wizard(draft, TWO));
+            await before();
+            const newer = await changeElsewhere(open, (now) => ({ draft: now.draft }));
+            setShown(false);
+            setShown(true);
+            await pause();
+            return { open, newer, said: recordLine() };
+        };
+
+        it('puts no player back, says nothing of it and moves no focus', async () => {
+            const { open, newer, said } = await landed(at(TRICKS, OUT, 2));
+            fireEvent.click(screen.getByRole('button', { name: 'Put Cat back' }));
+            await pause(800);
+            expect(await storedNow(open)).toEqual(newer);
+            expect(said).toEqual([]);
+            expect(toastNow()).toBe(NOT_KEPT);
+            expect(document.body).toHaveFocus();
+        });
+
+        it('keeps the tricks on the screen from a press on Change the bids', async () => {
+            const all = { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } } };
+            const { open, newer } = await landed(at(TRICKS, all, 2), async () => {
+                fireEvent.click(screen.getByRole('button', { name: /^Enter the tricks/ }));
+                await pause();
+            });
+            expect(count('tricks-ann')).not.toBeNull();
+            fireEvent.click(screen.getByRole('button', { name: 'Change the bids' }));
+            await pause();
+            expect(await storedNow(open)).toEqual(newer);
+            expect(count('tricks-ann')).not.toBeNull();
+        });
+
+        it('skips no player and moves no focus', async () => {
+            const { open, newer } = await landed(at(ANN, {}, 2));
+            fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
+            // As in Safari, a button tapped does not take focus.
+            const skip = screen.getByRole('button', { name: 'Skip Ben' });
+            fireEvent.click(skip);
+            await pause(200);
+            expect(await storedNow(open)).toEqual(newer);
+            expect(skip).toBeVisible();
+            expect(document.body).toHaveFocus();
+        });
     });
 
     it('leaves the list of players to skip open, with focus on the press, where a skip was refused', async () => {

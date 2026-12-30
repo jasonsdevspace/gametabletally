@@ -44,25 +44,23 @@ export const storedNow = async (open: () => Promise<Store>): Promise<SavedGame |
 export const toastNow = (): string =>
     document.querySelector('.dk-app-toast [data-shown] .dk-toast-message')?.textContent ?? '';
 
-/** Every message the frame's toast shows from now on, in the order shown, each once in a row. */
-export const toldFromNow = (): string[] => {
-    const told: string[] = [];
-    new MutationObserver(() => {
-        const words = toastNow();
-        if (words !== '' && words !== told.at(-1)) told.push(words);
-    }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    return told;
-};
-
-/** Every message the screen's status line adds from now on, in the order added. */
-export const heardFromNow = (): string[] => {
+/** Every message a live region adds from now on, in the order added. */
+const addedTo = (line: Element | null): string[] => {
+    if (line === null) throw new Error('There is no such line.');
     const added: string[] = [];
     new MutationObserver((changes) => {
         for (const change of changes)
             for (const node of change.addedNodes) added.push(node.textContent ?? '');
-    }).observe(appLine(), { childList: true });
+    }).observe(line, { childList: true });
     return added;
 };
+
+/** Every message the frame's toast says from now on, a message said twice included. */
+export const toldFromNow = (): string[] =>
+    addedTo(document.querySelector('.dk-app-toast [role="log"]'));
+
+/** Every message the screen's status line adds from now on. */
+export const heardFromNow = (): string[] => addedTo(appLine());
 
 /**
  * Gives a way to let the moment go by in which a press is ignored after another tab's copy lands,

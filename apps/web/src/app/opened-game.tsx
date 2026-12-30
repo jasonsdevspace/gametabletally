@@ -186,8 +186,8 @@ const useInStep = (play: Play | null, id: string | null) => {
             // A game discarded here is not another tab's doing, and its screen is on its way out.
             const discarded = undo?.kind === 'discard' && undo.game === id;
             if (was === undefined || taken === was || discarded) return;
-            settle();
             if (taken === undefined) say(GONE);
+            else settle();
             const held = document.activeElement;
             setTimeout(() => {
                 if (held?.isConnected === false && document.activeElement === document.body)

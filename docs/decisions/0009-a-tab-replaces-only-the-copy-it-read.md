@@ -5,8 +5,9 @@
 ## Context
 
 A game can be open in two tabs, or in a tab and the installed app. Both work over one database on
-the phone, as [record 2](0002-games-are-saved-as-entered.md) sets out. Each tab reads a game when a
-screen opens, holds it, and saves the whole of it after every entry.
+the phone, as [record 2](0002-games-are-saved-as-entered.md) sets out, except on an iPhone, where
+the installed app keeps games of its own. Each tab reads a game when a screen opens, holds it, and
+saves the whole of it after every entry.
 
 A save asked nothing about what was stored by then. A tab holding an older copy put that copy back
 over everything saved since, so rounds saved in one tab were gone after a single tap in the other. A
@@ -30,7 +31,8 @@ the game from the one in use, so it needs a way to take over and words for it. A
 the save does what a transaction already does.
 
 **Put the refused entry into the newer copy.** Nothing entered is lost where the turn is still the
-same. Where it has moved on, the entry is written for another player.
+same and the newer copy holds nothing for that player. Where the turn has moved on, the entry is
+written for another player, and where the copy holds a hand already, nothing says which is right.
 
 **Merge the two copies round by round.** Both can hold a different hand for the same player in the
 same round, and nothing says which is right.
@@ -66,22 +68,29 @@ through.**
 - **The round takes no press for a second after a newer copy lands,** and a press ignored starts the
   second again, as on the start screen after a discard. Someone tapping three cards for one player
   would otherwise have the first refused and the next two kept for another. The same holds where the
-  copy came by the read, since a tap on its way was meant for the round as it was. A hand kept for
-  the wrong player is not noticed, and a key that did not light is.
+  copy came by the read, since a tap on its way was meant for the round as it was.
+- **A press ignored for that second is said to have come to nothing,** in the words of a refused
+  change, once for the run of presses and not where those words still show. A card that did not
+  light is seen, but a digit dropped from a total is not, and 12 is kept as 2. A press ignored while
+  an Undo is under way says nothing.
 - **A refused change is said in the app's toast,** which moves no keys and stays as the next card
-  is tapped. It has no Try again, which could not work. A game that is gone is said by the screen
-  and once on the status line.
+  is tapped. It has no Try again, which could not work. A game that is gone is said once on the
+  status line, and by the screen where that is about the one game. On the start screen its row goes.
 - **Focus moves only where the control that held it has left the page,** and then to the main
-  region, with the page kept where it is scrolled to. Skyjo's own move between a total and who ended
-  the round stays.
+  region, with the page kept where it is scrolled to. On the start screen it goes to the game now in
+  its place, where one is left. Skyjo's own move between a total and who ended the round stays.
 
 ## Consequences
 
 - One entry is lost, and said to be, each time a tab that has fallen behind is used.
 - Two tabs in view do not keep in step. The older one shows the newer game at its next entry, or
   when it is next shown.
-- A tap within a second of a newer copy landing does nothing and says nothing. Only what changes the
-  game is held back. Links, the rules and the way to open the list of players to skip still work.
+- What the older tab holds on the round's screen alone, such as a count out of range or a Skyjo
+  total begun as a lone minus, goes as a newer copy lands. Where the copy came by the read, nothing
+  says so.
+- A tap within a second of a newer copy landing does nothing but say so. Only what changes the game
+  or moves the round on is held back. Links, the rules and the way to open the list of players to
+  skip still work.
 - Every save reads the stored copy first, and whatever saves a game has to name what it replaces.
   One that forgets does not compile.
 - A tab still running the build before this one saves over a newer copy until it is updated too.

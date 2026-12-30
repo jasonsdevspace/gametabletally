@@ -91,7 +91,8 @@ export interface PlaySnapshot {
     readonly undo: { readonly kind: UndoKind; readonly game: string } | null;
     /**
      * Goes up as a change made here is let go for a copy saved in another tab, once for each copy
-     * taken, where the game is still on the phone. The frame tells the visitor as it does.
+     * taken, where the game is still on the phone. The frame tells the visitor as it does. An Undo
+     * let go is not counted, since `undo` resolves to whether it was.
      */
     readonly letGo: number;
 }
@@ -193,7 +194,9 @@ export interface Play {
     readonly discard: (id: string) => Promise<void>;
     /**
      * Puts back what was there before the last change, and resolves to whether it did. It does
-     * not when the game has changed since, in another tab.
+     * not when the game has changed since, in another tab. It throws, and leaves all as it was,
+     * where the database is closed or the store fails to put a discarded game back. Any other
+     * change the store refuses to save is taken back all the same, to save again with `retry`.
      */
     readonly undo: () => Promise<boolean>;
     /** Forgets the last change, as its toast goes. */
@@ -372,11 +375,15 @@ export const ROUND_OPEN = 'The round being entered holds something.';
 
 /**
  * Why a change came to nothing where the store held another copy of the game than the one it was
- * made to. The words for it are the frame's, which reads of each in `letGo`.
+ * made to. The frame says so, as `letGo` goes up. An Undo that comes to this has words of its own,
+ * and a game that is gone is said by its screen.
  */
 const MOVED = 'The game changed in another tab.';
 
-/** Whether a change was let go for a copy saved in another tab, which the frame has said. */
+/**
+ * Whether a change was let go for a copy saved in another tab. The frame has said so, or the screen
+ * where the game is gone.
+ */
 export const isMoved = (error: unknown): boolean =>
     error instanceof Error && error.message === MOVED;
 
@@ -830,10 +837,24 @@ export const openPlay = (
                 // the change, does not win a later merge over it. A discard changed nothing in the
                 // game, which keeps its own time, so it does not win over a later copy elsewhere.
                 const back = kind === 'discard' ? before : { ...before, changed: later(before.id) };
-                games.set(back.id, back);
+                const { id } = back;
+                const held = games.get(id);
+                const error = errors.get(id);
+                games.set(id, back);
                 // A game changed since, in another tab, is left as it is rather than lost.
                 const why = await save(back);
+                // A discarded game that is not stored is not back, and nothing is once the
+                // database is closed. Any other change is taken back, to save again with `retry`.
+                const failed =
+                    why !== null && why !== MOVED && (kind === 'discard' || store.closed());
+                if (failed) {
+                    if (held) games.set(id, held);
+                    else games.delete(id);
+                    if (error === undefined) errors.delete(id);
+                    else errors.set(id, error);
+                }
                 publish();
+                if (failed) throw new Error(why);
                 return why !== MOVED;
             }),
         dismissUndo: forget,

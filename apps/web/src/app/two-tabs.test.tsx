@@ -70,7 +70,11 @@ const draw = async (
     return { open, phone };
 };
 
-const rest = (time = 60) => act(() => new Promise((resolve) => setTimeout(resolve, time)));
+// Focus asked for as one wait ends has moved by the end of the second.
+const rest = async (time = 60) => {
+    for (const wait of [time, 60])
+        await act(() => new Promise((resolve) => setTimeout(resolve, wait)));
+};
 const pressOn = async (name: string | RegExp) => {
     const button = await screen.findByRole('button', { name });
     button.focus();
@@ -131,6 +135,30 @@ describe('the start screen', () => {
         expect(said).toEqual([GONE]);
         expect(toastNow()).toBe('');
         expect(screen.queryByRole('button', { name: /^Discard/ })).toBeNull();
+    });
+});
+
+it('lets another game be discarded as soon as the one on the screen is found to be gone', async () => {
+    window.history.replaceState(null, '', '/game/?id=g-1');
+    const other = game({ id: 'g-2', draft: at(0) });
+    const { open } = await filledDatabase({ games: [game({ draft: at(0) }), other] });
+    const { rerender } = render(
+        <AppFrame screen="game" title="The screen">
+            <GameScreen open={open} />
+        </AppFrame>
+    );
+    await screen.findByRole('button', { name: 'Bust' });
+    await discardElsewhere(open);
+    fireEvent.click(screen.getByRole('button', { name: '7' }));
+    await screen.findByText(GONE, { selector: 'p' });
+    rerender(
+        <AppFrame screen="play" title="The screen">
+            <PlayStart open={open} />
+        </AppFrame>
+    );
+    await pressOn(/^Discard/);
+    await waitFor(() => {
+        expect(toastNow()).toBe('The game of Flip 7 is discarded.');
     });
 });
 

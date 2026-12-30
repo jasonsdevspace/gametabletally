@@ -1452,6 +1452,51 @@ describe('a game open in two tabs', () => {
         expect(Date.parse((await stored())?.changed ?? '')).toBeGreaterThan(Date.parse(was));
     });
 
+    it.each([
+        ['a change let go', (play: Play) => play.dropDraft('g-1')],
+        ['an Undo', (play: Play) => play.undo()],
+    ])('saves %s later than the copy it replaces, on a clock that stands still', async (_, act) => {
+        const { older, stored } = await twoTabs(() => '2026-11-14T10:00:00.000Z');
+        await older.enter('g-1', hand([1]));
+        const was = Date.parse((await stored())?.changed ?? '');
+        await act(older);
+        expect(Date.parse((await stored())?.changed ?? '')).toBeGreaterThan(was);
+    });
+
+    it.each(['a phone that is full', 'a database closed by a newer build'])(
+        'does not put back a discarded game that %s cannot store',
+        async (why) => {
+            const { older, stored, store, phone } = await twoTabs();
+            await older.discard('g-1');
+            if (why === 'a phone that is full') phone.full = true;
+            else store.close();
+            await expect(older.undo()).rejects.toThrow();
+            expect(older.snapshot()).toMatchObject({ games: [], undo: null });
+            if (phone.full) expect(await stored()).toBeNull();
+        }
+    );
+
+    it('leaves a change made where an Undo finds the database closed', async () => {
+        const { older, store } = await twoTabs();
+        await older.enter('g-1', hand([1]));
+        const was = shown(older, 'g-1');
+        store.close();
+        await expect(older.undo()).rejects.toThrow();
+        expect(shown(older, 'g-1')).toBe(was);
+    });
+
+    it('takes a change back where the phone is full, to save again', async () => {
+        const { older, stored, phone } = await twoTabs();
+        await older.enter('g-1', hand([1]));
+        phone.full = true;
+        expect(await older.undo()).toBe(true);
+        expect(error(older)).toBe(NOT_SAVED);
+        expect(shown(older, 'g-1').draft?.step).toEqual(ANN);
+        phone.full = false;
+        await older.retry('g-1');
+        expect((await stored())?.draft?.round).toMatchObject({ entries: {} });
+    });
+
     it('is never refused where one tab is open, through failed saves, reads, retries, discards and Undos', async () => {
         /** The same numbers from 0 up to 1 for the same seed. */
         const numbers = (seed: number) => {
@@ -1486,7 +1531,10 @@ describe('a game open in two tabs', () => {
                 phone.full = next() < 0.3;
                 const [game] = play.snapshot().games;
                 if (game === undefined || next() < 0.15) {
-                    if (play.snapshot().undo !== null) expect(await play.undo()).toBe(true);
+                    const { undo } = play.snapshot();
+                    // A discarded game waits for room on the phone to be put back.
+                    if (undo?.kind === 'discard') phone.full = false;
+                    if (undo !== null) expect(await play.undo()).toBe(true);
                     continue;
                 }
                 // The rules refuse some of these where the round stands, which is no other tab's.

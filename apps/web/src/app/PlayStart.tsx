@@ -128,7 +128,7 @@ const GamePanel = ({
     );
 };
 
-/** Marks the moment a press took something away, in a ref the list keeps. */
+/** Marks the moment a press took something away, or found the game changed, in the list's ref. */
 const mark = (at: RefObject<number>) => {
     at.current = performance.now();
 };

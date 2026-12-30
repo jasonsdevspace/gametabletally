@@ -19,6 +19,19 @@ const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 const scoring = (page: Page) => page.locator('.gtt-score-name');
 const toast = (page: Page) => page.locator('.dk-app-toast [data-shown] .dk-toast-message');
 const main = (page: Page) => page.getByRole('main');
+/** Every message the toast says from now on. */
+const recordToast = (page: Page) => recordLine(page, page.locator('.dk-app-toast [role="log"]'));
+/** Whether the toast shows anything from now on, however briefly. */
+const recordShown = async (page: Page) => {
+    const shown = await page.locator('.dk-app-toast').evaluateHandle((element) => {
+        const seen = { any: false };
+        new MutationObserver(() => {
+            seen.any ||= element.matches('[data-shown]') || !!element.querySelector('[data-shown]');
+        }).observe(element, { subtree: true, attributes: true, childList: true });
+        return seen;
+    });
+    return async () => (await shown.jsonValue()).any;
+};
 /** The saved rounds, by the headings that open them on the scores. */
 const rounds = (page: Page) => page.getByRole('button', { name: /^Change Round/ });
 
@@ -56,12 +69,20 @@ test('keeps the rounds saved in one tab from a tap in the other, which shows the
     await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
     await expect(scoring(page)).toHaveText('Ben');
 
-    const said = await recordLine(older, older.locator('.dk-app-toast [role="log"]'));
+    const said = await recordToast(older);
     // Three cards tapped for Ann in a row, with Ben's turn under the finger after the first.
-    for (const name of ['12', '11', '10']) await card(older, name).click();
+    const names = ['12', '11', '10'];
+    const keys = await Promise.all(names.map((name) => card(older, name).elementHandle()));
+    // In one go, since clicks one by one can take longer than the moment on a slow machine.
+    await older.evaluate(async (buttons) => {
+        for (const button of buttons) {
+            if (button instanceof HTMLElement) button.click();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+    }, keys);
     await expect(toast(older)).toHaveText(NOT_KEPT);
     await expect(scoring(older)).toHaveText('Ben');
-    for (const name of ['12', '11', '10'])
+    for (const name of names)
         await expect(card(older, name)).toHaveAttribute('aria-pressed', 'false');
     await expect(older.getByRole('alert')).toHaveCount(0);
     await expect.poll(said).toEqual([NOT_KEPT]);
@@ -107,6 +128,8 @@ test('moves focus to the main region, and scrolls nothing, as the button pressed
     await page.keyboard.press('Enter');
     await expect(back).toHaveCount(0);
     await expect(main(page)).toBeFocused();
+    // The toast scrolls what it covers clear of itself as it shows.
+    await expect(toast(page)).toHaveText(NOT_KEPT);
     expect(await scrolled()).toBe(40);
 });
 
@@ -127,16 +150,17 @@ test('closes the rules over a round that ended in the other tab, with focus on t
         out: [],
     };
     await changeElsewhere(page, game, { rounds: [big, big, big], draft: null });
+    const shown = await recordShown(page);
     await page.evaluate(() => {
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect(main(page)).toContainText('This game of Flip 7 is over.');
     await expect(panel).toHaveCount(0);
     await expect(main(page)).toBeFocused();
-    await expect(toast(page)).toHaveCount(0);
     // The page behind the panel takes a press again.
     await dock(page).getByRole('link', { name: 'See the recap' }).click();
     await expect(page).toHaveURL(/\/recap\//);
+    expect(await shown()).toBe(false);
 });
 
 test('moves to the question of who ended a round of Skyjo as the other tab reached it, and back', async ({
@@ -181,12 +205,13 @@ test('moves to the question of who ended a round of Skyjo as the other tab reach
             },
         },
     ]);
+    const line = await recordLine(page);
     await page.evaluate(() => {
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect(pad).toBeVisible();
     await expect(pad.locator('[tabindex="0"]')).toBeFocused();
-    await expect(appLine(page)).toContainText("Change Cat's total. It is 7.");
+    await expect.poll(line).toContain("Change Cat's total. It is 7.");
 });
 
 test('draws the game as it is now on a page the browser kept and shows again', async ({ page }) => {
@@ -201,9 +226,12 @@ test('draws the game as it is now on a page the browser kept and shows again', a
         },
     });
     // Chromium keeps no page under Playwright, so the page is told as Back tells a kept one.
+    const shown = await recordShown(page);
     await page.evaluate(() => {
         dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
     await expect(scoring(page)).toHaveText('Ben');
-    await expect(toast(page)).toHaveCount(0);
+    // Said a moment after the turn is drawn, by when a toast would have shown.
+    await expect(appLine(page)).toContainText('Ben is next.');
+    expect(await shown()).toBe(false);
 });

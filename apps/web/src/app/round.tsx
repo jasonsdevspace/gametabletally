@@ -570,7 +570,7 @@ export const useRound = ({
         try {
             await work();
             // A save of the round says for itself why it was not made, the rules' reason included.
-            return says ? !moved() && keptOf(play, id)?.error === null : !unsaved();
+            return says ? keptOf(play, id)?.error === null : !unsaved();
         } catch (error: unknown) {
             say(refusalOf(error) ?? failed);
             return false;

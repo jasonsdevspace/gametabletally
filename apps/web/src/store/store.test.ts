@@ -188,6 +188,18 @@ describe('games', () => {
         expect(await one.game('g-1')).toEqual(kept);
     });
 
+    it('saves nothing over a game removed at once with the save', async () => {
+        const factory = new IDBFactory();
+        const [one, other] = [await openStore(factory), await openStore(factory)];
+        const over = '2026-11-01T10:20:00Z';
+        await one.saveGame(game('g-1', [], over), null);
+        const late = game('g-1', [FIRST], '2026-11-01T10:30:00Z');
+        expect(
+            await Promise.all([other.removeGame('g-1', over), one.saveGame(late, over)])
+        ).toEqual([null, { stored: null }]);
+        expect(await one.game('g-1')).toBeNull();
+    });
+
     it('removes a game, and says there is none when asked for it', async () => {
         const store = await openStore(new IDBFactory());
         await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);

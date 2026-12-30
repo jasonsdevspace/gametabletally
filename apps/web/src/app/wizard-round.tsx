@@ -799,6 +799,7 @@ export const WizardRound = ({
     };
 
     const skip = async (one: string): Promise<boolean | null> => {
+        if (actionsOf.held()) return null;
         const done = await actionsOf.run(
             () => play.setOut(id, [...draft.round.out, one]),
             'The player could not be skipped. Try again.'
@@ -827,6 +828,7 @@ export const WizardRound = ({
     // A player put back keeps any bid they made before they were skipped, so the round goes back
     // to the bids, where it can be changed, or set where they had none, and the others are kept.
     const back = async (one: string) => {
+        if (actionsOf.held()) return;
         const { bid } = countsOf(draft.round.entries[one]);
         // The round's own words for a put back are left unsaid, since these say what to do with
         // the bid.
@@ -851,7 +853,7 @@ export const WizardRound = ({
 
     const changeBids = async () => {
         const first = playing[0];
-        if (first === undefined) return;
+        if (first === undefined || actionsOf.held()) return;
         setOver(null);
         const done = await actionsOf.goTo({ part: 'bid', player: first });
         if (actionsOf.moved()) return;

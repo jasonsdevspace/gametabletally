@@ -22,6 +22,7 @@ import {
     heldClock,
     storedNow,
     toastNow,
+    toldFromNow,
 } from './two-tabs.testing.js';
 
 /* The game in play in the app's frame, over a database in memory, and the words it draws. */
@@ -577,7 +578,11 @@ describe('a game changed in another tab', () => {
         return button;
     };
     /** Lets every save, read, draw and move of focus under way land. */
-    const rest = (time = 60) => act(() => new Promise((resolve) => setTimeout(resolve, time)));
+    // Focus asked for as one wait ends has moved by the end of the second.
+    const rest = async (time = 60) => {
+        for (const wait of [time, 60])
+            await act(() => new Promise((resolve) => setTimeout(resolve, wait)));
+    };
     const unlock = async () => {
         setShown(false);
         setShown(true);
@@ -629,6 +634,7 @@ describe('a game changed in another tab', () => {
     it('keeps more cards tapped straight after a refused one in no hand', async () => {
         const later = heldClock();
         const { open } = await draw();
+        const told = toldFromNow();
         const newer = await changeElsewhere(open, () => ({ draft: at('ben', { ann: hand([3]) }) }));
         for (const name of ['7', '9', '11']) {
             fireEvent.click(card(name));
@@ -649,6 +655,7 @@ describe('a game changed in another tab', () => {
         expect((await storedNow(open))?.draft?.round).toMatchObject({
             entries: { ann: hand([3]), ben: hand([9]) },
         });
+        expect(told).toEqual([NOT_KEPT]);
         // The words outlast the next card, and no key moves as they go.
         expect(toastNow()).toBe(NOT_KEPT);
     });
@@ -743,6 +750,102 @@ describe('a game changed in another tab', () => {
             later(600);
         }
         expect(await storedNow(open)).toEqual(newer);
+    });
+
+    it.each([
+        // Each in a round where, once kept, it would move focus to another button.
+        ['a skip', 'Skip Ann this round', [], ['ann', 'ben', 'cat']],
+        ['a put back', 'Put Cat back', ['cat'], ['ann', 'ben', 'cat', 'dan']],
+    ])('leaves focus on %s refused for a newer copy', async (_, name, out, players) => {
+        const round = (entries: Record<string, unknown>) => ({
+            ...AT_ANN,
+            round: { entries, out },
+        });
+        const { open } = await draw({ ...flip7(round({})), players });
+        const newer = await changeElsewhere(open, () => ({ draft: round({ ann: hand([3]) }) }));
+        const button = pressOn(name);
+        await rest(200);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(button).toBeInTheDocument();
+        expect(button).toHaveFocus();
+    });
+
+    it.each([
+        ['a skip', 'Skip Ann this round', [], ['ann']],
+        ['a put back', 'Put Cat back', ['cat'], []],
+    ])(
+        'sends focus to the main region as %s is refused and its button goes',
+        async (_, name, out, since) => {
+            const { open } = await draw(flip7({ ...AT_ANN, round: { entries: {}, out } }));
+            await changeElsewhere(open, () => ({
+                draft: { ...at('ben'), round: { entries: {}, out: since } },
+            }));
+            const button = pressOn(name);
+            await rest(200);
+            expect(button).not.toBeInTheDocument();
+            expect(screen.getByRole('main')).toHaveFocus();
+        }
+    );
+
+    it('offers no summary of an entry refused at Next', async () => {
+        const { open } = await draw(flip7(at('ann', { ann: hand([7]) })));
+        const told = toldFromNow();
+        const newer = await changeElsewhere(open, () => ({
+            draft: at('ann', { ann: hand([3]) }),
+        }));
+        pressOn('Next: Ben');
+        await rest(200);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(told).toEqual([NOT_KEPT]);
+    });
+
+    it('does not say a game discarded here is gone', async () => {
+        await draw();
+        const said = heardFromNow();
+        pressOn('Discard the game');
+        await rest(800);
+        expect(said).not.toContain(GONE);
+    });
+
+    it('does not say the words again with a card kept after they are closed', async () => {
+        const later = heldClock();
+        const { open } = await draw();
+        await changeElsewhere(open, () => ({ draft: at('ann', { ann: hand([3]) }) }));
+        press('7');
+        await rest();
+        expect(toastNow()).toBe(NOT_KEPT);
+        press('Close');
+        await rest();
+        expect(toastNow()).toBe('');
+        later();
+        press('9');
+        await rest();
+        expect(card('9')).toHaveAttribute('aria-pressed', 'true');
+        expect(toastNow()).toBe('');
+    });
+
+    it('says once that presses ignored after a read did not go through', async () => {
+        const { open } = await draw();
+        await changeElsewhere(open, () => ({ draft: at('ann', { ann: hand([3]) }) }));
+        await unlock();
+        const told = toldFromNow();
+        press('7');
+        await rest();
+        expect(toastNow()).toBe(NOT_KEPT);
+        press('9');
+        await rest();
+        press('Close');
+        await rest();
+        press('11');
+        await rest();
+        expect(told).toEqual([NOT_KEPT]);
+        expect(toastNow()).toBe('');
+        // The next copy that lands is another run of presses.
+        await changeElsewhere(open, () => ({ draft: at('ann', { ann: hand([4]) }) }));
+        await unlock();
+        press('7');
+        await rest();
+        expect(toastNow()).toBe(NOT_KEPT);
     });
 
     it('takes an Undo off the toast as a newer copy lands', async () => {

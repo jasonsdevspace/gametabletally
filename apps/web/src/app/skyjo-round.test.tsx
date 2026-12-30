@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { SavedGame } from '../store/format.js';
 import { AppFrame } from './AppFrame.js';
 import { noWakeLock, setShown } from './awake.testing.js';
+import { NOT_KEPT } from './games-provider.js';
 import { GameScreen } from './GameScreen.js';
 import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, savedGame } from './saved-games.testing.js';
@@ -504,6 +505,34 @@ describe('a round of Skyjo changed in another tab', () => {
         await unlock();
         expect(digits()).toHaveTextContent('31');
         expect(toastNow()).toBe('');
+    });
+
+    it('says that a digit ignored as a newer copy lands did not go through', async () => {
+        const ann = { part: 'entry', player: 'ann' } as const;
+        const { open } = await draw(skyjo(at(ann)));
+        await screen.findByRole('toolbar', { name: 'Number pad' });
+        await changeElsewhere(open, () => ({ draft: at(ann) }));
+        await unlock();
+        fireEvent.click(key('1'));
+        await waitFor(() => {
+            expect(toastNow()).toBe(NOT_KEPT);
+        });
+        expect(digits()).not.toHaveTextContent('1');
+    });
+
+    it('takes out no card and moves no focus as a newer copy lands', async () => {
+        const ann = { part: 'entry', player: 'ann' } as const;
+        const round = { entries: { ann: { cards: [5, 7] } } };
+        const { open } = await draw(skyjo(at(ann, round)));
+        const out = await screen.findByRole('button', { name: 'Take out 5' });
+        const newer = await changeElsewhere(open, () => ({ draft: at(ann, round) }));
+        await unlock();
+        // As in Safari, a button tapped does not take focus.
+        fireEvent.click(screen.getByRole('button', { name: 'Take out 5' }));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+        expect(out).toBeDefined();
+        expect(await storedNow(open)).toEqual(newer);
+        expect(document.body).toHaveFocus();
     });
 
     it('shows who ended the round as the other tab left it once shown again', async () => {

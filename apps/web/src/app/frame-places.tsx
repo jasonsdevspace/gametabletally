@@ -16,11 +16,13 @@ export const useToast = (): ShowToast => useContext(ToastContext);
 
 /**
  * Shows words in the frame's toast ahead of any message it still shows, which keeps its button. The
- * next words take the place of the last, and empty ones leave the message as it was.
+ * next words take the place of the last, and empty ones leave the message as it was. With `once`,
+ * words that still show are left alone and not said again. It says whether the toast was given the
+ * words.
  */
-export type Tell = (words: string) => void;
+export type Tell = (words: string, once?: boolean) => boolean;
 
-export const TellContext = createContext<Tell>(() => undefined);
+export const TellContext = createContext<Tell>(() => false);
 
 /** The function a screen tells of a failure with, where a waiting Undo must not be covered. */
 export const useTell = (): Tell => useContext(TellContext);

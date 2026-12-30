@@ -166,7 +166,7 @@ export const AppFrame = ({
         last.current = message;
         return shown.current?.show(message, action) ?? (() => undefined);
     }, []);
-    const tell = useCallback<Tell>((words) => shown.current?.tell(words), []);
+    const tell = useCallback<Tell>((...told) => shown.current?.tell(...told) ?? false, []);
     useUpdateOffer({ screen, search, show, toast, last });
     // The screen stays lit while a screen about a game in play asks for it.
     const awake = useAwakeHolder();
