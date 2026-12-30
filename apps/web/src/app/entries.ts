@@ -43,3 +43,24 @@ export const fetchGameAhead = (game: string): void => {
     RULES_PANEL.prefetch();
     RULES[game].prefetch();
 };
+
+/**
+ * The longest a game that is read waits for its round's files, in milliseconds. Past this the
+ * loading state shows, and React then holds it for about 300 ms, so a file that just misses is
+ * drawn later than with no wait. Kept short for that, and still ample for files the phone holds.
+ */
+const FILE_WAIT = 100;
+
+/**
+ * Waits for the files a game's round and its rules are drawn with, so a game opened by its address
+ * draws them at once where the phone holds the app. A slower file is left to the round's own
+ * loading state, and one that fails to the words the screen has for it.
+ */
+export const gameFiles = async (game: string): Promise<void> => {
+    if (!isEntered(game)) return;
+    fetchGameAhead(game);
+    await Promise.race([
+        Promise.all([ENTRIES[game].load(), RULES_PANEL.load()]).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, FILE_WAIT)),
+    ]);
+};
