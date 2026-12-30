@@ -1,5 +1,5 @@
 import { GAMES } from '@gametabletally/scoring';
-import { Button, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
+import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, useState } from 'react';
 
 import { listOf } from '../joined-names.js';
@@ -16,7 +16,7 @@ import type { Refused } from '../play/refused.js';
 import { changingRoundOf, fromHistory, hrefOf, newGameOf } from '../routes.js';
 import { refusalOf } from '../store/store.js';
 import { useDiscard } from './discard.js';
-import { Dock } from './frame-places.js';
+import { Dock, useTell } from './frame-places.js';
 import { GameTables } from './game-tables.js';
 import { visitorFormats } from './history.js';
 import { gameNameOf } from './in-play.js';
@@ -168,7 +168,7 @@ const Recap = ({
 }) => {
     const game = useGame(play, id);
     const { search } = usePlace();
-    const say = useStatus();
+    const tell = useTell();
     const summary = useSummary(play);
     const [busy, setBusy] = useState(false);
     const againButton = useBusy<HTMLButtonElement>();
@@ -188,23 +188,26 @@ const Recap = ({
      */
     const again = async () => {
         if (leaving) return;
-        summary.clear();
+        tell('');
         const fresh = againOf(saved, present, newId());
         const least = GAMES.find((one) => one.id === saved.game)?.minPlayers ?? 0;
         if (fresh.players.length < least) {
+            summary.clear();
             navigate(newGameOf(saved.game));
             return;
         }
         setBusy(true);
         try {
-            await play.start(fresh);
+            await summary.holdUndo(() => play.start(fresh));
             // A start the store refused leaves the game in memory alone, so it is said and not
             // played on.
             const refused = play.snapshot().games.find((one) => one.saved.id === fresh.id)?.error;
-            if (refused === null || refused === undefined) navigate(hrefOf('game', fresh.id));
-            else say(refused === NOT_SAVED ? NOT_STARTED : refused);
+            if (refused === null || refused === undefined) {
+                summary.clear();
+                navigate(hrefOf('game', fresh.id));
+            } else tell(refused === NOT_SAVED ? NOT_STARTED : refused);
         } catch (error: unknown) {
-            say(refusalOf(error) ?? NOT_STARTED);
+            tell(refusalOf(error) ?? NOT_STARTED);
         } finally {
             setBusy(false);
         }
@@ -217,15 +220,13 @@ const Recap = ({
     const remove = async () => {
         if (busy) return;
         setLeaving(true);
-        const done = await deleteGame(id, gameNameOf(saved.game), day);
-        if (done === true) {
+        if (await deleteGame(id, gameNameOf(saved.game), day)) {
             // Opened from the history, the recap goes back to it, so Back never shows it twice.
             if (fromHistory(search)) window.history.back();
             else navigate(hrefOf('history'), { replace: true });
             return;
         }
         setLeaving(false);
-        if (done !== null) say(done);
     };
 
     return (

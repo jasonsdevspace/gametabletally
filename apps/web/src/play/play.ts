@@ -353,8 +353,8 @@ export const NOT_SAVED =
 /** What is said of a game that could not be started, where the store has no words of its own. */
 export const NOT_STARTED = 'The game could not be started. Try again.';
 
-/** What is said of opening a saved round over one that holds something entered. */
-export const ROUND_OPEN = 'Save or let go of the round being entered first.';
+/** Why a saved round does not open over one that holds something, for the screen to put in words. */
+export const ROUND_OPEN = 'The round being entered holds something.';
 
 /**
  * What a store's refusal says, as a sentence: its own where it was written for a visitor, and never
@@ -541,8 +541,13 @@ export const openPlay = (
                     started: at,
                     changed: at,
                 };
+                const offered = last;
                 const refused = await keep({ ...fresh, draft: newDraft(fresh, 0) }, null);
-                if (refused !== null) return;
+                if (refused !== null) {
+                    // No game began, so the Undo on offer still has its change to take back.
+                    last = offered;
+                    return;
+                }
                 count('Game started', game.game);
                 // The answer is not waited for, since a browser may ask the visitor first.
                 void askToKeep().catch(() => undefined);

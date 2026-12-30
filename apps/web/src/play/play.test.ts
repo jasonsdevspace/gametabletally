@@ -998,6 +998,26 @@ describe('what each change keeps and refuses', () => {
         expect(play.snapshot().games.map(({ saved }) => saved.id)).toEqual(['g-a', 'g-b']);
     });
 
+    it('keeps the Undo on offer where the store refuses to start a game', async () => {
+        const real = await openStore(new IDBFactory(), 'play');
+        let refuse = false;
+        const store: Store = {
+            ...real,
+            saveGame: async (game: SavedGame) => {
+                if (refuse) throw new Error('full');
+                await real.saveGame(game);
+            },
+        };
+        const play = openPlay(store, clock());
+        await play.start(newGame('flip-7'));
+        await play.enter('g-1', hand([4]));
+        refuse = true;
+        await play.start(newGame('flip-7', 'g-2'));
+        refuse = false;
+        expect(await play.undo()).toBe(true);
+        expect(shown(play, 'g-1').draft?.round.entries).toEqual({});
+    });
+
     it('refuses a second game under an id already in play', async () => {
         const { play } = await setUp();
         await play.start(newGame('flip-7'));

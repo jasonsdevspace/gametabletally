@@ -160,7 +160,7 @@ test('says a change the rules refuse in words, and does not save it', async ({ p
     await expect(row(page, 'Ann')).toContainText('Ann, 10 in all');
 });
 
-test('says why a round cannot be opened while the round in play holds an entry', async ({
+test('shows why a round cannot be opened while the round in play holds an entry, and keeps the Undo', async ({
     page,
 }) => {
     await openSaved(page, hrefOf('game', 'g-1'), {
@@ -168,13 +168,37 @@ test('says why a round cannot be opened while the round in play holds an entry',
         players: PLAYERS,
     });
     await key(page, '4').click();
+    await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
     await dock(page).getByRole('link', { name: 'Scores' }).click();
+    const toast = page.locator('.dk-app-toast');
+    await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
     await heading(page, 1).click();
-    await expect(messages(page)).toHaveText([
-        "Ann's total is 14.",
-        'Save or let go of the round being entered first.',
-    ]);
+    const why = 'Round 1 can be changed once round 4 is saved.';
+    await expect(toast.locator('.dk-toast-message')).toContainText(why);
     await expect(page).toHaveURL(/\/scores\//);
+    // Said by the toast alone, never by the screen's own line as well.
+    expect((await messages(page).allTextContents()).join(' ')).not.toContain(why);
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await dock(page).getByRole('link', { name: 'Back to round 4' }).click();
+    await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
+});
+
+test('goes back to a round being changed from its own heading, and says so of another', async ({
+    page,
+}) => {
+    await openScores(page);
+    await change(page, 2);
+    await key(page, '12').click();
+    await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
+    await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
+    await openAt(page, hrefOf('scores', 'g-1'));
+    await heading(page, 1).click();
+    await expect(page.locator('.dk-app-toast .dk-toast-message')).toHaveText(
+        'Save or cancel the change to round 2 first.'
+    );
+    await change(page, 2);
+    // As it was left, with Ann's change made and Ben next.
+    await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
 });
 
 test('opens the recap when a changed round ends the game', async ({ page }) => {

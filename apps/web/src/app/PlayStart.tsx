@@ -170,8 +170,8 @@ const InPlay = ({
      * its game sends focus to the game now in its place, or to the one before it where it was the
      * last. The button is read from the press, since Safari does not focus one that is tapped.
      */
-    const take = async (pressed: Element, at: number, away: () => Promise<unknown>) => {
-        if ((await away()) !== true) return;
+    const take = async (pressed: Element, at: number, away: () => Promise<boolean>) => {
+        if (!(await away())) return;
         mark(goneAt);
         focusAfterDraw(
             () => {
@@ -195,12 +195,6 @@ const InPlay = ({
         mark(goneAt);
         event.preventDefault();
         event.stopPropagation();
-    };
-
-    const discardGame = async (game: Continuing) => {
-        const done = await discard(game.id, game.name);
-        if (typeof done === 'string') say(done);
-        return done;
     };
 
     /** Lets a round's change go, leaving the game as it was saved. */
@@ -227,7 +221,7 @@ const InPlay = ({
                                 game={game}
                                 discarding={discarding === game.id}
                                 onDiscard={({ currentTarget }) =>
-                                    void take(currentTarget, at, () => discardGame(game))
+                                    void take(currentTarget, at, () => discard(game.id, game.name))
                                 }
                                 onLetGo={({ currentTarget }) =>
                                     void take(currentTarget, at, () => letGo(game))

@@ -63,12 +63,17 @@ export interface SummaryState {
     readonly take: () => (() => void) | null;
     readonly setUndoing: (undoing: boolean) => void;
     readonly undoing: () => boolean;
+    /** Runs a change that the shown summary's Undo waits out, and resolves or throws as it does. */
+    readonly holdUndo: <Result>(change: () => Promise<Result>) => Promise<Result>;
+    /** Whether such a change is running. */
+    readonly held: () => boolean;
 }
 
 /** A summary state of its own. */
 const summaryState = (): SummaryState => {
     let dismiss: (() => void) | null = null;
     let undoing = false;
+    let holding = 0;
     return {
         hold: (next) => {
             dismiss = next;
@@ -82,6 +87,15 @@ const summaryState = (): SummaryState => {
             undoing = next;
         },
         undoing: () => undoing,
+        holdUndo: async (change) => {
+            holding += 1;
+            try {
+                return await change();
+            } finally {
+                holding -= 1;
+            }
+        },
+        held: () => holding > 0,
     };
 };
 

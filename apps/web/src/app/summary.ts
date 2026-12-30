@@ -22,6 +22,11 @@ export interface Summary {
     readonly offer: (words: string, back: string | null) => void;
     readonly clear: () => void;
     readonly undoing: () => boolean;
+    /**
+     * Runs a change that takes the summary away only once it is made. Its Undo does nothing
+     * meanwhile and stays on offer, since it would take back that change and not its own.
+     */
+    readonly holdUndo: <Result>(change: () => Promise<Result>) => Promise<Result>;
 }
 
 const UNDO_REFUSED = 'This could not be put back, since the game changed in another tab.';
@@ -47,10 +52,14 @@ export const useSummary = (play: Play): Summary => {
     }, [play, state]);
     const offer = useCallback(
         (words: string, back: string | null) => {
-            state.hold(
-                show(words, {
+            const put = () => {
+                const dismiss = show(words, {
                     label: 'Undo',
                     onAction: () => {
+                        if (state.held()) {
+                            put();
+                            return;
+                        }
                         state.hold(null);
                         state.setUndoing(true);
                         void play
@@ -68,12 +77,17 @@ export const useSummary = (play: Play): Summary => {
                                 state.setUndoing(false);
                             });
                     },
-                })
-            );
+                });
+                state.hold(dismiss);
+            };
+            put();
         },
         [play, show, say, state]
     );
-    return useMemo(() => ({ offer, clear, undoing: state.undoing }), [offer, clear, state]);
+    return useMemo(
+        () => ({ offer, clear, undoing: state.undoing, holdUndo: state.holdUndo }),
+        [offer, clear, state]
+    );
 };
 
 /**
