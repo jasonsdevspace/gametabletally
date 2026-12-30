@@ -24,3 +24,6 @@ choice costs, and the test behind it. Each is written when the decision is made.
    the round on the page behind it, and says the numbers the game was started with.
 8. [A newer version is offered, and never forced](0008-a-newer-version-is-offered.md): it takes over
    when the visitor presses Update, and a rare wait that Chrome can cause is left alone.
+9. [A tab replaces only the copy of a game it read](0009-a-tab-replaces-only-the-copy-it-read.md): a
+   save over a newer copy writes nothing, and the older tab takes that copy and says its entry was
+   not kept.

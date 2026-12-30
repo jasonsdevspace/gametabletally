@@ -78,13 +78,13 @@ const draw = async (
         const real = await database.open();
         return {
             ...real,
-            saveGame: async (one) => {
+            saveGame: async (one, over) => {
                 if (phone.refusing) throw phone.refusing;
-                await real.saveGame(one);
+                return real.saveGame(one, over);
             },
-            removeGame: async (id) => {
+            removeGame: async (id, over) => {
                 if (phone.refusing) throw phone.refusing;
-                await real.removeGame(id);
+                return real.removeGame(id, over);
             },
         };
     };

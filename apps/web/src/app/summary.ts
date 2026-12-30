@@ -1,10 +1,10 @@
 import { useStatus } from '@jasonsdevspace/design-kit/react';
 import { useCallback, useMemo, useRef } from 'react';
 
-import type { Play } from '../play/play.js';
+import { isMoved, type Play } from '../play/play.js';
 import { refusalOf } from '../store/store.js';
 import { useTell, useToast } from './frame-places.js';
-import { useSummaryState } from './opened-game.js';
+import { useSummaryState } from './games-provider.js';
 
 /*
  * The summary after an entry or a save of a round, in the frame's toast with one Undo, which every
@@ -14,14 +14,15 @@ import { useSummaryState } from './opened-game.js';
  */
 
 /**
- * What the screen's summary gives a round: a way to show one, to take it away, and whether its Undo
- * is under way. A summary is offered with the words its Undo says on the screen's status line once
- * it puts the change back, or null where the screen says so itself, as the round's header does.
+ * What the screen's summary gives a round: a way to show one, to take it away, and whether a press
+ * is ignored, as while its Undo is under way. A summary is offered with the words its Undo says on
+ * the screen's status line once it puts the change back, or null where the screen says so itself,
+ * as the round's header does.
  */
 export interface Summary {
     readonly offer: (words: string, back: string | null) => void;
     readonly clear: () => void;
-    readonly undoing: () => boolean;
+    readonly ignoring: () => boolean;
     /**
      * Runs a change that takes the summary away only once it is made. Its Undo does nothing
      * meanwhile and stays on offer, since it would take back that change and not its own.
@@ -29,7 +30,8 @@ export interface Summary {
     readonly holdUndo: <Result>(change: () => Promise<Result>) => Promise<Result>;
 }
 
-const UNDO_REFUSED = 'This could not be put back, since the game changed in another tab.';
+const UNDO_REFUSED =
+    'This could not be put back, since the game changed in another tab or the installed app.';
 const UNDO_FAILED = 'This could not be put back.';
 
 /**
@@ -52,12 +54,12 @@ export const useSummary = (play: Play): Summary => {
     }, [play, state]);
     const offer = useCallback(
         (words: string, back: string | null) => {
-            const put = () => {
-                const dismiss = show(words, {
+            const put = (shown: string) => {
+                const dismiss = show(shown, {
                     label: 'Undo',
                     onAction: () => {
                         if (state.held()) {
-                            put();
+                            put(shown);
                             return;
                         }
                         state.hold(null);
@@ -70,7 +72,9 @@ export const useSummary = (play: Play): Summary => {
                                     else if (back !== null) say(back);
                                 },
                                 () => {
-                                    show(UNDO_FAILED);
+                                    // Undo stays where another press can still put it back.
+                                    if (play.snapshot().undo === null) show(UNDO_FAILED);
+                                    else put(UNDO_FAILED);
                                 }
                             )
                             .finally(() => {
@@ -80,12 +84,12 @@ export const useSummary = (play: Play): Summary => {
                 });
                 state.hold(dismiss);
             };
-            put();
+            put(words);
         },
         [play, show, say, state]
     );
     return useMemo(
-        () => ({ offer, clear, undoing: state.undoing, holdUndo: state.holdUndo }),
+        () => ({ offer, clear, ignoring: state.ignoring, holdUndo: state.holdUndo }),
         [offer, clear, state]
     );
 };
@@ -93,7 +97,8 @@ export const useSummary = (play: Play): Summary => {
 /**
  * Lets a change to a saved round go, and resolves to whether it did. Where it could not, the
  * frame's toast says so, since the round and its Cancel look as they did, and the next press of
- * Cancel takes those words away. A second press while one runs is ignored.
+ * Cancel takes those words away. Of a game changed in another tab the frame has said so already. A
+ * second press while one runs is ignored.
  */
 export const useLetGo = (play: Play): ((id: string) => Promise<boolean>) => {
     const tell = useTell();
@@ -107,7 +112,8 @@ export const useLetGo = (play: Play): ((id: string) => Promise<boolean>) => {
                 await play.dropDraft(id);
                 return true;
             } catch (error: unknown) {
-                tell(refusalOf(error) ?? 'The change could not be let go. Try again.');
+                if (!isMoved(error))
+                    tell(refusalOf(error) ?? 'The change could not be let go. Try again.');
                 return false;
             } finally {
                 running.current = false;

@@ -338,7 +338,8 @@ const SkipList = ({
     readonly names: ReadonlyMap<string, string>;
     readonly skippable: boolean;
     readonly off: boolean;
-    readonly onSkip: (player: string) => Promise<boolean>;
+    /** Resolves to whether the skip was kept, or null where it was let go and focus stays. */
+    readonly onSkip: (player: string) => Promise<boolean | null>;
     readonly onBack: (player: string) => void;
     /** What shares the first row, such as the way back to the bids. */
     readonly extra?: ReactNode;
@@ -347,8 +348,9 @@ const SkipList = ({
     const [open, setOpen] = useState(false);
     const focusAfterDraw = useFocusAfterDraw();
     const skip = async (one: string) => {
-        if (await onSkip(one)) setOpen(false);
-        else focusAfterDraw('skip-player');
+        const kept = await onSkip(one);
+        if (kept) setOpen(false);
+        else if (kept === false) focusAfterDraw('skip-player');
     };
     return (
         <>
@@ -424,7 +426,8 @@ export const countIn = (text: string, most: number): number | null => {
 /**
  * What each player bid or took, as typed or set on the steppers, started again from what is kept
  * as the round reaches each moment: a bid, or nothing, and tricks, or the bid, so a made bid costs
- * no taps. A player skipped or put back leaves every other player's count as it was set.
+ * no taps. They start again too as another tab's copy lands. A player skipped or put back leaves
+ * every other player's count as it was set.
  */
 const useCounts = (game: GameWithDraft, playing: readonly string[], phase: Phase) => {
     const { draft } = game;
@@ -433,7 +436,7 @@ const useCounts = (game: GameWithDraft, playing: readonly string[], phase: Phase
         const { bid, tricks } = countsOf(draft.round.entries[one]);
         return String(phase === 'bids' ? (bid ?? 0) : (tricks ?? bid ?? 0));
     };
-    const moment = `${String(draft.index)}|${phase}`;
+    const moment = `${String(draft.index)}|${phase}|${String(game.taken)}`;
     const [counts, setCounts] = useState<{
         readonly moment: string;
         readonly texts: Readonly<Record<string, string>>;
@@ -682,6 +685,23 @@ const useBarred = ({
     return { words, blocked, onDealerFocus };
 };
 
+/** Where the round is and what it waits on, for a round another tab moved on. */
+const movedWords = (round: number, players: number, phase: Phase): string =>
+    `Round ${String(round)} of ${String(wizardRounds(players))}. ${phase === 'bids' ? 'Set the bids.' : 'Enter the tricks.'}`;
+
+/**
+ * Says the words as another tab's copy lands with the round moved on, as the other games' header
+ * says who is next.
+ */
+const useMovedOn = (taken: number, words: string, say: (words: string) => void) => {
+    const drawn = useRef({ taken, words });
+    useEffect(() => {
+        const was = drawn.current;
+        drawn.current = { taken, words };
+        if (was.taken !== taken && was.words !== words) say(words);
+    });
+};
+
 /**
  * A round of Wizard being entered, at whichever of its moments it is: the bids, the hand, or the
  * tricks. Each moment keeps the round's title, its way to skip a player, and its dock. Every count
@@ -733,6 +753,10 @@ export const WizardRound = ({
         markSaid(after);
         say(words);
     };
+
+    useMovedOn(game.taken, movedWords(round, players.length, phase), (words) => {
+        sayInstead(words, left);
+    });
 
     const valuesOf = (
         texts: Readonly<Record<string, string>>,
@@ -788,17 +812,20 @@ export const WizardRound = ({
     };
 
     const enterTricks = () => {
+        if (actionsOf.held()) return;
         summary.clear();
         setOver(draft.index);
         sayInstead(`Enter the tricks for round ${String(round)}. ${left}`, left);
         focusOn('tricks-left');
     };
 
-    const skip = async (one: string): Promise<boolean> => {
+    const skip = async (one: string): Promise<boolean | null> => {
+        if (actionsOf.held()) return null;
         const done = await actionsOf.run(
             () => play.setOut(id, [...draft.round.out, one]),
             'The player could not be skipped. Try again.'
         );
+        if (actionsOf.moved()) return null;
         if (!done) {
             // A skip the store refused is kept in the round, so the button pressed is gone.
             const out = keptOf(play, id)?.draft?.round.out.includes(one) ?? false;
@@ -822,12 +849,16 @@ export const WizardRound = ({
     // A player put back keeps any bid they made before they were skipped, so the round goes back
     // to the bids, where it can be changed, or set where they had none, and the others are kept.
     const back = async (one: string) => {
+        if (actionsOf.held()) return;
         const { bid } = countsOf(draft.round.entries[one]);
         // The round's own words for a put back are left unsaid, since these say what to do with
         // the bid.
         await actionsOf.back('', one, { focus: false, quiet: true });
+        // The way back to the bids is for the round they were put back in, not another tab's.
+        if (actionsOf.moved()) return;
         const step = keptOf(play, id)?.draft?.step;
         if (step?.part === 'tricks') await actionsOf.goTo({ part: 'bid', player: one });
+        if (actionsOf.moved()) return;
         setOver(null);
         const name = nameOf(one);
         // One the store refused is said by the screen's alert.
@@ -843,9 +874,10 @@ export const WizardRound = ({
 
     const changeBids = async () => {
         const first = playing[0];
-        if (first === undefined) return;
+        if (first === undefined || actionsOf.held()) return;
         setOver(null);
         const done = await actionsOf.goTo({ part: 'bid', player: first });
+        if (actionsOf.moved()) return;
         // A move the store refused is kept in the round, so the button pressed is gone.
         if (!done && keptOf(play, id)?.draft?.step?.part !== 'bid') return;
         if (done) sayInstead(`Change the bids for round ${String(round)}.`, left);

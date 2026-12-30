@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
-import { type GameInPlay, type NewGame, NOT_SAVED, openPlay, type Play } from './play.js';
+import { type GameInPlay, isMoved, type NewGame, NOT_SAVED, openPlay, type Play } from './play.js';
 import playSource from './play.ts?raw';
 import refusedSource from './refused.ts?raw';
 import { toDraftRound } from './steps.js';
@@ -263,9 +263,9 @@ describe('saving every change', () => {
         let refuse = false;
         const store: Store = {
             ...real,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (refuse) throw new Error('The phone is out of room.');
-                await real.saveGame(game);
+                return real.saveGame(game, over);
             },
         };
         const play = openPlay(store, clock());
@@ -711,9 +711,9 @@ describe('the events counted', () => {
         let refuse = false;
         const store: Store = {
             ...real,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (refuse) throw new Error('The phone is out of room.');
-                await real.saveGame(game);
+                return real.saveGame(game, over);
             },
         };
         const play = openPlay(store, clock(), undefined, count);
@@ -770,7 +770,7 @@ describe('what each change keeps and refuses', () => {
         let first = true;
         const slow: Store = {
             ...store,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (
                     first &&
                     game.draft !== null &&
@@ -781,7 +781,7 @@ describe('what each change keeps and refuses', () => {
                         release = resolve;
                     });
                 }
-                await store.saveGame(game);
+                return store.saveGame(game, over);
             },
         };
         const play = openPlay(slow, clock());
@@ -976,9 +976,9 @@ describe('what each change keeps and refuses', () => {
         let refuse = false;
         const store: Store = {
             ...real,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (refuse) throw new Error('full');
-                await real.saveGame(game);
+                return real.saveGame(game, over);
             },
         };
         const play = openPlay(store, clock());
@@ -1003,9 +1003,9 @@ describe('what each change keeps and refuses', () => {
         let refuse = false;
         const store: Store = {
             ...real,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (refuse) throw new Error('full');
-                await real.saveGame(game);
+                return real.saveGame(game, over);
             },
         };
         const play = openPlay(store, clock());
@@ -1041,9 +1041,9 @@ describe('what each change keeps and refuses', () => {
         let refuse = false;
         const store: Store = {
             ...real,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (refuse) throw new Error('The phone is out of room.');
-                await real.saveGame(game);
+                return real.saveGame(game, over);
             },
         };
         const play = openPlay(store, clock());
@@ -1061,9 +1061,9 @@ describe('what each change keeps and refuses', () => {
         let refuse = false;
         const store: Store = {
             ...real,
-            saveGame: async (game: SavedGame) => {
+            saveGame: async (game, over) => {
                 if (refuse) throw new Error('The phone is out of room.');
-                await real.saveGame(game);
+                return real.saveGame(game, over);
             },
         };
         const play = openPlay(store, clock());
@@ -1153,7 +1153,7 @@ describe('what each change keeps and refuses', () => {
             started: '2026-11-14T09:00:00Z',
             changed: '2026-11-14T09:00:00Z',
         };
-        await store.saveGame(planted);
+        await store.saveGame(planted, null);
         const play = openPlay(store, clock());
         await play.load();
         expect(await play.saveRound('g-1')).toEqual({ saved: true, outcome: null });
@@ -1211,5 +1211,349 @@ describe('asking the browser to keep the games', () => {
         await play.start(newGame('flip-7'));
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(shown(play, 'g-1').error).toBeNull();
+    });
+});
+
+describe('a game open in two tabs', () => {
+    /**
+     * Two models over one database, as two tabs have, with one clock between them. The older tab
+     * has read the game and nothing since, and its phone refuses saves while `full` is set.
+     */
+    const twoTabs = async (now = clock()) => {
+        const factory = new IDBFactory();
+        const phone = { full: false };
+        const real = await openStore(factory, 'play');
+        const store: Store = {
+            ...real,
+            saveGame: async (game, over) => {
+                if (phone.full) throw new Error('The phone is out of room.');
+                return real.saveGame(game, over);
+            },
+        };
+        const newer = openPlay(await openStore(factory, 'play'), now);
+        await newer.start(newGame('flip-7'));
+        const older = openPlay(store, now);
+        await older.load();
+        const stored = () => real.game('g-1');
+        return { newer, older, stored, store, phone };
+    };
+
+    const ANN = { part: 'entry', player: 'ann' } as const;
+    const ROUND = [hand([1]), hand([2]), hand([3])];
+    /** Enters a round as its screen does, whose last hand is held until the round is saved. */
+    const wholeRound = async (play: Play) => {
+        await play.enter('g-1', hand([1]));
+        await play.enter('g-1', hand([2]));
+        await play.hold('g-1', hand([3]));
+    };
+    const error = (play: Play) => shown(play, 'g-1').error;
+    const letGo = (play: Play) => play.snapshot().letGo;
+
+    it.each<[string, (play: Play) => Promise<unknown>]>([
+        ['a tap', (play) => play.hold('g-1', hand([9]))],
+        ['an entry', (play) => play.enter('g-1', hand([9]))],
+        ['several taps', (play) => play.holdAll('g-1', [{ step: ANN, value: hand([9]) }])],
+        ['several entries', (play) => play.enterAll('g-1', [{ step: ANN, value: hand([9]) }])],
+        ['a skip', (play) => play.setOut('g-1', ['ann'])],
+        ['a put back', (play) => play.setOut('g-1', [])],
+        ['a move to a step', (play) => play.goTo('g-1', { part: 'entry', player: 'ben' })],
+        ['a save of the round', (play) => play.saveRound('g-1')],
+        ['a round opened', (play) => play.reopen('g-1', 0)],
+        ['a change let go', (play) => play.dropDraft('g-1')],
+        ['a discard', (play) => play.discard('g-1')],
+        ['a retry', (play) => play.retry('g-1')],
+    ])(
+        'keeps the rounds saved in the newer from %s in the older, and takes them',
+        async (name, press) => {
+            const { newer, older, stored } = await twoTabs();
+            await flipRound(newer, 'g-1', ROUND);
+            // The older tab holds the next round empty, or whole for the change that saves it.
+            const whole = name === 'a save of the round';
+            if (!whole) await older.load();
+            await wholeRound(newer);
+            if (whole) await older.load();
+            await newer.saveRound('g-1');
+            await flipRound(newer, 'g-1', ROUND);
+            const was = await stored();
+            expect(was?.rounds).toHaveLength(3);
+            // One that saves no entry says so by throwing, or in what it resolves to.
+            const came = await press(older).catch((why: unknown) => why);
+            if (came instanceof Error) expect(isMoved(came)).toBe(true);
+            else if (came !== undefined) expect(came).toMatchObject({ saved: false, problems: [] });
+            expect(await stored()).toEqual(was);
+            expect(shown(older, 'g-1').saved).toEqual(was);
+            expect(error(older)).toBeNull();
+            expect(letGo(older)).toBe(1);
+            expect(older.snapshot().undo).toBeNull();
+            // What is entered next goes into the newer game.
+            await older.enter('g-1', hand([8]));
+            expect((await stored())?.rounds).toHaveLength(3);
+            expect((await stored())?.draft?.round).toMatchObject({ entries: { ann: hand([8]) } });
+            expect(letGo(older)).toBe(1);
+        }
+    );
+
+    it('refuses an Undo over the newer game, as the first act and after a refused tap', async () => {
+        const { newer, older, stored } = await twoTabs();
+        await older.enter('g-1', hand([1]));
+        await newer.load();
+        await newer.enter('g-1', hand([2]));
+        const first = await stored();
+        expect(await older.undo()).toBe(false);
+        expect(await stored()).toEqual(first);
+        expect(shown(older, 'g-1').saved).toEqual(first);
+        // The Undo's own words say it, so the frame is not told.
+        expect(letGo(older)).toBe(0);
+
+        await older.hold('g-1', hand([3]));
+        await newer.load();
+        await newer.saveRound('g-1');
+        const second = await stored();
+        await older.hold('g-1', hand([9]));
+        await older.hold('g-1', hand([9]));
+        const third = await stored();
+        expect(third?.rounds).toEqual(second?.rounds);
+        expect(await older.undo()).toBe(false);
+        expect(await stored()).toEqual(third);
+    });
+
+    it('brings no game back that was discarded in one, from a tap, a retry or an Undo in the other', async () => {
+        const { newer, older, stored, phone } = await twoTabs();
+        await older.enter('g-1', hand([1]));
+        phone.full = true;
+        await older.enter('g-1', hand([2]));
+        phone.full = false;
+        await newer.load();
+        await newer.discard('g-1');
+        await older.retry('g-1');
+        expect(await stored()).toBeNull();
+        expect(older.snapshot()).toEqual({ games: [], undo: null, letGo: 0 });
+        expect(await older.undo()).toBe(false);
+        expect(await stored()).toBeNull();
+        // The game is not there to look at, so its screen says so in its own words.
+        expect(letGo(older)).toBe(0);
+
+        await newer.undo();
+        await older.load();
+        await newer.discard('g-1');
+        await older.hold('g-1', hand([9]));
+        expect(await stored()).toBeNull();
+        expect(older.snapshot().games).toEqual([]);
+    });
+
+    it('does not replace a game restored since by undoing its discard', async () => {
+        const { older, newer, stored, store } = await twoTabs();
+        const file = await store.exportFile('2026-11-14T11:00:00Z');
+        await older.enter('g-1', hand([1]));
+        await older.discard('g-1');
+        await store.importFile(file);
+        const restored = await stored();
+        expect(restored).not.toBeNull();
+        expect(await older.undo()).toBe(false);
+        expect(await stored()).toEqual(restored);
+        await newer.load();
+        expect(shown(older, 'g-1').saved).toEqual(shown(newer, 'g-1').saved);
+    });
+
+    it('saves an entry pressed while the game is read again for no one', async () => {
+        const { newer, older, stored } = await twoTabs();
+        await newer.enter('g-1', hand([5]));
+        const was = await stored();
+        const reading = older.load();
+        const pressed = [older.enter('g-1', hand([12])), older.enter('g-1', hand([11]))];
+        await Promise.all([reading, ...pressed]);
+        expect(await stored()).toEqual(was);
+        expect(letGo(older)).toBe(1);
+    });
+
+    it('keeps the very record of a game no other tab has changed, and its Undo', async () => {
+        const { older } = await twoTabs();
+        await older.enter('g-1', hand([5]));
+        const was = older.snapshot();
+        const listener = vi.fn();
+        older.subscribe(listener);
+        await older.load();
+        expect(listener).not.toHaveBeenCalled();
+        expect(older.snapshot()).toBe(was);
+        expect(await older.undo()).toBe(true);
+    });
+
+    it('takes a game changed in the other tab as it is read, with its Undo gone and nothing said', async () => {
+        const { newer, older } = await twoTabs();
+        await older.enter('g-1', hand([5]));
+        await newer.load();
+        await newer.enter('g-1', hand([6]));
+        const { taken } = shown(older, 'g-1');
+        await older.load();
+        expect(shown(older, 'g-1').saved).toEqual(shown(newer, 'g-1').saved);
+        expect(shown(older, 'g-1').taken).toBeGreaterThan(taken);
+        expect(older.snapshot().undo).toBeNull();
+        expect(letGo(older)).toBe(0);
+    });
+
+    it('saves from Try again after a refused save and a read, and gives way to another tab', async () => {
+        const { newer, older, stored, phone } = await twoTabs();
+        phone.full = true;
+        await older.enter('g-1', hand([5]));
+        await older.enter('g-1', hand([6]));
+        await older.load();
+        expect(error(older)).toBe(NOT_SAVED);
+        phone.full = false;
+        await older.retry('g-1');
+        expect(error(older)).toBeNull();
+        expect((await stored())?.draft?.round).toMatchObject({
+            entries: { ann: hand([5]), ben: hand([6]) },
+        });
+
+        for (const again of [() => older.retry('g-1'), () => older.load()]) {
+            const before = letGo(older);
+            await older.load();
+            phone.full = true;
+            await older.hold('g-1', hand([7]));
+            phone.full = false;
+            await newer.load();
+            await newer.hold('g-1', hand([8]));
+            const was = await stored();
+            await again();
+            expect(await stored()).toEqual(was);
+            expect(shown(older, 'g-1').saved).toEqual(was);
+            expect(error(older)).toBeNull();
+            expect(letGo(older)).toBe(before + 1);
+        }
+    });
+
+    it('goes back one step from Undo after two saves the phone refused', async () => {
+        const { older, stored, phone } = await twoTabs();
+        phone.full = true;
+        await older.enter('g-1', hand([5]));
+        await older.enter('g-1', hand([6]));
+        phone.full = false;
+        expect(await older.undo()).toBe(true);
+        expect((await stored())?.draft).toMatchObject({
+            round: { entries: { ann: hand([5]) } },
+            step: { player: 'ben' },
+        });
+    });
+
+    it('keeps a round saved in the same thousandth of a second as the other tab read the game', async () => {
+        let at = Date.parse('2026-11-14T10:00:00Z');
+        const { newer, older, stored } = await twoTabs(() => new Date(at).toISOString());
+        await wholeRound(newer);
+        await older.load();
+        await newer.saveRound('g-1');
+        at += 5000;
+        await older.hold('g-1', hand([9]));
+        expect((await stored())?.rounds).toHaveLength(1);
+        // A clock set back gives no time a tab has seen either.
+        at -= 60_000;
+        await older.hold('g-1', hand([9]));
+        const was = (await stored())?.changed ?? '';
+        await older.hold('g-1', hand([8]));
+        expect(Date.parse((await stored())?.changed ?? '')).toBeGreaterThan(Date.parse(was));
+    });
+
+    it.each([
+        ['a change let go', (play: Play) => play.dropDraft('g-1')],
+        ['an Undo', (play: Play) => play.undo()],
+    ])('saves %s later than the copy it replaces, on a clock that stands still', async (_, act) => {
+        const { older, stored } = await twoTabs(() => '2026-11-14T10:00:00.000Z');
+        await older.enter('g-1', hand([1]));
+        const was = Date.parse((await stored())?.changed ?? '');
+        await act(older);
+        expect(Date.parse((await stored())?.changed ?? '')).toBeGreaterThan(was);
+    });
+
+    it('does not put back a discarded game where the database is closed', async () => {
+        const { older, store } = await twoTabs();
+        await older.discard('g-1');
+        store.close();
+        await expect(older.undo()).rejects.toThrow();
+        expect(older.snapshot()).toMatchObject({ games: [], undo: null });
+    });
+
+    it('keeps the Undo of a discarded game that a full phone cannot store', async () => {
+        const { older, stored, phone } = await twoTabs();
+        await older.discard('g-1');
+        phone.full = true;
+        await expect(older.undo()).rejects.toThrow();
+        expect(older.snapshot().games).toEqual([]);
+        expect(await stored()).toBeNull();
+        phone.full = false;
+        expect(await older.undo()).toBe(true);
+        expect(shown(older, 'g-1').saved).toEqual(await stored());
+    });
+
+    it('leaves a change made where an Undo finds the database closed', async () => {
+        const { older, store } = await twoTabs();
+        await older.enter('g-1', hand([1]));
+        const was = shown(older, 'g-1');
+        store.close();
+        await expect(older.undo()).rejects.toThrow();
+        expect(shown(older, 'g-1')).toBe(was);
+    });
+
+    it('takes a change back where the phone is full, to save again', async () => {
+        const { older, stored, phone } = await twoTabs();
+        await older.enter('g-1', hand([1]));
+        phone.full = true;
+        expect(await older.undo()).toBe(true);
+        expect(error(older)).toBe(NOT_SAVED);
+        expect(shown(older, 'g-1').draft?.step).toEqual(ANN);
+        phone.full = false;
+        await older.retry('g-1');
+        expect((await stored())?.draft?.round).toMatchObject({ entries: {} });
+    });
+
+    it('is never refused where one tab is open, through failed saves, reads, retries, discards and Undos', async () => {
+        /** The same numbers from 0 up to 1 for the same seed. */
+        const numbers = (seed: number) => {
+            let state = seed;
+            return () => {
+                state = (state * 48271) % 2147483647;
+                return state / 2147483647;
+            };
+        };
+        for (let seed = 1; seed <= 40; seed += 1) {
+            const next = numbers(seed);
+            // A clock that stands still as often as it moves on, and at times goes back.
+            let at = Date.parse('2026-11-14T10:00:00Z');
+            const { older: play, phone } = await twoTabs(() => {
+                at += next() < 0.5 ? 0 : Math.floor(next() * 30) - 5;
+                return new Date(at).toISOString();
+            });
+            const { taken } = shown(play, 'g-1');
+            const acts: (() => Promise<unknown>)[] = [
+                () => play.hold('g-1', hand([1])),
+                () => play.enter('g-1', hand([2])),
+                () => play.enter('g-1', hand([3])),
+                () => play.saveRound('g-1'),
+                () => play.reopen('g-1', 0),
+                () => play.dropDraft('g-1'),
+                () => play.setOut('g-1', next() < 0.5 ? [] : ['ben']),
+                () => play.retry('g-1'),
+                () => play.load(),
+                () => play.discard('g-1'),
+            ];
+            for (let step = 0; step < 60; step += 1) {
+                phone.full = next() < 0.3;
+                const [game] = play.snapshot().games;
+                if (game === undefined || next() < 0.15) {
+                    const { undo } = play.snapshot();
+                    if (undo?.kind === 'discard' && phone.full) {
+                        await expect(play.undo()).rejects.toThrow();
+                        phone.full = false;
+                    }
+                    if (undo !== null) expect(await play.undo()).toBe(true);
+                    continue;
+                }
+                // The rules refuse some of these where the round stands, which is no other tab's.
+                const came = await acts[Math.floor(next() * acts.length)]?.().catch(
+                    (why: unknown) => why
+                );
+                expect(isMoved(came), `seed ${String(seed)}, step ${String(step)}`).toBe(false);
+            }
+            for (const game of play.snapshot().games) expect(game.taken).toBe(taken);
+            expect(letGo(play)).toBe(0);
+        }
     });
 });

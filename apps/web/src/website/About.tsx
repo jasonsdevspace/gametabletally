@@ -23,12 +23,6 @@ const PAGES_LOG =
 const GITHUB_PRIVACY =
     'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 
-/**
- * The month what the Privacy section says took effect, written as a date and in words. It moves
- * only when what the section says changes, never for a fix to its wording.
- */
-const PRIVACY_IN_EFFECT = { date: '2026-12', words: 'December 2026' };
-
 /** The history on main of the file that holds the Privacy section's words. */
 const HISTORY = `${SOURCE}/commits/main/apps/web/src/website/About.tsx`;
 
@@ -131,10 +125,11 @@ export const About = () => {
                         <a href={`${SOURCE}/issues`}>Open an issue on GitHub</a> to ask about any of
                         this. You need a free GitHub account to open one.
                     </p>
+                    {/* The month moves only when what the section says changes, never for a fix
+                        to its wording. */}
                     <p>
-                        In effect since{' '}
-                        <time dateTime={PRIVACY_IN_EFFECT.date}>{PRIVACY_IN_EFFECT.words}</time>.
-                        Every change to this Privacy section is listed in{' '}
+                        In effect since <time dateTime="2026-12">December 2026</time>. Every change
+                        to this Privacy section is listed in{' '}
                         <a href={HISTORY}>the repository&apos;s history</a>.
                     </p>
                 </section>

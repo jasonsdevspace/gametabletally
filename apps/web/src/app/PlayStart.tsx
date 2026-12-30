@@ -17,8 +17,9 @@ import { cardOf, playersOf } from '../website/games.js';
 import { NOT_AFFILIATED } from '../website/Website.js';
 import { useDiscard } from './discard.js';
 import { fetchGameAhead } from './entries.js';
+import { SETTLE } from './games-provider.js';
 import { type Continuing, inPlayOf } from './in-play.js';
-import { WithGames } from './opened-game.js';
+import { GONE, WithGames } from './opened-game.js';
 import { refusedWords } from './refused-words.js';
 import { useLetGo } from './summary.js';
 
@@ -127,10 +128,7 @@ const GamePanel = ({
     );
 };
 
-/** How long, in milliseconds, a press that takes something away is ignored after one that did. */
-const SETTLE = 1000;
-
-/** Marks the moment a press took something away, in a ref the list keeps. */
+/** Marks the moment a press took something away, or found the game changed, in the list's ref. */
 const mark = (at: RefObject<number>) => {
     at.current = performance.now();
 };
@@ -169,10 +167,20 @@ const InPlay = ({
      * Takes something away with a press on a button of the game at `at`. A button that went with
      * its game sends focus to the game now in its place, or to the one before it where it was the
      * last. The button is read from the press, since Safari does not focus one that is tapped.
+     *
+     * Where another tab had changed the game, nothing is taken away and the list draws the game as
+     * it is now, so a press is ignored for a moment too, and focus moves only where the button is
+     * gone. A game that is gone is said here, since its row was all there was of it.
      */
-    const take = async (pressed: Element, at: number, away: () => Promise<boolean>) => {
-        if (!(await away())) return;
+    const take = async (pressed: Element, at: number, id: string, away: () => Promise<boolean>) => {
+        const takenNow = () => play.snapshot().games.find(({ saved }) => saved.id === id)?.taken;
+        const was = takenNow();
+        const done = await away();
+        const now = takenNow();
+        if (!done && now === was) return;
         mark(goneAt);
+        if (!done && now === undefined) say(GONE);
+        if (!done && pressed.isConnected) return;
         focusAfterDraw(
             () => {
                 const left = list.current?.children;
@@ -221,10 +229,12 @@ const InPlay = ({
                                 game={game}
                                 discarding={discarding === game.id}
                                 onDiscard={({ currentTarget }) =>
-                                    void take(currentTarget, at, () => discard(game.id, game.name))
+                                    void take(currentTarget, at, game.id, () =>
+                                        discard(game.id, game.name)
+                                    )
                                 }
                                 onLetGo={({ currentTarget }) =>
-                                    void take(currentTarget, at, () => letGo(game))
+                                    void take(currentTarget, at, game.id, () => letGo(game))
                                 }
                             />
                         ))}

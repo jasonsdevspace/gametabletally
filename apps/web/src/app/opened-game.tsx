@@ -1,5 +1,6 @@
+import { moveFocus } from '@jasonsdevspace/design-kit/controls';
+import { useStatus } from '@jasonsdevspace/design-kit/react';
 import {
-    createContext,
     type ReactNode,
     useCallback,
     useContext,
@@ -9,165 +10,18 @@ import {
 } from 'react';
 
 import { Link, usePlace, useRunning } from '../navigation.js';
-import { type GameInPlay, openPlay, type Play } from '../play/play.js';
+import { type GameInPlay, type Play } from '../play/play.js';
 import { hrefOf } from '../routes.js';
 import { openStore, refusalOf, type Store } from '../store/store.js';
 import { Failure } from './failure.js';
+import { GamesContext, useSummaryState } from './games-provider.js';
+import { gameNameOf } from './in-play.js';
 
 /*
  * A screen about one game in play, the round's or the scores', reads the game named by its address
  * the same way: once the screen is running, so the prerendered page holds only the frame, with the
  * database kept open while the screen is shown and let go once it is left.
  */
-
-/** The phone's database and the model of its games in play, as a screen borrows them. */
-interface Lease {
-    readonly store: Store;
-    readonly play: Play;
-    /** Gives them back once the screen is left. */
-    readonly release: () => void;
-}
-
-/** Lends the database and the model to a screen, opened by the functions the screen gives. */
-type Lend = (open: () => Promise<Store>, now: () => Date) => Promise<Lease>;
-
-/**
- * Outside the app's frame, as a test draws a screen alone, each screen opens its own and lets it go
- * as it is left, once every change asked of it is written.
- */
-const lendAlone: Lend = async (open, now) => {
-    const store = await open();
-    const play = playOver(store, now);
-    return {
-        store,
-        play,
-        release: () => {
-            void play.settled().finally(() => {
-                store.close();
-            });
-        },
-    };
-};
-
-const GamesContext = createContext<Lend>(lendAlone);
-
-/**
- * The summary in the frame's toast, as every screen in the frame sees it: what takes it away while
- * it shows, and whether its Undo is under way. It is the frame's, since the toast is, so a screen
- * arrived at after the summary was offered takes it away as its next entry begins.
- */
-export interface SummaryState {
-    /** Keeps what takes the shown summary away, or null once it has gone. */
-    readonly hold: (dismiss: (() => void) | null) => void;
-    /** What takes the shown summary away, given once and forgotten, or null where none shows. */
-    readonly take: () => (() => void) | null;
-    readonly setUndoing: (undoing: boolean) => void;
-    readonly undoing: () => boolean;
-    /** Runs a change that the shown summary's Undo waits out, and resolves or throws as it does. */
-    readonly holdUndo: <Result>(change: () => Promise<Result>) => Promise<Result>;
-    /** Whether such a change is running. */
-    readonly held: () => boolean;
-}
-
-/** A summary state of its own. */
-const summaryState = (): SummaryState => {
-    let dismiss: (() => void) | null = null;
-    let undoing = false;
-    let holding = 0;
-    return {
-        hold: (next) => {
-            dismiss = next;
-        },
-        take: () => {
-            const was = dismiss;
-            dismiss = null;
-            return was;
-        },
-        setUndoing: (next) => {
-            undoing = next;
-        },
-        undoing: () => undoing,
-        holdUndo: async (change) => {
-            holding += 1;
-            try {
-                return await change();
-            } finally {
-                holding -= 1;
-            }
-        },
-        held: () => holding > 0,
-    };
-};
-
-const SummaryContext = createContext<SummaryState | null>(null);
-
-/** The frame's summary state, or one of the screen's own outside the frame. */
-export const useSummaryState = (): SummaryState => {
-    const shared = useContext(SummaryContext);
-    const [own] = useState(summaryState);
-    return shared ?? own;
-};
-
-/** What the frame holds once a screen has asked: the database and the model, opened once. */
-interface Shared {
-    current: Promise<{ readonly store: Store; readonly play: Play }> | null;
-}
-
-/** The model of the games over a store, keeping time by the clock given. */
-const playOver = (store: Store, now: () => Date): Play =>
-    openPlay(store, () => now().toISOString());
-
-/**
- * Lends what is shared, opening it for the first screen that asks, and afresh where the store has
- * been closed since, as a newer build in another tab closes it when it upgrades the database. The
- * first screen's way of opening the database and its clock are the frame's from then on.
- */
-const lenderOf =
-    (shared: Shared): Lend =>
-    async (open, now) => {
-        const held = (shared.current ??= open().then((store) => ({
-            store,
-            play: playOver(store, now),
-        })));
-        try {
-            const both = await held;
-            if (!both.store.closed()) return { ...both, release: () => undefined };
-        } catch (error: unknown) {
-            // A failure to open is the screen's to say, and the next screen asks afresh.
-            if (shared.current === held) shared.current = null;
-            throw error;
-        }
-        if (shared.current === held) shared.current = null;
-        return lenderOf(shared)(open, now);
-    };
-
-/**
- * The games in play for every screen inside the app's frame: one database and one model, opened by
- * the first screen that asks and kept while the frame is, so a toast's Undo for a change made on
- * one screen still works on the next, and no tap is lost to a database closed as a screen is left.
- * The frame lets them go once it is left itself, after every change asked of them is written.
- */
-export const GamesProvider = ({ children }: { readonly children: ReactNode }) => {
-    const [shared] = useState<Shared>(() => ({ current: null }));
-    const [lend] = useState(() => lenderOf(shared));
-    const [summary] = useState(summaryState);
-    useEffect(
-        () => () => {
-            void shared.current?.then(({ store, play }) =>
-                play.settled().finally(() => {
-                    store.close();
-                })
-            );
-            shared.current = null;
-        },
-        [shared]
-    );
-    return (
-        <GamesContext.Provider value={lend}>
-            <SummaryContext.Provider value={summary}>{children}</SummaryContext.Provider>
-        </GamesContext.Provider>
-    );
-};
 
 export interface OpenedGameProps {
     /** Opens the phone's database, which a test opens in memory. */
@@ -190,13 +44,16 @@ export const useGame = (play: Play, id: string): GameInPlay | undefined =>
         ({ saved }) => saved.id === id
     );
 
+/** What is said of a game this phone does not hold. */
+export const GONE = 'This game is not on this phone. It may have been deleted.';
+
 /**
  * What a screen about one game says where this phone does not hold it, as after a delete, with a
  * way to the history, where a game deleted a moment ago can be put back from the toast.
  */
 export const GameGone = () => (
     <>
-        <p>This game is not on this phone. It may have been deleted.</p>
+        <p>{GONE}</p>
         <p>
             <Link href={hrefOf('history')}>Go to the history</Link>
         </p>
@@ -279,6 +136,73 @@ const useLent = (
 };
 
 /**
+ * Calls `again` whenever the app comes back to the front. The browser shows the page once as its
+ * load ends too, which can be after the first read, so only a page it kept and shows again, as Back
+ * does, counts as shown then. `again` is the same across renders.
+ */
+const useShownAgain = (again: () => void) => {
+    useEffect(() => {
+        const shown = () => {
+            if (document.visibilityState === 'visible') again();
+        };
+        const restored = (event: PageTransitionEvent) => {
+            if (event.persisted) shown();
+        };
+        document.addEventListener('visibilitychange', shown);
+        window.addEventListener('pageshow', restored);
+        return () => {
+            document.removeEventListener('visibilitychange', shown);
+            window.removeEventListener('pageshow', restored);
+        };
+    }, [again]);
+};
+
+/**
+ * Keeps an open game in step with other tabs. It is read again as the app comes back to the front,
+ * which draws nothing where no other tab has changed it.
+ *
+ * As a copy saved in another tab lands, by that read or by a change the store refused, a press is
+ * ignored for a moment, since it was aimed at what was there before and could be kept in another
+ * player's hand. A game that is gone, or that ended there, is said, once. Focus stays where it is
+ * unless the copy has no place for the control that held it, when it goes to the main region, with
+ * the page kept where it is scrolled to.
+ */
+const useInStep = (play: Play | null, id: string | null) => {
+    const { settle } = useSummaryState();
+    const say = useStatus();
+    useShownAgain(
+        useCallback(() => {
+            // A read that fails leaves the screen as it is, and the next entry says why.
+            play?.load().catch(() => undefined);
+        }, [play])
+    );
+    useEffect(() => {
+        if (play === null) return undefined;
+        const gameNow = () => play.snapshot().games.find(({ saved }) => saved.id === id);
+        let game = gameNow();
+        return play.subscribe(() => {
+            const was = game;
+            game = gameNow();
+            const { undo } = play.snapshot();
+            // A game discarded here is not another tab's doing, and its screen is on its way out.
+            const discarded = undo?.kind === 'discard' && undo.game === id;
+            if (was === undefined || game?.taken === was.taken || discarded) return;
+            if (game === undefined) say(GONE);
+            else {
+                settle();
+                if (was.draft !== null && game.draft === null && game.refused === null)
+                    say(`This game of ${gameNameOf(game.saved.game)} is over.`);
+            }
+            const held = document.activeElement;
+            setTimeout(() => {
+                if (held?.isConnected === false && document.activeElement === document.body)
+                    moveFocus('main', { preventScroll: true });
+            });
+        });
+    }, [play, id, settle, say]);
+};
+
+/**
  * The game named by the address, read once the screen is running. A screen draws what it is given
  * once the game is read, and the same words as every other screen about a game while it is not.
  */
@@ -305,6 +229,7 @@ export const WithOpenedGame = ({
         [id, ready]
     );
     const read = useLent(id === null ? null : `${id} ${String(attempts)}`, open, now, { until });
+    useInStep(read === null || 'failed' in read.lent ? null : read.lent.play, id);
     if (!running) return null;
     if (id === null)
         return (
@@ -339,23 +264,13 @@ export const WithGames = ({
     // Read again whenever the app comes back to the front, since a game may have moved on or ended
     // in another tab, or a player been added there, with what was read kept in view meanwhile. A
     // read that failed is tried again the same way, and a database another tab closed is opened
-    // afresh. The browser shows the page once as its load ends too, which can be after the first
-    // read, so only a page it kept and shows again, as Back does, is read again.
+    // afresh.
     const [arrivals, setArrivals] = useState(0);
-    useEffect(() => {
-        const again = () => {
-            if (document.visibilityState === 'visible') setArrivals((count) => count + 1);
-        };
-        document.addEventListener('visibilitychange', again);
-        const restored = (event: PageTransitionEvent) => {
-            if (event.persisted) again();
-        };
-        window.addEventListener('pageshow', restored);
-        return () => {
-            document.removeEventListener('visibilitychange', again);
-            window.removeEventListener('pageshow', restored);
-        };
-    }, []);
+    useShownAgain(
+        useCallback(() => {
+            setArrivals((count) => count + 1);
+        }, [])
+    );
     // Each Try again reads afresh too, and only a Try again takes a failure out of view while the
     // games are read again, so it comes back and is heard again where the read fails again. A read
     // as the app comes back to the front keeps what was read in view, a failure as well, so the

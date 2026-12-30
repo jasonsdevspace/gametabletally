@@ -7,8 +7,8 @@ import { fromHistory, hrefOf, type RouteName, type Section, SECTION_OF } from '.
 import { TallyMark } from '../website/Website.js';
 import { AwakeProvider, useAwakeHolder } from './awake.js';
 import { BarContext, DockContext, type Tell, TellContext, ToastContext } from './frame-places.js';
+import { GamesProvider } from './games-provider.js';
 import { Icon } from './icon.js';
-import { GamesProvider } from './opened-game.js';
 import { attachToldToast } from './told-toast.js';
 import { useUpdateOffer } from './update-offer.js';
 
@@ -166,7 +166,7 @@ export const AppFrame = ({
         last.current = message;
         return shown.current?.show(message, action) ?? (() => undefined);
     }, []);
-    const tell = useCallback<Tell>((words) => shown.current?.tell(words), []);
+    const tell = useCallback<Tell>((...told) => shown.current?.tell(...told) ?? false, []);
     useUpdateOffer({ screen, search, show, toast, last });
     // The screen stays lit while a screen about a game in play asks for it.
     const awake = useAwakeHolder();

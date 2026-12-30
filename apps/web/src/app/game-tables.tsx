@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { listOf } from '../joined-names.js';
 import { movedHere, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, isChanging, type Play, ROUND_OPEN } from '../play/play.js';
+import { type GameInPlay, isChanging, isMoved, type Play, ROUND_OPEN } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
 import { refusalOf } from '../store/store.js';
 import { useTell } from './frame-places.js';
@@ -221,9 +221,11 @@ export const GameTables = ({
      * page's place, so the page it goes back to is the one place in the history. A round already
      * open to change is gone back to as it stands. A summary from an earlier save goes once the
      * round is open, since its Undo would reach past it, and stays where the round is refused, with
-     * the reason ahead of it.
+     * the reason ahead of it. A press ignored for another tab's copy, which may have moved the
+     * headings under the finger, opens nothing.
      */
     const change = async (index: number) => {
+        if (summary.ignoring()) return;
         const { draft } = game.saved;
         const changing = isChanging(game.saved, draft);
         tell('');
@@ -234,6 +236,8 @@ export const GameTables = ({
             }
             navigate(changingRoundOf(id, index, from), { replace: true });
         } catch (error: unknown) {
+            // The frame has said that the game changed in another tab.
+            if (isMoved(error)) return;
             const round = `Round ${String(index + 1)}`;
             const open = `round ${String((draft?.index ?? 0) + 1)}`;
             tell(

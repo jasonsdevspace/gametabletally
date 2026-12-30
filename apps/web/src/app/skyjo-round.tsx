@@ -190,7 +190,8 @@ interface PadParts {
     readonly describedBy: string | undefined;
     /** What starts the pad's stop again at its first key, as for the next player. */
     readonly fresh: string;
-    readonly set: (input: SkyjoInput) => void;
+    /** Says whether the press was taken, or ignored. */
+    readonly set: (input: SkyjoInput) => boolean;
 }
 
 /**
@@ -289,8 +290,8 @@ const CardPad = ({ input, off, describedBy, fresh, set }: PadParts) => {
                             off={off}
                             onClick={() => {
                                 if (off) return;
-                                set({ ...input, cards: cards.filter((_, place) => place !== at) });
-                                focusAt(at);
+                                const rest = cards.filter((_, place) => place !== at);
+                                if (set({ ...input, cards: rest })) focusAt(at);
                             }}
                         >
                             <span aria-hidden="true">{drawnOf(card)}</span>
@@ -359,16 +360,15 @@ export const SkyjoKeys = ({
     /** What the rules refuse in the entry, in words, or an empty string. */
     readonly why: string;
     readonly off?: boolean;
-    readonly onChange: (input: SkyjoInput) => void;
+    /** Says whether the press was taken, since one that is ignored moves no focus. */
+    readonly onChange: (input: SkyjoInput) => boolean;
     readonly onMode: (mode: SkyjoInput['mode']) => void;
 }) => {
     const tabs = useRoving<HTMLDivElement>();
     const empty = entryOf(input) === undefined;
     const ids = [why === '' ? null : 'hand-why', empty ? 'entry-hint' : null].filter(Boolean);
     const describedBy = ids.length === 0 ? undefined : ids.join(' ');
-    const set = (next: SkyjoInput) => {
-        if (!off) onChange(next);
-    };
+    const set = (next: SkyjoInput) => !off && onChange(next);
     const choose = (mode: SkyjoInput['mode']) => {
         if (!off && mode !== input.mode) onMode(mode);
     };
@@ -440,7 +440,7 @@ const problemFor = (preview: ReturnType<typeof previewWith>, index: number, play
  */
 const useEntry = (game: GameWithDraft, player: string) => {
     const { draft } = game;
-    const turn = `${String(draft.index)}|${player}`;
+    const turn = `${String(draft.index)}|${player}|${String(game.taken)}`;
     const fresh = () => {
         const input = inputOf(draft.round.entries[player]);
         return { turn, input, taken: heldOf(entryOf(input)) };
@@ -524,10 +524,11 @@ export const SkyjoRound = ({
     }, []);
 
     const change = (next: SkyjoInput) => {
-        if (actionsOf.held()) return;
+        if (actionsOf.held()) return false;
         summary.clear();
         setInput(() => next);
         void play.hold(id, entryOf(next));
+        return true;
     };
     // A change of the way a total is entered changes nothing kept, so the last Undo stays.
     const choose = (mode: SkyjoInput['mode']) => {
@@ -628,9 +629,14 @@ export const SkyjoEnder = ({
     const playing = playingIn(game.saved.players, draft.round);
     const out = draft.round.out;
     const kept = draft.round['ender'];
-    const [chosen, setChosen] = useState<string | null>(
-        typeof kept === 'string' && playing.includes(kept) ? kept : null
-    );
+    // Another tab's copy of the round brings its own choice, in the place of the one made here.
+    const { taken } = game;
+    const fresh = {
+        taken,
+        chosen: typeof kept === 'string' && playing.includes(kept) ? kept : null,
+    };
+    const [choice, setChoice] = useState(fresh);
+    const { chosen } = choice.taken === taken ? choice : fresh;
     const actionsOf = useRound({ play, game, names, summary, lineOf: skyjoLines(names) });
     const { busy, changing, say } = actionsOf;
     const focusAfterDraw = useFocusAfterDraw();
@@ -664,7 +670,7 @@ export const SkyjoEnder = ({
     const choose = (one: string) => {
         if (actionsOf.held()) return;
         summary.clear();
-        setChosen(one);
+        setChoice({ taken, chosen: one });
         say(outcomeOf(one));
         void play.hold(id, one);
     };

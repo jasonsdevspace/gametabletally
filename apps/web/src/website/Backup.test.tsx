@@ -51,7 +51,7 @@ describe('saving and restoring the games', () => {
     it("says a slow save and then its result on the app's one status line, the page holding no other", async () => {
         const { open } = await database(async (store) => {
             await store.savePlayer(ANN);
-            await store.saveGame(game('g-1'));
+            await store.saveGame(game('g-1'), null);
         });
         const slow = async () => {
             const opened = await open();
@@ -80,7 +80,7 @@ describe('saving and restoring the games', () => {
     it('saves every game to a file named for the day, one the app reads back', async () => {
         const { open } = await database(async (store) => {
             await store.savePlayer(ANN);
-            await store.saveGame(game('g-1'));
+            await store.saveGame(game('g-1'), null);
         });
         const save = vi.fn<(name: string, text: string) => void>();
         render(
@@ -105,7 +105,7 @@ describe('saving and restoring the games', () => {
 
     it('restores what the phone does not hold, says how much, and adds nothing twice', async () => {
         const { open } = await database(async (store) => {
-            await store.saveGame(game('g-1'));
+            await store.saveGame(game('g-1'), null);
         });
         render(<Backup open={open} kept={() => Promise.resolve(true)} />);
         await screen.findByRole('button', { name: 'Restore from a file' });
@@ -142,7 +142,7 @@ describe('saving and restoring the games', () => {
         ],
     ])('says why it did not read %s, and changes nothing', async (_, text, why) => {
         const { open } = await database(async (store) => {
-            await store.saveGame(game('g-1'));
+            await store.saveGame(game('g-1'), null);
         });
         render(<Backup open={open} kept={() => Promise.resolve(true)} />);
         await screen.findByRole('button', { name: 'Restore from a file' });
@@ -194,7 +194,7 @@ describe('saving and restoring the games', () => {
 
     it('opens the games afresh for each save, so a database closed under the page still saves', async () => {
         const { open } = await database(async (store) => {
-            await store.saveGame(game('g-1'));
+            await store.saveGame(game('g-1'), null);
         });
         const closed = vi.fn();
         const opening = vi.fn(async () => {

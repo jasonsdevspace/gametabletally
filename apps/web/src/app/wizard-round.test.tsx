@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SavedGame } from '../store/format.js';
 import { AppFrame } from './AppFrame.js';
+import { noWakeLock, setShown } from './awake.testing.js';
+import { NOT_KEPT } from './games-provider.js';
 import { GameScreen } from './GameScreen.js';
+import { GONE } from './opened-game.js';
 import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, savedGame } from './saved-games.testing.js';
 import { heard } from './status.testing.js';
+import { changeElsewhere, discardElsewhere, storedNow, toastNow } from './two-tabs.testing.js';
 import {
     barredBid,
     bidNote,
@@ -760,4 +764,181 @@ describe('a round of Wizard', () => {
 
 afterEach(() => {
     vi.useRealTimers();
+});
+
+describe('a round of Wizard changed in another tab', () => {
+    afterEach(noWakeLock);
+
+    const ANN = { part: 'bid', player: 'ann' } as const;
+    const TWO = [
+        saved({ ann: [1, 1], ben: [0, 0], cat: [0, 0] }),
+        saved({ ann: [2, 2], ben: [0, 0], cat: [1, 0] }),
+    ];
+    // Focus asked for as one wait ends has moved by the end of the second.
+    const pause = async (time = 60) => {
+        for (const wait of [time, 60])
+            await act(() => new Promise((resolve) => setTimeout(resolve, wait)));
+    };
+    const pressOn = (name: string | RegExp) => {
+        const button = screen.getByRole('button', { name });
+        button.focus();
+        fireEvent.click(button);
+        return button;
+    };
+
+    it('starts the counts again from the copy the other tab left, over one set here', async () => {
+        const { open } = await draw(wizard(at(ANN, {}, 2), TWO));
+        setCount('bid-ann', 1);
+        await waitFor(async () => {
+            expect((await storedNow(open))?.draft?.round).toMatchObject({
+                entries: { ann: { bid: 1 } },
+            });
+        });
+        await changeElsewhere(open, () => ({
+            draft: at(ANN, { entries: { ann: { bid: 3 }, ben: { bid: 2 } } }, 2),
+        }));
+        setShown(false);
+        setShown(true);
+        await waitFor(() => {
+            expect(count('bid-ann')).toHaveValue(3);
+        });
+        expect(count('bid-ben')).toHaveValue(2);
+        expect(toastNow()).toBe('');
+    });
+
+    it.each([
+        ['Round 4 of 20. Set the bids.', [...TWO, TWO[0]], at(ANN, {}, 3)],
+        [
+            'Round 3 of 20. Enter the tricks.',
+            TWO,
+            at(
+                { part: 'tricks', player: 'ann' },
+                { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } } },
+                2
+            ),
+        ],
+    ])('says "%s" once as the round is found moved on', async (words, rounds, draft) => {
+        const { open } = await draw(wizard(at(ANN, {}, 2), TWO));
+        await changeElsewhere(open, () => ({ rounds, draft }));
+        const said = recordLine();
+        setShown(false);
+        setShown(true);
+        await pause(900);
+        expect(said).toEqual([words]);
+    });
+
+    it('leaves a newer round at its tricks where a put back was refused', async () => {
+        const { open } = await draw(wizard(at(ANN, { out: ['cat'] })));
+        const newer = await changeElsewhere(open, () => ({
+            draft: at(
+                { part: 'tricks', player: 'ann' },
+                { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } } }
+            ),
+        }));
+        const said = recordLine();
+        pressOn('Put Cat back');
+        await pause(900);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(toastNow()).toBe(NOT_KEPT);
+        expect(said.join(' ')).not.toContain('is back in round');
+    });
+
+    it('takes no press to enter the tricks straight after a newer copy lands', async () => {
+        const bids = (ann: number) => ({
+            draft: at(
+                { part: 'tricks', player: 'ann' },
+                { entries: { ann: { bid: ann }, ben: { bid: 0 }, cat: { bid: 0 } } },
+                2
+            ),
+        });
+        const { open } = await draw(wizard(bids(1).draft, TWO));
+        await changeElsewhere(open, () => bids(2));
+        setShown(false);
+        setShown(true);
+        await pause();
+        fireEvent.click(screen.getByRole('button', { name: /^Enter the tricks/ }));
+        await pause();
+        expect(screen.getByRole('button', { name: /^Enter the tricks/ })).toBeInTheDocument();
+    });
+
+    describe('in the moment after a newer copy lands', () => {
+        const OUT = { entries: { ann: { bid: 1 }, ben: { bid: 0 } }, out: ['cat'] };
+        const TRICKS = { part: 'tricks', player: 'ann' } as const;
+        /** Draws the round, then its newer copy as the app is shown again. */
+        const landed = async (draft: ReturnType<typeof at>, before = () => Promise.resolve()) => {
+            const { open } = await draw(wizard(draft, TWO));
+            await before();
+            const newer = await changeElsewhere(open, (now) => ({ draft: now.draft }));
+            setShown(false);
+            setShown(true);
+            await pause();
+            return { open, newer, said: recordLine() };
+        };
+
+        it('puts no player back, says nothing of it and moves no focus', async () => {
+            const { open, newer, said } = await landed(at(TRICKS, OUT, 2));
+            fireEvent.click(screen.getByRole('button', { name: 'Put Cat back' }));
+            await pause(800);
+            expect(await storedNow(open)).toEqual(newer);
+            expect(said).toEqual([]);
+            expect(toastNow()).toBe(NOT_KEPT);
+            expect(document.body).toHaveFocus();
+        });
+
+        it('keeps the tricks on the screen from a press on Change the bids', async () => {
+            const all = { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } } };
+            const { open, newer } = await landed(at(TRICKS, all, 2), async () => {
+                fireEvent.click(screen.getByRole('button', { name: /^Enter the tricks/ }));
+                await pause();
+            });
+            expect(count('tricks-ann')).not.toBeNull();
+            fireEvent.click(screen.getByRole('button', { name: 'Change the bids' }));
+            await pause();
+            expect(await storedNow(open)).toEqual(newer);
+            expect(count('tricks-ann')).not.toBeNull();
+        });
+
+        it('skips no player and moves no focus', async () => {
+            const { open, newer } = await landed(at(ANN, {}, 2));
+            fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
+            // As in Safari, a button tapped does not take focus.
+            const skip = screen.getByRole('button', { name: 'Skip Ben' });
+            fireEvent.click(skip);
+            await pause(200);
+            expect(await storedNow(open)).toEqual(newer);
+            expect(skip).toBeVisible();
+            expect(document.body).toHaveFocus();
+        });
+    });
+
+    it('leaves the list of players to skip open, with focus on the press, where a skip was refused', async () => {
+        const { open } = await draw(wizard(at(ANN)));
+        fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
+        const newer = await changeElsewhere(open, () => ({
+            draft: at(ANN, { entries: { ann: { bid: 1 } } }),
+        }));
+        const skip = pressOn('Skip Ben');
+        await pause(200);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(skip).toBeVisible();
+        expect(skip).toHaveFocus();
+    });
+
+    it.each([
+        ['a skip', 'Skip Ben', {}],
+        ['a put back', 'Put Cat back', { out: ['cat'] }],
+        ['Save the bids', 'Save the bids', {}],
+    ])('says only that the game is gone after %s in it', async (_, name, round) => {
+        const { open } = await draw(wizard(at(ANN, round)));
+        const list = screen.queryByRole('button', { name: 'Skip a player this round' });
+        if (list) fireEvent.click(list);
+        await pause(800);
+        await discardElsewhere(open);
+        const said = recordLine();
+        pressOn(name);
+        await pause(900);
+        expect(said).toEqual([GONE]);
+        expect(toastNow()).toBe('');
+        expect(screen.getByRole('main')).toHaveFocus();
+    });
 });

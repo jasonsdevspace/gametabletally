@@ -39,14 +39,15 @@ export const attachToldToast = (
                 next.dismiss();
             };
         },
-        tell: (words) => {
+        tell: (words, once = false) => {
             // Read from the toast itself, since its Close and Escape tell no one else.
             const waiting = 'shown' in element.dataset ? given : null;
-            if (words === '' && !waiting?.told) return;
+            if (words === '' ? !waiting?.told : once && waiting?.told === words) return false;
             const next = waiting ?? nothing();
             next.told = words;
             if (words === '' && next.message === '') next.dismiss();
             else put(next);
+            return true;
         },
     };
 };
