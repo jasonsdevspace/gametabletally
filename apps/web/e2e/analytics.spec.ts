@@ -1,4 +1,5 @@
 import { DATABASE, DOMAIN, MOST_KEPT } from '../src/analytics.js';
+import { KEPT_UNDER } from '../src/app/update-wait.js';
 import { hrefOf, newGameOf } from '../src/routes.js';
 import { buildGame, hand, openAt, player } from './games.js';
 import { expect, type Page, seed, test } from './support.js';
@@ -257,7 +258,11 @@ test("counts a game started and a game finished by the game's name alone, and se
         { n: 'Game started', p: { game: 'Flip 7' } },
         { n: 'Game finished', p: { game: 'Flip 7' } },
     ]);
+    // The note about updates, with the build that ran last and when its week began.
+    const note = await page.evaluate((key) => localStorage.getItem(key), KEPT_UNDER);
+    expect(note).toMatch(/^[0-9a-f]{12} \d+$/);
     const never = [
+        ...(note ?? '').split(' '),
         ...PLAYERS.flatMap(({ id, name }) => [id, name, ...name.split(' ')]),
         nearly.id,
         started,

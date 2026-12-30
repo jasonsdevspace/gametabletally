@@ -6,7 +6,8 @@ device it names.
 
 Start on the Play screen, with a connection. A phone that has opened the app before keeps its older
 copy until it is told to change, so wait up to a minute. If "A new version of the app is ready."
-shows, press **Update**.
+shows, press **Update**. An ordinary update waits a week before it is offered, so where nothing
+shows, close every page of the app and open it again.
 
 The games are played by Ann, Ben and Cat, seated in that order. Buttons are in bold, and what is
 heard is in quotes. A check names only the words it is about. A screen reader adds words of its own,

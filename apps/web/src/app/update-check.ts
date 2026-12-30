@@ -5,6 +5,7 @@ import { RELEASE } from '../release.js';
 import { REPLACED } from '../store/store.js';
 import {
     applying,
+    askBuild,
     registration as watched,
     subscribeUpdate,
     type UpdateState,
@@ -50,23 +51,22 @@ const releaseIn = (answer: unknown): string | null => {
 };
 
 /**
- * Asks a waiting worker which version it holds, over a channel, which needs no connection. A
- * worker too slow to answer is first given as naming none, and then as it answers. Returns what
- * stops asking.
+ * Gives the version a waiting worker names. One too slow to answer is first given as naming none,
+ * and then as it answers. Returns what stops listening.
  */
 const askRelease = (worker: Worker, answer: (release: string | null) => void): (() => void) => {
-    const { port1, port2 } = new MessageChannel();
+    let listening = true;
     const timer = setTimeout(() => {
         answer(null);
     }, NAME_WAIT);
-    port1.onmessage = ({ data }: MessageEvent<unknown>) => {
+    void askBuild(worker).then((said) => {
+        if (!listening) return;
         clearTimeout(timer);
-        answer(releaseIn(data));
-    };
-    worker.postMessage('version', { transfer: [port2] });
+        answer(releaseIn(said));
+    });
     return () => {
+        listening = false;
         clearTimeout(timer);
-        port1.close();
     };
 };
 

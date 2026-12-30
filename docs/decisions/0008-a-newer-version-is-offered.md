@@ -17,6 +17,11 @@ Chrome adds a difficulty of its own. It stops a worker that has been idle for ab
 and a pointer on a link has it start that worker part of the way and hold it there. A new worker
 asked to take over from one held like that waited five minutes.
 
+**Amended when an ordinary update began to wait a week.** Releases can come a day apart, and an
+offer that was closed came back the next time the app was shown, so someone who had just updated was
+soon asked again. An ordinary offer that is closed now stays away for 7 days. The part of the
+decision on [the week between offers](#the-week-between-offers) is new, with what it costs.
+
 ## Options
 
 **Take over as soon as the new worker has installed.** Nobody has to agree to anything, and every
@@ -57,6 +62,29 @@ visitor presses it.**
   on the round's screen unless the newer build has also closed its database, when nothing on the
   page can save. It reloads by itself once it is next hidden.
 
+### The week between offers
+
+- **An ordinary update is offered no sooner than 7 days after the last update or the last offer that
+  was closed,** whichever is later. A shorter wait would still ask often while releases are close
+  together. A newer build that takes the place of a waiting one starts no wait of its own.
+- **The phone keeps the build that ran last and when the wait began,** in the browser's storage for
+  the site. The build's version is written into each page, so a page that opens on another build than
+  the last one starts the 7 days, by Update or by closing every page. Only closing an ordinary offer
+  starts them again. Pressing Update does not, so one that stalls is offered again, and neither does
+  a round's screen or another message taking the offer away. The date is never sent anywhere.
+- **An important update does not wait.** Each build carries a number that only goes up, and one with
+  a higher number than the page's own is offered at once. A yes or no mark would be lost with the
+  next ordinary release, to a phone that has neither. It is still offered and never forced, and
+  still not on the round's screen. The [README](../../README.md) says when to raise the number.
+- **The waiting worker says its number.** The page asks it once, over a channel of its own, and
+  offers nothing until it has. One that says nothing in 10 seconds is offered as an important one
+  is, so a fault never hides an update. The worker in charge is not asked, since a message starts
+  its 30 seconds of idle time again.
+- **An update is offered as it is found** where the browser keeps no date, or the date cannot be
+  read or is in the future, as after a clock is changed.
+- **A page that cannot go on still says so at once,** and the settings page shows a waiting build
+  and its Update whatever the wait says.
+
 ### A wait that is left alone
 
 Chrome can still make an update wait. The old worker takes a few thousandths of a second to stop. If
@@ -92,6 +120,13 @@ source, the fix does not cover a worker held part started.
 
 ## Consequences
 
+- Phones stay on older builds longer. Settings has a newer one for anyone who wants it sooner.
+- An offer that is ignored and not closed goes on showing each time the app is opened, once the 7
+  days are over.
+- A number that should have been raised and was not delays a fix by up to 7 days, and by 7 more each
+  time the offer is closed.
+- The 7 days begin with the update after the one that brings them, since the build a phone already
+  has decides when to offer the next.
 - A visitor who never presses Update stays on the build they have until every page of the app is
   closed.
 - A change to how the page hands over helps from the update after the one that brings it, since
@@ -117,9 +152,13 @@ source, the fix does not cover a worker held part started.
   only once the old one has answered, or once the time to answer is over, and the page to reloading
   once. It holds a page another tab updated to saying so, and to reloading only when it is hidden or
   the visitor asks.
+- `apps/web/src/app/update-wait.test.ts` holds the 7 days to their edges, to what starts them and to
+  a browser that keeps nothing. `update-offer.test.tsx` holds what a close, an Update and an
+  important build do to them, and a worker that answers late or never.
 - `apps/web/e2e/update.spec.ts` updates the built app in Chromium with a game as it was before,
   tells a second tab and reloads it once it is hidden, and updates at once where the old worker had
-  stopped and a link was pressed.
+  stopped and a link was pressed. It also takes a newer build by closing every page, finds the next
+  ordinary one not offered, and an important one offered at once.
 - `apps/web/src/app/SettingsScreen.test.tsx` holds what the settings page shows and says of each
   state of an update, and `apps/web/e2e/settings.spec.ts` finds a newer build there, names it and
   takes it, in Chromium.

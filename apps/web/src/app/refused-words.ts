@@ -7,13 +7,13 @@ import type { Refused } from '../play/refused.js';
 
 /**
  * Why a game has no scores on this phone, and what to do about it where anything can be done. The
- * words hold on the newest build and with no connection too, where no update is offered. An update
- * is looked for as the app is opened or shown again, and a waiting one is not offered on the
- * game's own screen, so they send the player to the Play screen for it.
+ * words hold on the newest build too, where there is no update. An ordinary update waits a week
+ * before the toast offers it, so they send the player to Settings, which has one as soon as it is
+ * found.
  */
 export const refusedWords = (refused: Refused, gameName: string): string =>
     refused === 'newer'
-        ? `This game of ${gameName} uses rules this version of the app does not have. Open the app again with a connection, and press Update if the Play screen offers it.`
+        ? `This game of ${gameName} uses rules this version of the app does not have. With a connection, open Settings, check for updates, and press Update if a newer version is ready.`
         : `This game of ${gameName} cannot be scored, since it was saved in a way its rules do not allow.`;
 
 /** The same in a few words, where the history says who won. */
