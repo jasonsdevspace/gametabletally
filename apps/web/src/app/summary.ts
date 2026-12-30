@@ -54,12 +54,12 @@ export const useSummary = (play: Play): Summary => {
     }, [play, state]);
     const offer = useCallback(
         (words: string, back: string | null) => {
-            const put = () => {
-                const dismiss = show(words, {
+            const put = (shown: string) => {
+                const dismiss = show(shown, {
                     label: 'Undo',
                     onAction: () => {
                         if (state.held()) {
-                            put();
+                            put(shown);
                             return;
                         }
                         state.hold(null);
@@ -72,7 +72,9 @@ export const useSummary = (play: Play): Summary => {
                                     else if (back !== null) say(back);
                                 },
                                 () => {
-                                    show(UNDO_FAILED);
+                                    // Undo stays where another press can still put it back.
+                                    if (play.snapshot().undo === null) show(UNDO_FAILED);
+                                    else put(UNDO_FAILED);
                                 }
                             )
                             .finally(() => {
@@ -82,7 +84,7 @@ export const useSummary = (play: Play): Summary => {
                 });
                 state.hold(dismiss);
             };
-            put();
+            put(words);
         },
         [play, show, say, state]
     );

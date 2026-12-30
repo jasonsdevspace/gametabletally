@@ -1463,18 +1463,25 @@ describe('a game open in two tabs', () => {
         expect(Date.parse((await stored())?.changed ?? '')).toBeGreaterThan(was);
     });
 
-    it.each(['a phone that is full', 'a database closed by a newer build'])(
-        'does not put back a discarded game that %s cannot store',
-        async (why) => {
-            const { older, stored, store, phone } = await twoTabs();
-            await older.discard('g-1');
-            if (why === 'a phone that is full') phone.full = true;
-            else store.close();
-            await expect(older.undo()).rejects.toThrow();
-            expect(older.snapshot()).toMatchObject({ games: [], undo: null });
-            if (phone.full) expect(await stored()).toBeNull();
-        }
-    );
+    it('does not put back a discarded game where the database is closed', async () => {
+        const { older, store } = await twoTabs();
+        await older.discard('g-1');
+        store.close();
+        await expect(older.undo()).rejects.toThrow();
+        expect(older.snapshot()).toMatchObject({ games: [], undo: null });
+    });
+
+    it('keeps the Undo of a discarded game that a full phone cannot store', async () => {
+        const { older, stored, phone } = await twoTabs();
+        await older.discard('g-1');
+        phone.full = true;
+        await expect(older.undo()).rejects.toThrow();
+        expect(older.snapshot().games).toEqual([]);
+        expect(await stored()).toBeNull();
+        phone.full = false;
+        expect(await older.undo()).toBe(true);
+        expect(shown(older, 'g-1').saved).toEqual(await stored());
+    });
 
     it('leaves a change made where an Undo finds the database closed', async () => {
         const { older, store } = await twoTabs();
@@ -1532,8 +1539,10 @@ describe('a game open in two tabs', () => {
                 const [game] = play.snapshot().games;
                 if (game === undefined || next() < 0.15) {
                     const { undo } = play.snapshot();
-                    // A discarded game waits for room on the phone to be put back.
-                    if (undo?.kind === 'discard') phone.full = false;
+                    if (undo?.kind === 'discard' && phone.full) {
+                        await expect(play.undo()).rejects.toThrow();
+                        phone.full = false;
+                    }
                     if (undo !== null) expect(await play.undo()).toBe(true);
                     continue;
                 }

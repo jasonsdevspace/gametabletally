@@ -162,6 +162,21 @@ it('lets another game be discarded as soon as the one on the screen is found to 
     });
 });
 
+it('offers Undo again where the phone could not store a discarded game', async () => {
+    const { open, phone } = await draw(game({ draft: at(0) }), 'play', PlayStart);
+    await pressOn(/^Discard/);
+    phone.full = true;
+    await pressOn('Undo');
+    await waitFor(() => {
+        expect(toastNow()).toBe('This could not be put back.');
+    });
+    expect(screen.queryByRole('button', { name: /^Discard/ })).toBeNull();
+    phone.full = false;
+    await pressOn('Undo');
+    expect(await screen.findByRole('button', { name: /^Discard/ })).toBeVisible();
+    expect(await storedNow(open)).not.toBeNull();
+});
+
 describe('the scores and the recap', () => {
     it.each([
         ['scores', ScoresScreen, at(1)],
@@ -186,6 +201,12 @@ describe('the scores and the recap', () => {
             await rest();
             expect(told).toEqual([NOT_KEPT]);
             expect(change).toHaveFocus();
+            expect(window.location.pathname).toBe(`/${name}/`);
+            expect(await storedNow(open)).toEqual(newer);
+            // The second tap of a double tap, on a heading the newer copy may have moved.
+            await pressOn('Change Round 1');
+            await rest();
+            expect(told).toEqual([NOT_KEPT]);
             expect(window.location.pathname).toBe(`/${name}/`);
             expect(await storedNow(open)).toEqual(newer);
         }

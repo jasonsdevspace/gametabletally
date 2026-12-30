@@ -221,9 +221,11 @@ export const GameTables = ({
      * page's place, so the page it goes back to is the one place in the history. A round already
      * open to change is gone back to as it stands. A summary from an earlier save goes once the
      * round is open, since its Undo would reach past it, and stays where the round is refused, with
-     * the reason ahead of it.
+     * the reason ahead of it. A press ignored for another tab's copy, which may have moved the
+     * headings under the finger, opens nothing.
      */
     const change = async (index: number) => {
+        if (summary.ignoring()) return;
         const { draft } = game.saved;
         const changing = isChanging(game.saved, draft);
         tell('');

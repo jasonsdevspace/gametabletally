@@ -194,9 +194,10 @@ export interface Play {
     readonly discard: (id: string) => Promise<void>;
     /**
      * Puts back what was there before the last change, and resolves to whether it did. It does
-     * not when the game has changed since, in another tab. It throws, and leaves all as it was,
-     * where the database is closed or the store fails to put a discarded game back. Any other
-     * change the store refuses to save is taken back all the same, to save again with `retry`.
+     * not when the game has changed since, in another tab. It throws, and leaves the games as they
+     * were, where the database is closed or the store fails to put a discarded game back, which
+     * can then be undone again. Any other change the store refuses to save is taken back all the
+     * same, to save again with `retry`.
      */
     readonly undo: () => Promise<boolean>;
     /** Forgets the last change, as its toast goes. */
@@ -831,7 +832,8 @@ export const openPlay = (
         undo: () =>
             inOrder(async () => {
                 if (last === null) return false;
-                const { kind, before } = last;
+                const undone = last;
+                const { kind, before } = undone;
                 last = null;
                 // Saved at the time it is put back, so a backup taken before the undo, holding
                 // the change, does not win a later merge over it. A discard changed nothing in the
@@ -848,6 +850,8 @@ export const openPlay = (
                 const failed =
                     why !== null && why !== MOVED && (kind === 'discard' || store.closed());
                 if (failed) {
+                    // The only copy left of a discarded game is the one its Undo holds.
+                    if (!store.closed()) last = undone;
                     if (held) games.set(id, held);
                     else games.delete(id);
                     if (error === undefined) errors.delete(id);
