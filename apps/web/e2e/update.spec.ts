@@ -66,7 +66,9 @@ test("offers a waiting version off the round's screen, and takes it once agreed,
         .getByRole('link', { name: 'Scores' })
         .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scores');
-    await expect(toast.getByText('A new version of the app is ready.')).toBeVisible();
+    await expect(toast.locator('.dk-toast-message')).toHaveText(
+        'A new version of the app is ready.'
+    );
     const standings = page.getByRole('list', { name: 'Standings' }).getByRole('listitem');
     await expect(standings).toHaveCount(3);
     const before = await standings.allTextContents();
@@ -132,4 +134,42 @@ test('tells a second tab the app was updated in the first, and reloads it only o
     await hidden;
     expect(await second.evaluate(() => 'stayed' in window)).toBe(false);
     expect(await inCharge(second)).toMatch(/\/sw\.js\?build=2$/);
+});
+
+test('takes a waiting version at once where the worker in charge had stopped and a link was pressed', async ({
+    page,
+    context,
+}) => {
+    await page.goto('/');
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.goto(hrefOf('play'));
+    await page.waitForLoadState('load');
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await installNewer(page);
+
+    // Chrome stops a worker left idle for half a minute, so the test stops it rather than waits.
+    const devtools = await context.newCDPSession(page);
+    const running = new Map<string, string>();
+    let first = '';
+    devtools.on('ServiceWorker.workerVersionUpdated', ({ versions }) => {
+        for (const { versionId, scriptURL, status, runningStatus } of versions) {
+            if (scriptURL.endsWith('/sw.js') && status === 'activated') first = versionId;
+            running.set(versionId, runningStatus);
+        }
+    });
+    await devtools.send('ServiceWorker.enable');
+    await expect.poll(() => running.get(first)).toBe('running');
+    await devtools.send('ServiceWorker.stopWorker', { versionId: first });
+    await expect.poll(() => running.get(first)).toBe('stopped');
+
+    // A pointer on a link has Chrome start the worker and hold it there, not yet running.
+    await page.getByRole('link', { name: 'History' }).first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('History');
+    await expect.poll(() => running.get(first)).toBe('starting');
+
+    const update = page.locator('.dk-app-toast').getByRole('button', { name: 'Update' });
+    const reloaded = page.waitForEvent('load', { timeout: 10_000 });
+    await update.click();
+    await reloaded;
+    expect(await inCharge(page)).toMatch(/\/sw\.js\?build=2$/);
 });

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FORMAT_VERSION } from '../store/format.js';
 import { NEWER_DATABASE, openStore } from '../store/store.js';
-import { page, screenFound, screenMissing, watchUpdates } from '../update.js';
+import { applyUpdate, page, screenFound, screenMissing, watchUpdates } from '../update.js';
 import { AppFrame } from './AppFrame.js';
 import { noWakeLock, setShown } from './awake.testing.js';
 import { useToast } from './frame-places.js';
@@ -142,7 +142,9 @@ describe('offering a new version', () => {
         });
         expect(worker.postMessage).not.toHaveBeenCalled();
         press('Update');
-        expect(worker.postMessage).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+            expect(worker.postMessage).toHaveBeenCalledTimes(1);
+        });
         await waitFor(() => {
             expect(appLine()).toHaveTextContent('Updating the app.');
         });
@@ -151,6 +153,46 @@ describe('offering a new version', () => {
         workers.handOver();
         workers.handOver();
         expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the waiting version once the worker in charge has answered', async () => {
+        let answer: (response: Response) => void = () => undefined;
+        vi.spyOn(globalThis, 'fetch').mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        const worker = new StandInWorker('installed');
+        watched(worker);
+        applyUpdate();
+        await Promise.resolve();
+        expect(worker.postMessage).not.toHaveBeenCalled();
+        answer(new Response());
+        await waitFor(() => {
+            expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith('take over');
+        });
+    });
+
+    it('asks the waiting version all the same where the worker in charge never answers', async () => {
+        const limit = new AbortController();
+        vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+        vi.spyOn(globalThis, 'fetch').mockImplementation(
+            (_, init) =>
+                new Promise((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => {
+                        reject(new Error('The wait is over.'));
+                    });
+                })
+        );
+        const worker = new StandInWorker('installed');
+        watched(worker);
+        applyUpdate();
+        await Promise.resolve();
+        expect(worker.postMessage).not.toHaveBeenCalled();
+        limit.abort();
+        await waitFor(() => {
+            expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith('take over');
+        });
     });
 
     it('offers nothing on a first install, which has no older version to replace', () => {
@@ -299,7 +341,9 @@ describe('offering a new version', () => {
             expect(toastLine()).toHaveTextContent(OFFERED);
         });
         press('Update');
-        expect(second.postMessage).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+            expect(second.postMessage).toHaveBeenCalledTimes(1);
+        });
         workers.handOver();
         expect(reload).toHaveBeenCalledTimes(1);
     });
