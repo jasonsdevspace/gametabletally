@@ -485,7 +485,7 @@ const HandView = ({
         <ul className="gtt-bids" role="list">
             {playing.map((one) => (
                 <li key={one}>
-                    <span className="gtt-bid-name">
+                    <span className="gtt-name">
                         {nameIn(names, one)}
                         {one === dealer ? (
                             <>

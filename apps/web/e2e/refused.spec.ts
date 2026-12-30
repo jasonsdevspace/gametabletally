@@ -1,7 +1,7 @@
 import { hrefOf, type RouteName } from '../src/routes.js';
 import type { SavedGame } from '../src/store/format.js';
 import { buildGame, openSaved, playersNamed } from './games.js';
-import { audit, expect, test } from './support.js';
+import { audit, expect, sidewaysScroll, test } from './support.js';
 
 /*
  * A game played with rules this build does not have, as one restored from a phone with a newer
@@ -40,9 +40,5 @@ for (const [route, finished] of SCREENS)
         );
         await expect(page.getByRole('main').getByText(NEWER)).toBeVisible();
         await audit(page);
-        const [wide, room] = await page.evaluate(() => [
-            document.documentElement.scrollWidth,
-            document.documentElement.clientWidth,
-        ]);
-        expect(wide).toBeLessThanOrEqual(room);
+        expect(await sidewaysScroll(page)).toBe(0);
     });

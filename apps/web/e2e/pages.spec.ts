@@ -1,5 +1,5 @@
 import { hrefOf, NOT_FOUND_FILE, ROUTES, titleOf } from '../src/routes.js';
-import { audit, expect, fontsReady, smallTargets, test } from './support.js';
+import { audit, expect, fontsReady, sidewaysScroll, smallTargets, test } from './support.js';
 
 /*
  * Every address, as it is deployed: prerendered, read with no script, audited once it runs, and
@@ -107,8 +107,7 @@ for (const javaScriptEnabled of [true, false])
             for (const path of [...ADDRESSES.map((address) => address.path), '/no-such-page/']) {
                 await page.goto(path);
                 await fontsReady(page);
-                const width = await page.evaluate(() => document.documentElement.scrollWidth);
-                expect(width, path).toBeLessThanOrEqual(320);
+                expect(await sidewaysScroll(page), path).toBe(0);
             }
         });
     });

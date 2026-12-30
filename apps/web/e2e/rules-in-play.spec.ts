@@ -13,6 +13,7 @@ import {
     fontsReady,
     type Page,
     recordLine,
+    sidewaysScroll,
     splitWords,
     test,
 } from './support.js';
@@ -671,5 +672,5 @@ for (const width of [320, 360, 390])
             expect(await splitWords(heading)).toEqual([]);
         const over = (element: Element) => element.scrollWidth - element.clientWidth;
         expect(await panel(page).evaluate(over)).toBe(0);
-        expect(await page.locator('html').evaluate(over)).toBe(0);
+        expect(await sidewaysScroll(page)).toBe(0);
     });

@@ -1,6 +1,6 @@
 import { changingRoundOf, hrefOf, inApp, ROUTES } from '../src/routes.js';
 import { buildGame, openSaved, playersNamed } from './games.js';
-import { doubleTheText, expect, splitWords, test } from './support.js';
+import { doubleTheText, expect, sidewaysScroll, splitWords, test } from './support.js';
 
 /*
  * The bar at the top of the app's screens on a narrow phone at twice the text size, where the
@@ -90,7 +90,5 @@ for (const width of [320, 360])
                 };
             });
             expect(boxes).toEqual({ outside: 0, over: 0 });
-            expect(
-                await page.locator('html').evaluate((root) => root.scrollWidth - root.clientWidth)
-            ).toBe(0);
+            expect(await sidewaysScroll(page)).toBe(0);
         });

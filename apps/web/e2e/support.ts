@@ -158,6 +158,19 @@ export const fontsReady = (page: Page): Promise<unknown> =>
     page.evaluate(() => document.fonts.ready);
 
 /**
+ * How far the page scrolls sideways, in pixels. The app's screens scroll inside their main region
+ * and never widen the document, so both are measured and the wider answer is given.
+ */
+export const sidewaysScroll = (page: Page): Promise<number> =>
+    page.evaluate(() =>
+        Math.max(
+            ...[document.documentElement, document.querySelector('main')].map((element) =>
+                element === null ? 0 : element.scrollWidth - element.clientWidth
+            )
+        )
+    );
+
+/**
  * Doubles the root's text size, as a reader who raises only the text size in the browser does, and
  * waits until what is measured has grown with it, so nothing is measured before the new size lands.
  */
