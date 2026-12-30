@@ -4,6 +4,10 @@ What only a person with a device can check: what a screen reader says aloud, and
 with the app. Each check is walked on [gametabletally.com](https://gametabletally.com/play/), on the
 device it names.
 
+Start on the Play screen, with a connection. A phone that has opened the app before keeps its older
+copy until it is told to change, so wait up to a minute. If "A new version of the app is ready."
+shows, press **Update**.
+
 The games are played by Ann, Ben and Cat, seated in that order. Buttons are in bold, and what is
 heard is in quotes. A check names only the words it is about. A screen reader adds words of its own,
 such as "button", and two messages can come in either order.
