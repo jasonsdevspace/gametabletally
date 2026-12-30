@@ -177,11 +177,28 @@ export const screenFound = (): void => {
     notify();
 };
 
-/** Hands the page to the waiting worker, and reloads it once that worker has taken over. */
+/**
+ * The longest the worker in charge has to answer before the waiting one is asked anyway, in
+ * milliseconds. Well past what a slow phone takes to start a worker, since asking while it still
+ * starts is what makes the waiting one wait.
+ */
+const ANSWER_WAIT = 10_000;
+
+/**
+ * Hands the page to the waiting worker, and reloads it once that worker has taken over.
+ *
+ * Chrome holds a stopped worker half started once a pointer is on a link, and a worker asked to
+ * replace one held so waits five minutes. A file the worker in charge answers from its cache has
+ * it running first, so it is replaced at once. One that does not answer is not waited on for long.
+ */
 export const applyUpdate = (): void => {
     if (!waiting || applying) return;
     applying = true;
-    waiting.postMessage('take over');
+    const next = waiting;
+    const ask = () => {
+        next.postMessage('take over');
+    };
+    fetch('/favicon.svg', { signal: AbortSignal.timeout(ANSWER_WAIT) }).then(ask, ask);
 };
 
 hearNewer((how) => {
