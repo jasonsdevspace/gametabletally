@@ -83,6 +83,12 @@ export const About = () => {
                         browser&apos;s storage for this site, and is never sent anywhere.
                     </p>
                     <p>
+                        The app also keeps a note about updates in the same storage: which version
+                        ran last, and the date you first opened the app, last updated it or last
+                        closed an offer to update. It uses the note so it does not ask you again too
+                        soon, and never sends it anywhere.
+                    </p>
+                    <p>
                         To delete a finished game, open its recap and press Delete this game. To
                         delete a game still going, press Discard beside it on the screen the app
                         opens to.
@@ -90,9 +96,9 @@ export const About = () => {
                     <p>
                         Clearing the site&apos;s data for gametabletally.com in your browser&apos;s
                         settings removes everything the app keeps on the phone: your games, the
-                        counts waiting to be sent, the theme and the pages saved so the app works
-                        with no connection. It cannot be undone, so press Save to a file in the
-                        app&apos;s Settings first if you want to keep them.
+                        counts waiting to be sent, the theme, the note about updates and the pages
+                        saved so the app works with no connection. It cannot be undone, so press
+                        Save to a file in the app&apos;s Settings first if you want to keep them.
                     </p>
                     <p>
                         To see how many people use it, the app counts visits with a service called
