@@ -236,7 +236,7 @@ describe('counting moves between screens', () => {
 });
 
 describe('what a page view sends', () => {
-    it("sends a game's page without its id, and the page before it the same way", () => {
+    it("sends a game's page without its id, and the page before it as its site alone", () => {
         const sent = pathsOnly({
             n: 'pageview',
             u: 'https://gametabletally.com/recap/?id=7d1e#standings',
@@ -247,12 +247,12 @@ describe('what a page view sends', () => {
             n: 'pageview',
             u: 'https://gametabletally.com/recap/',
             d: DOMAIN,
-            r: 'https://gametabletally.com/game/',
+            r: 'https://gametabletally.com/',
         });
         expect(JSON.stringify(sent)).not.toContain('7d1e');
     });
 
-    it("reads a page's own file as its address, for the page and the page before it", () => {
+    it("reads a page's own file as its address", () => {
         const sent = pathsOnly({
             n: 'pageview',
             u: 'https://gametabletally.com/about/index.html',
@@ -261,7 +261,7 @@ describe('what a page view sends', () => {
         });
         expect(sent).toMatchObject({
             u: 'https://gametabletally.com/about/',
-            r: 'https://gametabletally.com/play/',
+            r: 'https://gametabletally.com/',
         });
     });
 
@@ -274,19 +274,19 @@ describe('what a page view sends', () => {
         });
         expect(sent).toMatchObject({
             u: 'https://gametabletally.com/404.html',
-            r: 'https://gametabletally.com/404.html',
+            r: 'https://gametabletally.com/',
         });
     });
 
-    it('sends a referrer from elsewhere by its origin and path, and cuts one that is no web address at its query', () => {
+    it('sends a page elsewhere as its site alone, so a name in its address is never sent', () => {
         const from = (r: string) =>
             pathsOnly({ n: 'pageview', u: 'https://gametabletally.com/', d: DOMAIN, r })?.r;
-        expect(from('https://example.com/games/list?q=flip#top')).toBe(
-            'https://example.com/games/list'
-        );
-        expect(from('android-app://com.google.android.gm/?account=me')).toBe(
+        expect(from('https://example.com/users/alice?q=flip#top')).toBe('https://example.com/');
+        expect(from('https://alice@example.com/')).toBe('https://example.com/');
+        expect(from('android-app://com.google.android.gm/alice?account=me')).toBe(
             'android-app://com.google.android.gm/'
         );
+        expect(from('about:alice')).toBeNull();
         expect(from('not an address')).toBeNull();
     });
 
@@ -296,7 +296,7 @@ describe('what a page view sends', () => {
 });
 
 describe('the events counted', () => {
-    it("counts a game started and a game finished with the game's name and nothing else", async () => {
+    it("counts a game started and a game finished with the game's name", async () => {
         const { sent, load } = network();
         await countVisits(live, {}, load);
         countEvent('Game started', 'flip-7', live, {});

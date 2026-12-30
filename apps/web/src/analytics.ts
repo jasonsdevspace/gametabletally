@@ -5,25 +5,27 @@ import type { PlausibleEventOptions, PlausibleRequestPayload } from '@plausible-
 import { NOT_FOUND_FILE, routeAt } from './routes.js';
 
 /**
- * Counts page views with Plausible, on the live address only, so the dev server, the browser
- * tests and the Lighthouse audits are never counted. No cookie is set, and a visitor whose browser
- * sends Global Privacy Control is not counted at all.
+ * Counts page views with Plausible, on the live address only, so the dev server, the browser tests
+ * and the Lighthouse audits are never counted. No cookie is set, and a visitor whose browser sends
+ * Global Privacy Control is not counted at all.
  *
  * A page is sent by its address alone, with no query and no fragment, so the id of a game or a
- * player never leaves the phone, and a path that is no address of the app is sent as the
- * not-found page, so nothing typed into one is sent either. The page before it is sent the same
- * way. The first page is counted once the page has loaded, and every move after it is counted by
- * the app's own move between screens and by Back and Forward, so a move that replaces the address
- * counts as one that adds to it. The tracker is loaded only once a visit is to be counted, and a
- * tracker that cannot load or start, or a request a blocker stops, leaves the app as it was.
+ * player never leaves the phone, and a path that is no address of the app is sent as the not-found
+ * page, so nothing typed into one is sent either. The page the visitor came from is sent as its
+ * site alone, since the rest of an address elsewhere can hold a name. The first page is counted
+ * once the page has loaded, and every move after it is counted by the app's own move between
+ * screens and by Back and Forward, so a move that replaces the address counts as one that adds to
+ * it. The tracker is loaded only once a visit is to be counted, and a tracker that cannot load or
+ * start, or a request a blocker stops, leaves the app as it was.
  *
  * Beside page views, three events are counted and no others: a game started and a game finished,
- * each with the game's name from the app's own list and nothing else, and an install. An event is
- * kept on the phone until it is sent, and taken off the list as it is sent, so it is never sent
- * twice. One made or failing while the browser says it is offline, or after the connection went or
- * came back while it was on its way, goes back on the list and is sent once the connection returns.
- * One that fails with the browser online throughout, as a blocker makes it, is dropped, so the list
- * never holds what can never be sent.
+ * each with the game's name from the app's own list, and an install. The tracker adds the page open
+ * as an event is sent and the site the visitor came from, cut the same way. An event is kept on the
+ * phone until it is sent, and taken off the list as it is sent, so it is never sent twice. One made
+ * or failing while the browser says it is offline, or after the connection went or came back while
+ * it was on its way, goes back on the list and is sent once the connection returns. One that fails
+ * with the browser online throughout, as a blocker makes it, is dropped, so the list never holds
+ * what can never be sent.
  *
  * The list is kept in a small database of its own on the phone, apart from the games, where every
  * change is one transaction, so two open pages counting at once never undo each other's events.
@@ -44,29 +46,33 @@ const parsed = (address: string): URL | undefined => {
 };
 
 /**
- * An address as it is sent, or nothing when it is no address. One of the app's is cut to the
- * address of its screen, with a page's own file read as its address and any other path as the
- * not-found page. Another web address keeps its origin and path, and another kind, such as the
- * referrer an app on a phone gives, is cut at its query.
+ * The page as it is sent, or nothing when it is no address. It is cut to the address of its screen,
+ * with a page's own file read as its address and any other path as the not-found page.
  */
 const sentAs = (address: string): string | null => {
     const url = parsed(address);
     if (!url) return null;
-    if (url.protocol !== 'http:' && url.protocol !== 'https:')
-        return address.replace(/[?#].*$/s, '');
-    if (url.hostname !== DOMAIN) return `${url.origin}${url.pathname}`;
     return `${url.origin}${routeAt(url.pathname)?.path ?? `/${NOT_FOUND_FILE}`}`;
 };
 
 /**
- * What is sent for a page view, with the page and the page before it each cut as `sentAs` cuts
- * them, or nothing when the page's address cannot be read. It never throws, since the tracker
- * calls it from its own listeners.
+ * The site an address is on, or nothing when it names none. An app on a phone gives an address of
+ * another kind, with the app's name in place of the site's.
+ */
+const siteOf = (address: string): string | null => {
+    const url = parsed(address);
+    return url?.host ? `${url.protocol}//${url.host}/` : null;
+};
+
+/**
+ * What is sent for a page view, with the page cut to its screen and the page the visitor came from
+ * to its site, or nothing when the page's address cannot be read. It never throws, since the
+ * tracker calls it from its own listeners.
  */
 export const pathsOnly = (payload: PlausibleRequestPayload): PlausibleRequestPayload | null => {
     const page = sentAs(payload.u);
     if (page === null) return null;
-    return { ...payload, u: page, r: payload.r ? sentAs(payload.r) : null };
+    return { ...payload, u: page, r: payload.r ? siteOf(payload.r) : null };
 };
 
 /** Whether a visit is counted: on the live address, from a browser that allows it. */
