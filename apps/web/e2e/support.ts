@@ -171,6 +171,22 @@ export const sidewaysScroll = (page: Page): Promise<number> =>
     );
 
 /**
+ * Presses Tab, or Shift and Tab to go back, until the control given has focus, as a keyboard
+ * reaches it. A test that sends focus straight to a control passes when no key can reach it.
+ */
+export const tabTo = async (
+    page: Page,
+    target: Locator,
+    key: 'Tab' | 'Shift+Tab' = 'Tab'
+): Promise<void> => {
+    for (let press = 0; press < 40; press += 1) {
+        await page.keyboard.press(key);
+        if (await target.evaluate((element) => element === document.activeElement)) return;
+    }
+    throw new Error(`${key} did not reach ${String(target)}.`);
+};
+
+/**
  * Doubles the root's text size, as a reader who raises only the text size in the browser does, and
  * waits until what is measured has grown with it, so nothing is measured before the new size lands.
  */

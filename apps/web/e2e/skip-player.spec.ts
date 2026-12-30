@@ -1,6 +1,6 @@
 import { hrefOf } from '../src/routes.js';
 import { buildGame, openSaved, playersNamed } from './games.js';
-import { audit, expect, type Page, test } from './support.js';
+import { audit, expect, type Page, tabTo, test } from './support.js';
 
 /*
  * Skipping a player for a round, as deployed: a player skipped by keyboard is passed over, the round
@@ -25,7 +25,7 @@ test('skips a player for one round by keyboard, and asks for them in the next', 
 }) => {
     await openGame(page);
     await audit(page);
-    await page.getByRole('button', { name: 'Skip Ann this round' }).focus();
+    await tabTo(page, page.getByRole('button', { name: 'Skip Ann this round' }));
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
     await expect(page.getByText('Ann is out, and a round needs two players.')).toBeVisible();

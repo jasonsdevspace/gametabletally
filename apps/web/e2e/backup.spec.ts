@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { hrefOf } from '../src/routes.js';
 import { DATABASE, GAMES } from '../src/store/store.js';
 import { buildGame, openAt, openSaved } from './games.js';
-import { audit, expect, messages, type Page, test } from './support.js';
+import { audit, expect, messages, type Page, tabTo, test } from './support.js';
 
 /*
  * Saving every game to a file and restoring from one, on the about page: a file saved in one
@@ -45,7 +45,7 @@ test('saves every game to a file in one browser and restores it in another, by k
     await expect(page.getByText(/agreed to keep your games/)).toBeVisible();
     await audit(page);
 
-    await save.focus();
+    await tabTo(page, save);
     const [download] = await Promise.all([
         page.waitForEvent('download'),
         page.keyboard.press('Enter'),
@@ -65,7 +65,7 @@ test('saves every game to a file in one browser and restores it in another, by k
         const second = await other.newPage();
         await openAt(second, hrefOf('about'));
         const restore = second.getByRole('button', { name: 'Restore from a file' });
-        await restore.focus();
+        await tabTo(second, restore);
         const [chooser] = await Promise.all([
             second.waitForEvent('filechooser'),
             second.keyboard.press('Enter'),

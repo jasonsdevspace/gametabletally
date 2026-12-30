@@ -10,6 +10,7 @@ import {
     type Page,
     sidewaysScroll,
     smallTargets,
+    tabTo,
     test,
 } from './support.js';
 
@@ -134,6 +135,12 @@ test('draws every key at the target both ways on the narrowest phone, and the ne
 }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page);
+    // The round's keys are drawn once the game's entry has loaded, so every one is waited for.
+    for (const [name, cards] of [
+        ['Number cards', 13],
+        ['Modifier cards', 6],
+    ] as const)
+        await expect(page.getByRole('toolbar', { name }).getByRole('button')).toHaveCount(cards);
     expect(await smallTargets(page)).toEqual([]);
     const main = await next(page).boundingBox();
     const card = await key(page, '0').boundingBox();
@@ -198,7 +205,7 @@ test('keeps focus on the button for the next player as the turn moves on, and sa
     page,
 }) => {
     await open(page);
-    await next(page).focus();
+    await tabTo(page, next(page));
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
     await expect(page.getByRole('button', { name: 'Next: Cat' })).toBeFocused();
@@ -219,7 +226,10 @@ test('sets the keys at the foot of the body on a tall phone, in reach of a thumb
     const modifiers = await page.getByRole('toolbar', { name: 'Modifier cards' }).boundingBox();
     const dock = await page.getByRole('region', { name: 'Actions' }).boundingBox();
     // The last row of keys ends a step or two above the dock, with the spare room above the keys.
-    expect((dock?.y ?? 0) - ((modifiers?.y ?? 0) + (modifiers?.height ?? 0))).toBeLessThan(48);
+    const gap = (dock?.y ?? 0) - ((modifiers?.y ?? 0) + (modifiers?.height ?? 0));
+    expect(gap).toBeLessThan(48);
+    // Keys behind the dock would end below its top.
+    expect(gap).toBeGreaterThanOrEqual(0);
 });
 
 test('draws the six modifier cards in two even rows of three on the narrowest phone', async ({
@@ -264,7 +274,7 @@ test('opens the recap, with focus on it, when the last round of the game is save
     await key(page, 'Bust').click();
     await next(page).click();
     await key(page, 'Bust').click();
-    await next(page).focus();
+    await tabTo(page, next(page));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`\\${hrefOf('recap', 'g-1').replace('?', '\\?')}$`));
     await expect(page.locator('#main')).toBeFocused();
@@ -316,9 +326,8 @@ test("takes back a player's entry within a round with the same toast, at their h
     await next(page).click();
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
     await expect(toast(page).getByRole('log')).toContainText("Ann's entry is in: 9.");
-    // Undo is reached by the keyboard, as any button is.
-    await expect(undo(page)).not.toHaveAttribute('tabindex', '-1');
-    await undo(page).focus();
+    // Undo is reached by the keyboard, back from the button just pressed, as any button is.
+    await tabTo(page, undo(page), 'Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
     await expect(key(page, '5')).toHaveAttribute('aria-pressed', 'true');
@@ -424,7 +433,7 @@ test('makes the numbers and the modifiers one stop each, with the arrow keys mov
 }) => {
     await open(page);
     const card = (name: string) => page.getByRole('button', { name, exact: true });
-    await card('Bust').focus();
+    await tabTo(page, card('Bust'));
     await page.keyboard.press('Tab');
     await expect(card('0')).toBeFocused();
     await page.keyboard.press('ArrowRight');
@@ -458,8 +467,9 @@ test('keeps the cards that Bust turns off in the grid, one stop as before, and p
 }) => {
     await open(page);
     const card = (name: string) => page.getByRole('button', { name, exact: true });
-    await card('Bust').click();
-    await card('Bust').focus();
+    await tabTo(page, card('Bust'));
+    await page.keyboard.press('Enter');
+    await expect(card('Bust')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Tab');
     await expect(card('0')).toBeFocused();
     await expect(card('0')).toHaveAttribute('aria-disabled', 'true');
