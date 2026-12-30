@@ -135,7 +135,7 @@ const HELD: readonly {
                 'true'
             );
             await expect(
-                page.getByRole('toolbar', { name: 'Cards tapped in, 12 in all' })
+                page.getByRole('toolbar', { name: 'Cards tapped in, 12 so far' })
             ).toBeVisible();
         },
     },

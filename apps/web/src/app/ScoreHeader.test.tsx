@@ -136,8 +136,8 @@ describe('the words of the score header', () => {
             changeOf(
                 { name: 'Ann', total: 3 },
                 { name: 'Ben', total: 9 },
-                "Type Ben's total on the pad."
+                "Type what Ben's cards add up to."
             )
-        ).toBe("Ben is next. Type Ben's total on the pad.");
+        ).toBe("Ben is next. Type what Ben's cards add up to.");
     });
 });

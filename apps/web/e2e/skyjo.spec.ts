@@ -54,7 +54,7 @@ test('plays a game of Skyjo through, typing totals and adding up cards, to its r
         .getByRole('toolbar', { name: 'Cards tapped in' })
         .getByRole('button', { name: 'Take out 7' })
         .click();
-    await expect(page.getByRole('toolbar', { name: 'Cards tapped in, 10 in all' })).toBeVisible();
+    await expect(page.getByRole('toolbar', { name: 'Cards tapped in, 10 so far' })).toBeVisible();
     await audit(page);
     await dock(page).getByRole('button', { name: 'Next: Cat' }).click();
     await typeTotal(page, 20);
@@ -123,7 +123,7 @@ test('opens a saved round again with what was entered and who ended it', async (
         'aria-selected',
         'true'
     );
-    await expect(page.getByRole('toolbar', { name: 'Cards tapped in, 10 in all' })).toBeVisible();
+    await expect(page.getByRole('toolbar', { name: 'Cards tapped in, 10 so far' })).toBeVisible();
     await dock(page).getByRole('button', { name: 'Next: Cat' }).click();
     await dock(page).getByRole('button', { name: 'Next: who ended the round' }).click();
     await expect(page.getByRole('radio', { name: /^Ann/ })).toBeChecked();

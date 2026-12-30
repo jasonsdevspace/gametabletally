@@ -37,7 +37,7 @@ can be changed afterward and the totals still come out right. These are what it 
   or under.
 - **A game fits the night it is played.** A game is kept from its first round to its recap, with a
   player skipped for a round, a game left to finish later, and a saved round changed afterward. A
-  Skyjo total is typed on a number pad or added up from the cards. A round of Wizard takes every bid
+  Skyjo hand is typed in as a sum or added up from the cards. A round of Wizard takes every bid
   on one screen, shows the bids and who deals through the hand, and is saved once the tricks add up
   to the cards dealt.
 - **The rules are one press from the round.** A game in play opens its own rules in a panel over the
@@ -63,11 +63,11 @@ can be changed afterward and the totals still come out right. These are what it 
 
 The games it scores:
 
-| Game   | Players   | What the app does                                                                      |
-| ------ | --------- | -------------------------------------------------------------------------------------- |
-| Flip 7 | 3 or more | Adds up the cards a player holds, with a bust and the modifier cards                   |
-| Skyjo  | 2 to 8    | Takes a total typed or added from the cards, and doubles the ender's score by the rule |
-| Wizard | 3 to 6    | Takes every bid on one screen, then the tricks, saved once they add up                 |
+| Game   | Players   | What the app does                                                                    |
+| ------ | --------- | ------------------------------------------------------------------------------------ |
+| Flip 7 | 3 or more | Adds up the cards a player holds, with a bust and the modifier cards                 |
+| Skyjo  | 2 to 8    | Takes a sum typed or added from the cards, and doubles the ender's score by the rule |
+| Wizard | 3 to 6    | Takes every bid on one screen, then the tricks, saved once they add up               |
 
 ## What the live site counts
 

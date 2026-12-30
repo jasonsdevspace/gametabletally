@@ -12,6 +12,8 @@ export interface RoundLine {
     readonly name: string;
     /** Whether the player is out of the round, and so scored nothing in it. */
     readonly out?: boolean;
+    /** Whether a player out of the round cannot win for it, unless every player misses one. */
+    readonly noWin?: boolean;
     /** What the player scored in the round, left out where the rules gave no score. */
     readonly score?: number;
     /** What the rules did to the score, in words, such as "x2 doubled the numbers", if anything. */
@@ -19,9 +21,9 @@ export interface RoundLine {
 }
 
 /** A line's score in words, with what the rules did to it, such as "20, x2 doubled the numbers". */
-const scoreWords = ({ out, score, note }: RoundLine): string =>
+const scoreWords = ({ out, noWin, score, note }: RoundLine): string =>
     out === true
-        ? 'out of the round'
+        ? `out of the round${noWin === true ? ', and cannot win unless everyone misses one' : ''}`
         : [score === undefined ? '' : String(score), note ?? ''].filter(Boolean).join(', ');
 
 /** A line in words, such as "Ann 20, x2 doubled the numbers". */

@@ -269,10 +269,10 @@ A player out of a round changes neither the cards it deals nor the number of rou
 fixed when the game starts, and the tricks of the players in it come to the cards dealt. A bid made by a player who is then out of the round is passed over, since a bid with no tricks behind it is nobody's score. That is an entry that would be taken as a bid with no tricks yet. Any other entry for a player out of a round is refused, as it is in every game.
 
 Its first option is `plus-minus-one`, the published variant Plus or minus one, a switch that is off
-by the published rules. With it on, the bids of a round may not add up to the cards dealt to each
-player, so at least one player misses. Once every player in the round has bid, a round whose bids
-come to the cards dealt is refused, with the count, whether or not its tricks are in, and what each
-bid came to still stands in its `scores`.
+by the published rules. With it on, the bids of a round must not add up to the number of tricks in
+it, the cards dealt to each player, so at least one player misses. Once every player in the round
+has bid, a round whose bids come to the cards dealt is refused, with the count, whether or not its
+tricks are in, and what each bid came to still stands in its `scores`.
 
 Every bid made counts toward that total, the bid of a player then marked out of the round included,
 though it is passed over in the scores. A bid was made at the table, and the bids after it were made
@@ -281,16 +281,16 @@ bids again after a player leaves clears the stale bid from the round, and the bi
 without it.
 
 Its second option is `canadian`, the published game's optional Canadian rule, a switch that is off
-by the published rules. With it on, the dealer, who bids last, may not bid so the bids add up to
-the cards dealt while they have the highest score alone, and may always bid nothing. The highest
-score is the highest total before the round over every seat, a player who missed a round or is out
-of this one among them, as the published rule reads the score sheet, so it can differ from
-`leaders`, which leaves out players who missed a round. A round whose bids come to the cards dealt
-that way is refused with `bid-total`, as under Plus or minus one. The first seat deals the first
-round and the deal moves one seat on each round, passing over a player out of it, so the seat after
-a skipped deal deals again in the round after, which `dealerOf` gives. The first round, with every
-total level, is never barred. It rules on the same bids as Plus or minus one, more narrowly, so a
-game given both on is refused with `options-clash`.
+by the published rules. With it on, the dealer, who bids last, must not bid so the bids add up to
+the number of tricks in the round while they have the highest score alone, and may always bid
+nothing. The highest score is the highest total before the round over every seat, a player who
+missed a round or is out of this one among them, as the published rule reads the score sheet, so it
+can differ from `leaders`, which leaves out players who missed a round. A round whose bids come to
+the cards dealt that way is refused with `bid-total`, as under Plus or minus one. The first seat
+deals the first round and the deal moves one seat on each round, passing over a player out of it, so
+the seat after a skipped deal deals again in the round after, which `dealerOf` gives. The first
+round, with every total level, is never barred. It rules on the same bids as Plus or minus one, more
+narrowly, so a game given both on is refused with `options-clash`.
 
 ## The cases
 

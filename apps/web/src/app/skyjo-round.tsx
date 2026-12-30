@@ -29,18 +29,19 @@ import { drawnOf, ScoreHeader, spokenOf } from './ScoreHeader.js';
 import type { Summary } from './summary.js';
 
 /*
- * A round of Skyjo being entered. Players count their own cards, so each types the total they
+ * A round of Skyjo being entered. Players count their own cards, so each types the sum they
  * counted on a number pad, or taps their cards in on a pad of the card values and lets the app add
- * them up, from a strip where a tapped card can be taken out again. A total has to be in before
- * the turn moves on, since a total of nothing would be the best score there is. Once every total
- * is in, the round asks who ended it, among the players who played it, and the rules double that
+ * them up, from a strip where a tapped card can be taken out again. The screen never calls it a
+ * total, which is the game's alone, so neither is typed for the other. A sum has to be in before
+ * the turn moves on, since a sum of nothing would be the best score there is. Once every sum is in,
+ * the round asks who ended it, among the players who played it, and the rules double that
  * player's score where it was not the lowest alone, which the round's summary says in words.
  */
 
 /** The card values, from minus two to twelve. */
 const CARDS = Array.from({ length: 15 }, (_, at) => at - 2);
 
-/** The most digits a total takes, since no hand comes to more than three. */
+/** The most digits a sum takes, since no hand comes to more than three. */
 const DIGITS = 3;
 
 /** The keys of the number pad, in the order they are laid out. */
@@ -59,17 +60,17 @@ export const padKeyOf = (key: string): PadKey | null => {
     return PAD.find((one) => one === key && /^\d$/.test(one)) ?? null;
 };
 
-/** How a player's total is being entered: typed, or added up from the cards tapped in. */
+/** How a player's sum is being entered: typed, or added up from the cards tapped in. */
 export interface SkyjoInput {
     readonly mode: 'total' | 'cards';
-    /** The total as typed, a minus sign included. */
+    /** The sum as typed, a minus sign included. */
     readonly typed: string;
     readonly cards: readonly number[];
 }
 
 const EMPTY: SkyjoInput = { mode: 'total', typed: '', cards: [] };
 
-/** How an entry the round holds is entered again: as its total, or as its cards. */
+/** How an entry the round holds is entered again: as its sum, or as its cards. */
 export const inputOf = (entry: unknown): SkyjoInput => {
     if (!isRecord(entry)) return EMPTY;
     const { total, cards } = entry;
@@ -83,7 +84,7 @@ export const inputOf = (entry: unknown): SkyjoInput => {
 };
 
 /**
- * The entry a player's input makes, or nothing where it holds no total yet: a minus sign alone,
+ * The entry a player's input makes, or nothing where it holds no sum yet: a minus sign alone,
  * or no cards.
  */
 export const entryOf = ({ mode, typed, cards }: SkyjoInput): unknown => {
@@ -91,7 +92,7 @@ export const entryOf = ({ mode, typed, cards }: SkyjoInput): unknown => {
     return typed === '' || typed === '-' ? undefined : { total: Number(typed) };
 };
 
-/** What a player holds by an entry, the total or the cards added up, or nothing where there is none. */
+/** What a player holds by an entry, the sum or the cards added up, or nothing with none. */
 export const heldOf = (entry: unknown): number | undefined => {
     if (!isRecord(entry)) return undefined;
     const { mode, typed, cards } = inputOf(entry);
@@ -130,7 +131,7 @@ const CardFace = ({ card }: { readonly card: number }) =>
 export const skyjoRefusalWords = (problem: Problem): string => {
     const { code, data } = problem;
     if (code === 'impossible-total')
-        return `No hand comes to ${String(data.given)}. A total is from ${String(data.min)} to ${String(data.max)}.`;
+        return `No hand comes to ${String(data.given)}. The least is ${String(data.min)} and the most is ${String(data.max)}.`;
     if (code === 'too-many-cards')
         return `A hand holds ${String(data.max)} cards at most. Take one out.`;
     if (code === 'too-many-copies')
@@ -196,7 +197,7 @@ interface PadParts {
 }
 
 /**
- * The number pad a total is typed on, one stop for the Tab key, which also takes the digits, a
+ * The number pad a sum is typed on, one stop for the Tab key, which also takes the digits, a
  * minus sign and Backspace typed on a keyboard.
  */
 const NumberPad = ({ input, off, describedBy, fresh, set }: PadParts) => {
@@ -236,7 +237,7 @@ const NumberPad = ({ input, off, describedBy, fresh, set }: PadParts) => {
 };
 
 /**
- * The cards a total is added up from: the strip of cards tapped in, each a key that takes it out
+ * The cards a sum is added up from: the strip of cards tapped in, each a key that takes it out
  * again, then the pad of card values, each one stop for the Tab key. The keys stand at the foot of
  * the screen, so a row of cards tapped in takes its room from above and leaves the pad where it is.
  * A card taken out leaves focus on the card that takes its place in the strip, or on the one before
@@ -281,7 +282,7 @@ const CardPad = ({ input, off, describedBy, fresh, set }: PadParts) => {
                     ref={stripAt}
                     className="dk-button-grid gtt-strip"
                     role="group"
-                    aria-label={`Cards tapped in, ${spokenOf(sumOf(cards))} in all`}
+                    aria-label={`Cards tapped in, ${spokenOf(sumOf(cards))} so far`}
                 >
                     {cards.map((card, at) => (
                         <Button
@@ -336,14 +337,14 @@ const CardPad = ({ input, off, describedBy, fresh, set }: PadParts) => {
     );
 };
 
-/** The ways a total is entered, as the tabs over the keys name them. */
+/** The ways a sum is entered, as the tabs over the keys name them. */
 const MODES = [
-    { mode: 'total', label: 'Type a total' },
+    { mode: 'total', label: 'Type the sum' },
     { mode: 'cards', label: 'Add it up for me' },
 ] as const;
 
 /**
- * The keys a Skyjo total is entered with: tabs for typing it or adding up the cards, one stop for
+ * The keys a Skyjo sum is entered with: tabs for typing it or adding up the cards, one stop for
  * the Tab key with the arrow keys choosing between them, then the panel they choose, the number pad
  * or the strip of cards tapped in above the pad of card values, then what the rules refuse in it,
  * or what it needs before the turn moves on. Choosing a way keeps what was entered the other way.
@@ -375,12 +376,12 @@ export const SkyjoKeys = ({
     };
     const parts = { input, off, describedBy, fresh: name, set };
     return (
-        <section className="dk-stack dk-stack-heading gtt-keys" aria-label={`${name}'s total`}>
+        <section className="dk-stack dk-stack-heading gtt-keys" aria-label={`${name}'s cards`}>
             <div
                 className="dk-tabs gtt-modes"
                 role="tablist"
                 ref={tabs}
-                aria-label={`How to enter ${name}'s total`}
+                aria-label={`How to enter ${name}'s cards`}
             >
                 {MODES.map(({ mode, label }) => (
                     <button
@@ -420,7 +421,7 @@ export const SkyjoKeys = ({
                     <div className="dk-field-hint" id="entry-hint">
                         {input.mode === 'cards'
                             ? `Tap ${name}'s cards in to go on.`
-                            : `Type ${name}'s total to go on.`}
+                            : typeWords(name)}
                     </div>
                 ) : null}
             </div>
@@ -428,15 +429,18 @@ export const SkyjoKeys = ({
     );
 };
 
+/** What asks for the sum of a player's cards, in the hint under the pad and as it is said. */
+const typeWords = (name: string): string => `Type what ${name}'s cards add up to.`;
+
 /** The first problem the rules find in a player's entry of a round, or none. */
 const problemFor = (preview: ReturnType<typeof previewWith>, index: number, player: string) =>
     preview?.problems.find((one) => one.round === index && one.player === player);
 
 /**
  * A player's input as pressed, which runs ahead of what is kept while a save takes, judged at once
- * by the rules over the round as pressed, so a total the rules refuse is caught before the save of
- * it lands, and the last total the rules took, which the header keeps showing while one is refused,
- * so a refusal is said once, beside the pad, and never reads as a total of nothing. Each starts
+ * by the rules over the round as pressed, so a sum the rules refuse is caught before the save of
+ * it lands, and the last sum the rules took, which the header keeps showing while one is refused,
+ * so a refusal is said once, beside the pad, and never reads as a sum of nothing. Each starts
  * again from what is kept at each turn.
  */
 const useEntry = (game: GameWithDraft, player: string) => {
@@ -467,11 +471,11 @@ const useEntry = (game: GameWithDraft, player: string) => {
 };
 
 /**
- * A player's total in a round of Skyjo being entered. It stays on the page from player to player,
+ * A player's cards in a round of Skyjo being entered. It stays on the page from player to player,
  * so the button for the next player keeps focus as the turn moves on. What was pressed is judged
- * at once, by the rules over the round as pressed, so a total the rules refuse is caught before the
+ * at once, by the rules over the round as pressed, so a sum the rules refuse is caught before the
  * save of it lands. Focus is put on the keys of a player reached from who ended the round, back to
- * change a total or on to the next round.
+ * change a sum or on to the next round.
  */
 export const SkyjoRound = ({
     play,
@@ -488,7 +492,7 @@ export const SkyjoRound = ({
     readonly names: ReadonlyMap<string, string>;
     readonly summary: Summary;
     readonly actions: ReactNode;
-    /** Reached from who ended the round: back to change a total, or on to the next round. */
+    /** Reached from who ended the round: back to change a sum, or on to the next round. */
     readonly arrival?: 'back' | 'next' | null;
 }) => {
     const { draft } = game;
@@ -497,7 +501,7 @@ export const SkyjoRound = ({
     const name = nameOf(player);
     const before = totalBefore(game, player, draft.index);
     const { input, entry, why, taken, setInput } = useEntry(game, player);
-    // With nothing entered, the step after is read as if a total were, so the label names it.
+    // With nothing entered, the step after is read as if a sum were, so the label names it.
     const following = stepAfter(game, entry ?? { total: 0 });
     const actionsOf = useRound({ play, game, names, summary, lineOf: skyjoLines(names) });
     const { busy, changing, say } = actionsOf;
@@ -512,12 +516,12 @@ export const SkyjoRound = ({
         if (arrival === null) return undefined;
         const off = focusAfterDraw(() => document.querySelector('#skyjo-entry [tabindex="0"]'));
         const held = heldOf(draft.round.entries[player]);
-        if (arrival === 'next') say(`${name} is next. Type ${name}'s total on the pad.`);
+        if (arrival === 'next') say(`${name} is next. ${typeWords(name)}`);
         else
             say(
                 held === undefined
-                    ? `Change ${name}'s total.`
-                    : `Change ${name}'s total. It is ${spokenOf(held)}.`
+                    ? `Change ${name}'s cards.`
+                    : `Change ${name}'s cards. They add up to ${spokenOf(held)}.`
             );
         return off;
         // Said once, as the player is reached.
@@ -531,7 +535,7 @@ export const SkyjoRound = ({
         void play.hold(id, entryOf(next));
         return true;
     };
-    // A change of the way a total is entered changes nothing kept, so the last Undo stays.
+    // A change of the way a sum is entered changes nothing kept, so the last Undo stays.
     const choose = (mode: SkyjoInput['mode']) => {
         setInput((now) => ({ ...now, mode }));
     };
@@ -550,11 +554,12 @@ export const SkyjoRound = ({
                     roundNumber={changing ? undefined : draft.index + 1}
                     line={skyjoLineOf({ before, held: taken, first: draft.index === 0 })}
                     round={taken ?? null}
-                    next={entry === undefined ? `Type ${name}'s total on the pad.` : undefined}
+                    next={entry === undefined ? typeWords(name) : undefined}
                 />
                 <SkipRows
                     name={name}
                     out={draft.round.out.map((one) => ({ player: one, name: nameOf(one) }))}
+                    noWin={actionsOf.noWin}
                     skippable={canSkip(game.saved.players, draft.round)}
                     last={finishes}
                     off={busy}
@@ -607,11 +612,11 @@ const enderWords = (
 };
 
 /**
- * Who ended a round of Skyjo, asked once every total is in, among the players who played it, each
+ * Who ended a round of Skyjo, asked once every sum is in, among the players who played it, each
  * with what they hold. The choice is kept as it is made, and what the rules make of it, a doubled
  * score or none, is shown under the choices and said as it is made, before the round is saved. Who
  * is out of the round is said as the question is reached, with a way to put each back, and a way
- * goes back to the last player's total.
+ * goes back to the last player's cards.
  */
 export const SkyjoEnder = ({
     play,
@@ -657,14 +662,14 @@ export const SkyjoEnder = ({
     // Focus moves into the question as it is drawn, at the choice made or the first one, and who
     // is out of the round is said, since a skip that brought the round here was said nowhere else.
     // The request is called off where the question goes before it lands, as on a press that goes
-    // back to the last total, so it never sends focus to the screen's main region in its place.
+    // back to the last sum, so it never sends focus to the screen's main region in its place.
     const field = useRef<HTMLFieldSetElement>(null);
     useEffect(() => {
         const off = focusAfterDraw(() => {
             const radios = field.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
             return [...(radios ?? [])].find((radio) => radio.checked) ?? radios?.[0] ?? null;
         });
-        if (out.length > 0) say(outWords(out.map(nameOf)));
+        if (out.length > 0) say(outWords(out.map(nameOf), actionsOf.noWin));
         return off;
         // Said once, as the question is reached.
         // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
@@ -678,7 +683,7 @@ export const SkyjoEnder = ({
         void play.hold(id, one);
     };
 
-    // The last player still in the round, whose total is the one to go back to.
+    // The last player still in the round, whose cards are the ones to go back to.
     const last = playing.at(-1);
     const following = stepAfter(game, chosen ?? playing[0] ?? null);
 
@@ -693,7 +698,7 @@ export const SkyjoEnder = ({
                 choices={playing.map((one) => ({
                     value: one,
                     label: nameOf(one),
-                    hint: `scored ${spokenOf(heldBy(one))}`,
+                    hint: `cards add up to ${spokenOf(heldBy(one))}`,
                     checked: chosen === one,
                     disabled: busy,
                     onChange: () => {
@@ -711,6 +716,7 @@ export const SkyjoEnder = ({
             {out.length === 0 ? null : (
                 <OutRow
                     out={out.map((one) => ({ player: one, name: nameOf(one) }))}
+                    noWin={actionsOf.noWin}
                     floor={false}
                     off={busy}
                     onBack={(one) => void actionsOf.back('', one)}
@@ -726,7 +732,7 @@ export const SkyjoEnder = ({
                             void actionsOf.goTo(step);
                         }}
                     >
-                        Change {nameOf(last)}&apos;s total
+                        Change {nameOf(last)}&apos;s cards
                     </Button>
                 </p>
             )}

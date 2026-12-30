@@ -99,7 +99,7 @@ const openBarredRound = async (page: Page) => {
 
 /** The words that say which bid Ben, dealing, cannot make once Ann has bid 1. */
 const BARRED =
-    'The bids may not add up to 2, the cards each player holds, so Ben, bidding last, cannot bid 1.';
+    'The bids must not add up to 2, the number of tricks, so Ben, bidding last, cannot bid 1.';
 
 test('says which bid the dealer cannot make under Plus or minus one, before it is made', async ({
     page,

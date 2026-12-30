@@ -23,6 +23,9 @@ describe('a round in words', () => {
         expect(roundSummary(0, [{ name: 'Ann', out: true }])).toBe(
             'Round 1 saved. Ann out of the round.'
         );
+        expect(roundSummary(0, [{ name: 'Ann', out: true, noWin: true }])).toBe(
+            'Round 1 saved. Ann out of the round, and cannot win unless everyone misses one.'
+        );
     });
 
     it("says one player's entry is in, with what the rules did to it", () => {

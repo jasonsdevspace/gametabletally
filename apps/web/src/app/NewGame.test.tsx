@@ -304,9 +304,12 @@ describe('the new game screen', () => {
         expect(screen.queryByRole('combobox', { name: 'Target score' })).toBeNull();
         const rule = screen.getByRole('group', { name: 'Plus or minus one' });
         expect(rule).toHaveAccessibleDescription(
-            'The bids may not add up to the cards dealt to each player, so somebody misses their bid.'
+            'The bids must not add up to the number of tricks in the round, so somebody misses their bid.'
         );
         expect(within(rule).getByRole('checkbox', { name: 'Plus or minus one' })).not.toBeChecked();
+        expect(screen.getByRole('group', { name: 'Canadian rule' })).toHaveAccessibleDescription(
+            'While the dealer has the highest score alone, their bid must not make the bids add up to the number of tricks in the round, unless it is 0.'
+        );
     });
 
     it('starts a game with an option changed, saving every option with its value', async () => {

@@ -211,7 +211,7 @@ test('moves to the question of who ended a round of Skyjo as the other tab reach
     });
     await expect(pad).toBeVisible();
     await expect(pad.locator('[tabindex="0"]')).toBeFocused();
-    await expect.poll(line).toContain("Change Cat's total. It is 7.");
+    await expect.poll(line).toContain("Change Cat's cards. They add up to 7.");
 });
 
 test('draws the game as it is now on a page the browser kept and shows again', async ({ page }) => {
