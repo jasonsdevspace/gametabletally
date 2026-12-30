@@ -1,7 +1,10 @@
+import { readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { type AddressInfo } from 'node:net';
+import { join, relative, sep } from 'node:path';
 
 import { hrefOf } from '../src/routes.js';
+import { DIST } from './built.js';
 import { buildGame, openAt, openSaved, playersNamed, ready } from './games.js';
 import {
     doubleTheText,
@@ -86,24 +89,36 @@ for (const twice of [false, true])
         expect(await sidewaysScroll(page)).toBe(0);
     });
 
+/** The built site, read once, each file with its type under each address it is served at. */
+const built = async (site: string) => {
+    const files = new Map<string, { readonly type: string; readonly body: Buffer }>();
+    for (const file of readdirSync(DIST, { recursive: true, withFileTypes: true })) {
+        if (!file.isFile()) continue;
+        const address = relative(DIST, join(file.parentPath, file.name)).split(sep).join('/');
+        const from = await fetch(new URL(address, site));
+        const held = {
+            type: from.headers.get('content-type') ?? 'text/plain',
+            body: Buffer.from(await from.arrayBuffer()),
+        };
+        files.set(`/${address}`, held);
+        files.set(`/${address.replace(/(^|\/)index\.html$/, '$1')}`, held);
+    }
+    return files;
+};
+
 /**
  * The site at an address of its own, whose worker's file a test can swap for a newer build's. The
  * browser fetches that file itself to look for a newer build, past any answer a test gives a page.
  */
 const releasing = async (site: string) => {
-    let version: { readonly from: string; readonly to: string } | null = null;
+    const files = await built(site);
     const server = createServer((request, response) => {
-        const path = request.url ?? '/';
-        void fetch(new URL(path, site)).then(async (from) => {
-            const type = from.headers.get('content-type') ?? 'text/plain';
-            const body = Buffer.from(await from.arrayBuffer());
-            response.writeHead(from.status, { 'content-type': type, 'cache-control': 'no-cache' });
-            response.end(
-                path === '/sw.js' && version !== null
-                    ? body.toString('utf8').replaceAll(version.from, version.to)
-                    : body
-            );
+        const file = files.get(new URL(request.url ?? '/', site).pathname);
+        response.writeHead(file ? 200 : 404, {
+            'content-type': file?.type ?? 'text/plain',
+            'cache-control': 'no-cache',
         });
+        response.end(file?.body);
     });
     await new Promise<void>((listening) => {
         server.listen(0, listening);
@@ -112,9 +127,14 @@ const releasing = async (site: string) => {
     if (address === null || typeof address === 'string') throw new Error('The site has no port.');
     return {
         origin: `http://localhost:${String(address.port)}`,
-        /** Releases the build again, as a later version of itself. */
-        release: (from: string, to: string) => {
-            version = { from, to };
+        /** Releases the build again, with its worker's file changed into a newer one's. */
+        release: (change: (worker: string) => string) => {
+            const worker = files.get('/sw.js');
+            if (!worker) throw new Error('The build has no worker.');
+            files.set('/sw.js', {
+                ...worker,
+                body: Buffer.from(change(worker.body.toString('utf8'))),
+            });
         },
         close: () => {
             server.closeAllConnections();
@@ -147,6 +167,36 @@ test.describe('a check for a newer version', () => {
         await expect(update(page)).toHaveCount(0);
     });
 
+    test('says it could not get a newer version whose download fails', async ({
+        page,
+        baseURL,
+    }) => {
+        const site = await releasing(baseURL ?? '');
+        try {
+            await openServed(page, site.origin);
+            const said = await recordLine(page);
+            // The newer build's worker takes a moment over its install and then gives it up.
+            site.release(
+                (worker) =>
+                    `${worker}\nself.addEventListener('install', (event) => event.waitUntil(new Promise((done, fail) => setTimeout(fail, 1500))));`
+            );
+            await check(page).click();
+            await expect(version(page)).toContainText('A newer version is downloading.');
+            const words =
+                'The app could not get a newer version. Check your connection and try again.';
+            await expect(version(page)).toContainText(words);
+            await expect.poll(said).toContain(words);
+            await expect(update(page)).toHaveCount(0);
+            // The next press looks again, and is answered as the first was.
+            await check(page).click();
+            await expect
+                .poll(async () => (await said()).filter((line) => line === words).length)
+                .toBe(2);
+        } finally {
+            site.close();
+        }
+    });
+
     test('finds a newer version, names it, and takes it on Update with one reload', async ({
         page,
         baseURL,
@@ -158,7 +208,7 @@ test.describe('a check for a newer version', () => {
             const now = /You have version ([\d.]+)\./.exec(await version(page).innerText())?.[1];
             if (now === undefined) throw new Error('The page names no version.');
             const said = await recordLine(page);
-            site.release(now, '2099.1.2');
+            site.release((worker) => worker.replaceAll(now, '2099.1.2'));
             await check(page).press('Enter');
             const words = 'Version 2099.1.2 is ready.';
             await expect(version(page)).toContainText(words);

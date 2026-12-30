@@ -19,7 +19,7 @@ const Theme = () => {
     const theme = useRef<HTMLDivElement>(null);
     useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
     return (
-        <section className="dk-stack dk-stack-heading" aria-labelledby="look">
+        <section aria-labelledby="look">
             <h2 id="look">Light and dark</h2>
             <div ref={theme}>
                 <ThemeSwitch noscript="Turn on JavaScript to switch between light and dark." />
@@ -53,7 +53,7 @@ export const Version = () => {
     const { canCheck, checking, check, status, words } = useUpdateCheck();
     const button = useBusy<HTMLButtonElement>();
     return (
-        <section className="dk-stack dk-stack-heading" aria-labelledby="version">
+        <section aria-labelledby="version">
             <h2 id="version">App version</h2>
             <p>You have version {RELEASE}.</p>
             {canCheck ? (
@@ -85,7 +85,7 @@ export const Version = () => {
 };
 
 export const SettingsScreen = () => (
-    <>
+    <div className="dk-sections">
         <Theme />
         <Version />
         <Backup />
@@ -103,5 +103,5 @@ export const SettingsScreen = () => (
                 </Link>
             </li>
         </ul>
-    </>
+    </div>
 );

@@ -114,10 +114,10 @@ finished one are saved alike, and whether it is over is worked out from its roun
   saved between its bids and its tricks, and a reopened round left without saving changes no saved
   round. A started game asks the browser to keep the games once it is saved, and one the store
   refused does not ask.
-- `apps/web/src/website/Backup.test.tsx` saves every game to a file named for the day that the
-  reader takes back, restores only what the phone does not hold, says why a refused file was not
-  read with nothing changed, and says a file saved now will leave out a record that cannot be read.
-  `apps/web/e2e/backup.spec.ts` saves a file in one browser and restores it, by keyboard, in
-  another that never held the game.
+- `apps/web/src/app/Backup.test.tsx` saves every game to a file named for the day that the reader
+  takes back, restores only what the phone does not hold, says why a refused file was not read with
+  nothing changed, and says a file saved now will leave out a record that cannot be read.
+  `apps/web/e2e/backup.spec.ts` saves a file in one browser and restores it, by keyboard, in another
+  that never held the game.
 - A database on a real disk that outlives a closed tab is not proven by these tests, which run in
   memory or in a browser profile that is thrown away after each test.

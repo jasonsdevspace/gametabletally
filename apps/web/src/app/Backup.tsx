@@ -142,7 +142,7 @@ export const Backup = ({
     };
 
     return (
-        <section className="dk-stack dk-stack-heading" aria-labelledby="saved">
+        <section aria-labelledby="saved">
             <h2 id="saved">Your games</h2>
             <p>
                 Your games are kept in this browser and nowhere else. Safari, and any browser on an
@@ -186,7 +186,7 @@ export const Backup = ({
             <noscript>
                 <p>Turn on JavaScript to save your games to a file or restore them.</p>
             </noscript>
-            <p className="gtt-status">{said}</p>
+            {said === '' ? null : <p className="gtt-status">{said}</p>}
         </section>
     );
 };

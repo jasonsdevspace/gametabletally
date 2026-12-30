@@ -136,9 +136,9 @@ interface Checked {
 }
 
 /**
- * What the page shows of a newer version, and the check for one. The words follow the state of the
- * update and not the check's answer, since a browser answers a check before or after the version it
- * found has downloaded. They are said as they change and once for each check, and never as the page
+ * What the page shows of a newer version, and the check for one. A version found is shown ahead of
+ * the check's answer, since a browser answers a check before or after the version it found has
+ * downloaded. The words are said as they change and once for each check, and never as the page
  * opens.
  */
 export const useUpdateCheck = () => {
@@ -171,17 +171,20 @@ export const useUpdateCheck = () => {
         }));
     };
 
-    // A download that fails leaves a worker that is no use, with a check under way or none.
+    // A download that fails leaves a worker that is no use, with a check under way or none. It is
+    // read from the draw the change brings and not from an event of the worker's, since that draw
+    // comes before a second listener to the event would be called.
+    const downloading = useRef<Worker | null>(null);
     useEffect(() => {
-        if (incoming === null) return undefined;
-        const failed = () => {
-            if (incoming.state === 'redundant' && waitingNow() === null) answer('failed');
-        };
-        incoming.addEventListener('statechange', failed);
-        return () => {
-            incoming.removeEventListener('statechange', failed);
-        };
-    }, [incoming]);
+        const was = downloading.current;
+        downloading.current = incoming;
+        if (was?.state === 'redundant' && incoming === null && waiting === null) answer('failed');
+    }, [incoming, waiting]);
+
+    // A newer version found since makes the last answer old, so it never shows again once that
+    // version has moved on.
+    if (found !== null && (waiting ?? incoming) !== null)
+        setChecked((before) => ({ ...before, found: null }));
 
     const check = () => {
         if (registration === null || running) return;
@@ -231,8 +234,9 @@ export const useUpdateCheck = () => {
         // Said once the waiting version has given its number, or has been too slow to.
         if (was !== null && unnamed) return;
         told.current = { status, waiting, answered };
-        // The toast says it of a page another tab replaced.
-        if (was !== null && words !== null && status !== 'replaced') say(words);
+        // The toast says first that another tab replaced the page, and a check says it again.
+        const first = status === 'replaced' && was?.status !== 'replaced';
+        if (was !== null && words !== null && !first) say(words);
     }, [registration, status, waiting, answered, unnamed, words, say]);
 
     return { canCheck: registration !== null, checking: running, check, status, words };

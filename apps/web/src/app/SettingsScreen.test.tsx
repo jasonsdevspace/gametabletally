@@ -328,5 +328,34 @@ describe("the app's version", () => {
         });
         expect(page.reload).toHaveBeenCalledTimes(1);
         expect(await heard()).toEqual([]);
+        // A check pressed there is still answered.
+        await pressCheck();
+        expect(await heard()).toEqual([words]);
+    });
+
+    it('never shows the answer to an old check again once a newer version has moved on', async () => {
+        const { registration, workers } = watched(null);
+        render(<Version />);
+        await pressCheck();
+        expect(inVersion().getByText(NEWEST)).toBeVisible();
+        const worker = workerOf('installing', '2026.1.9');
+        act(() => {
+            registration.found(worker);
+        });
+        act(() => {
+            registration.installing = null;
+            worker.become('installed');
+        });
+        await pass();
+        expect(update()).toBeVisible();
+        // Another tab takes it, and it leaves its wait a moment before it takes charge.
+        act(() => {
+            worker.become('activating');
+        });
+        expect(inVersion().queryByText(NEWEST)).toBeNull();
+        act(() => {
+            workers.handOver();
+        });
+        expect(inVersion().getByRole('button', { name: 'Reload' })).toBeVisible();
     });
 });

@@ -170,10 +170,9 @@ new version runs. Decision record 2 says why.
 - A change to a game in play that the phone cannot save stays on the page, to be saved again from
   there. Letting go of a change to a saved round is the exception: the round stays open until that
   is saved.
-- A record already there that is not a player or a game is passed over when the records are
-  read, is left out of an exported file, and is counted, so the settings page says a file saved now
-  will leave it out.
-  A player such a record names is still kept when they are removed.
+- A record already there that is not a player or a game is passed over when the records are read, is
+  left out of an exported file, and is counted, so the settings page says a file saved now will
+  leave it out. A player such a record names is still kept when they are removed.
 - A database a newer version of the app has upgraded is not opened by an older one, which says to
   update the app. An open tab lets go of the database when a newer version asks to upgrade it.
 

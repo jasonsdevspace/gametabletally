@@ -42,8 +42,8 @@ visitor presses it.**
   is a page whose saved games a newer build has already upgraded. That page can open no game, so it
   is offered the update on any screen, or a reload where no newer worker is waiting.
 - **The settings page has an Update of its own,** beside the version the app runs, a check for a
-  newer one and the number of the one waiting, which its worker gives. The toast makes no offer
-  there.
+  newer one and the number of the one waiting, which its worker gives. The toast never offers Update
+  there, and still offers a reload.
 - **The page looks for a newer build** each time it is shown again, so a phone picked up the next
   day finds one. A first visit is offered nothing, since it has no older build to replace.
 - **The old worker answers first.** On Update the page asks for a small file the old worker holds,
