@@ -18,7 +18,8 @@ export default defineConfig({
     // A test that passes only when run again is flaky, and fails the run by name rather than
     // hiding behind the retry.
     failOnFlakyTests: Boolean(process.env['CI']),
-    reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
+    // In CI a failure is also written on the run's own page, with what was expected and received.
+    reporter: process.env['CI'] ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
     use: {
         baseURL: 'http://localhost:4180/',
         trace: 'retain-on-failure',

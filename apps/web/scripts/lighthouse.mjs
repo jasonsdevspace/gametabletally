@@ -153,7 +153,14 @@ try {
 }
 
 if (failures.length > 0) {
-    console.error(`Short of the gate: ${failures.join(', ')}`);
+    const short = `Short of the gate: ${failures.join(', ')}`;
+    // GitHub writes a line that starts this way on the run's own page. It reads a percent sign as
+    // the start of a code, so one in the text is written as its own code.
+    console.error(
+        process.env['GITHUB_ACTIONS'] === 'true'
+            ? `::error title=Lighthouse audits::${short.replaceAll('%', '%25')}`
+            : short
+    );
     process.exit(1);
 }
 console.log('Every page meets the gate.');
