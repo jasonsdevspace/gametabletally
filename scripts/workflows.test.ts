@@ -137,8 +137,10 @@ const PRIVILEGED_TRIGGER =
 /**
  * The scripts of a workflow that have event text pasted into them. A script's own comments are read
  * too, since GitHub fills text into them before the shell runs, and a new line ends the comment.
+ * The text is read again without its comment lines, since one of YAML's own can cut a script short.
  */
-const pastedIn = (text: string): string[] => runsIn(text).filter((run) => EVENT_TEXT.test(run));
+const pastedIn = (text: string): string[] =>
+    [text, uncommented(text)].flatMap(runsIn).filter((run) => EVENT_TEXT.test(run));
 
 /** Whether a workflow runs on a privileged trigger. */
 const isPrivileged = (text: string): boolean => PRIVILEGED_TRIGGER.test(uncommented(text));
@@ -168,6 +170,10 @@ describe('what reaches a script', () => {
         expect(pasted('      - run: |\n          # ${{ github.event.pull_request.body }}\n')).toBe(
             true
         );
+        // YAML lets a comment stand between a key and its value, however little it is indented.
+        expect(
+            pasted('      - run:\n        # note\n          echo "${{ github.head_ref }}"\n')
+        ).toBe(true);
         expect(
             pasted('      - run: echo start &&\n          echo "${{ github.head_ref }}"\n')
         ).toBe(true);
