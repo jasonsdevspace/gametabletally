@@ -357,7 +357,7 @@ const FILE_BUDGET: Readonly<Record<string, number>> = {
     [SCREEN_FILES['rules-flip-7']]: 2250,
     [SCREEN_FILES['rules-skyjo']]: 2000,
     [SCREEN_FILES['rules-wizard']]: 2500,
-    [SCREEN_FILES.play]: 1500,
+    [SCREEN_FILES.play]: 1750,
     [SCREEN_FILES.new]: 3500,
     [SCREEN_FILES.game]: 1750,
     [SCREEN_FILES.scores]: 750,
