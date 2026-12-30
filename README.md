@@ -251,7 +251,8 @@ npm run lighthouse
 
 `npm run e2e` runs the browser tests on a desktop and a phone profile, against the built files
 served as GitHub Pages serves them. They play each game through to its recap, open every address
-with the connection off, restore a backup in a second browser, and audit the pages with axe.
+with the connection off, restore a backup in a second browser, and audit the pages with axe. CI
+splits them into two jobs that run side by side.
 
 Service workers are blocked in every browser test but those of the worker, so no other test reads a
 cached page. `npm run lighthouse` holds every page to a hundred for accessibility, and to ninety for

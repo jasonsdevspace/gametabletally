@@ -80,11 +80,17 @@ jobs:
     # The app in a real browser, on a desktop and a phone profile, from the built files served as
     # GitHub Pages serves them: every address prerendered and read with no script, the not-found
     # page with its 404, an axe audit and a target size check of each page, and the move between
-    # screens. Its own job, so it runs beside the checks above rather than after them.
+    # screens. The tests are split in two, each half in a job of its own, so the halves run side by
+    # side and beside the checks above. Neither stops the other when it fails, so one run shows
+    # every failure.
     browser:
-        name: Browser tests
+        name: Browser tests (${{ matrix.shard }} of 2)
         runs-on: ubuntu-26.04
         timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,17 +117,38 @@ jobs:
 
             # The script builds the app before it runs the tests.
             - name: Browser tests
-              run: npm run e2e
+              env:
+                  SHARD: ${{ matrix.shard }}
+              run: npm run e2e -- --shard="$SHARD/2"
 
             - name: Upload the report on failure
               if: failure()
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
-                  name: playwright-report
+                  name: playwright-report-${{ matrix.shard }}
                   path: |
                       apps/web/playwright-report
                       apps/web/test-results
                   retention-days: 7
+
+    # The one browser check a rule on main has to name, however many jobs the tests are split into.
+    # It runs whatever those jobs did, and passes only when every one of them passed, so one that
+    # failed, was canceled or was skipped fails it. A skipped check would count as a pass.
+    browser-tests:
+        name: Browser tests
+        needs: browser
+        if: always()
+        runs-on: ubuntu-26.04
+        timeout-minutes: 2
+        steps:
+            - name: Every browser test job passed
+              env:
+                  RESULT: ${{ needs.browser.result }}
+              run: |
+                  if [ "$RESULT" != success ]; then
+                      echo "::error::the browser test jobs ended as ${RESULT:-nothing}, and every one has to pass"
+                      exit 1
+                  fi
 
     # Lighthouse as a phone on a slow network loads each page: a hundred for accessibility,
     # ninety for performance, a largest paint and a layout shift a visit counts as good, and the
