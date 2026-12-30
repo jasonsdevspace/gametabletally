@@ -384,6 +384,51 @@ describe('a round of Skyjo', () => {
         expect(document.activeElement?.closest('#skyjo-entry')).toBeTruthy();
     });
 
+    it('says who is next as a round is saved, with focus on their keys, never to change a total', async () => {
+        await draw(
+            skyjo(
+                at(
+                    { part: 'ender', player: null },
+                    {
+                        entries: { ann: { total: 12 }, ben: { total: 9 }, cat: { total: 20 } },
+                        ender: 'ben',
+                    }
+                )
+            )
+        );
+        await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
+        const line = screenLine();
+        const told: string[] = [];
+        new MutationObserver((changes) => {
+            for (const { addedNodes } of changes)
+                for (const node of addedNodes) told.push(node.textContent ?? '');
+        }).observe(line, { childList: true });
+        fireEvent.click(dockButton('Save the round'));
+        await screen.findByRole('toolbar', { name: 'Number pad' });
+        await said(line, "Ann is next. Type Ann's total on the pad.");
+        expect(told.join(' ')).not.toContain('Change');
+        expect(document.activeElement?.closest('#skyjo-entry')).toBeTruthy();
+    });
+
+    it('moves focus into who ended the round as the last total is entered', async () => {
+        await draw(
+            skyjo(
+                at(
+                    { part: 'entry', player: 'cat' },
+                    {
+                        entries: { ann: { total: 12 }, ben: { total: 9 }, cat: { total: 20 } },
+                    }
+                )
+            )
+        );
+        await screen.findByRole('toolbar', { name: 'Number pad' });
+        fireEvent.click(dockButton('Next: who ended the round'));
+        const question = await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
+        await waitFor(() => {
+            expect(document.activeElement).toBe(within(question).getAllByRole('radio')[0]);
+        });
+    });
+
     it('takes a player out and asks again who ended the round where a skip leaves it with no ender', async () => {
         await draw(
             skyjo(

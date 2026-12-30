@@ -469,7 +469,8 @@ const useEntry = (game: GameWithDraft, player: string) => {
  * A player's total in a round of Skyjo being entered. It stays on the page from player to player,
  * so the button for the next player keeps focus as the turn moves on. What was pressed is judged
  * at once, by the rules over the round as pressed, so a total the rules refuse is caught before the
- * save of it lands. A player come back to from who ended the round has focus put on their keys.
+ * save of it lands. Focus is put on the keys of a player reached from who ended the round, back to
+ * change a total or on to the next round.
  */
 export const SkyjoRound = ({
     play,
@@ -478,7 +479,7 @@ export const SkyjoRound = ({
     names,
     summary,
     actions,
-    arrived = false,
+    arrival = null,
 }: {
     readonly play: Play;
     readonly game: GameWithDraft;
@@ -486,8 +487,8 @@ export const SkyjoRound = ({
     readonly names: ReadonlyMap<string, string>;
     readonly summary: Summary;
     readonly actions: ReactNode;
-    /** Whether the round has just come back to this player from who ended it. */
-    readonly arrived?: boolean;
+    /** Reached from who ended the round: back to change a total, or on to the next round. */
+    readonly arrival?: 'back' | 'next' | null;
 }) => {
     const { draft } = game;
     const id = game.saved.id;
@@ -503,19 +504,22 @@ export const SkyjoRound = ({
     useEffect(() => {
         if (why !== '') say(why);
     }, [why, say]);
-    // Come back from who ended the round, focus goes to the player's keys, with why it is there.
+    // Reached from who ended the round, focus goes to the player's keys, with why it is there. A
+    // new round says who is next in the words the header uses from one player to the next.
     // The request is called off where the keys go before it lands, so it never lands elsewhere.
     useEffect(() => {
-        if (!arrived) return undefined;
+        if (arrival === null) return undefined;
         const off = focusAfterDraw(() => document.querySelector('#skyjo-entry [tabindex="0"]'));
         const held = heldOf(draft.round.entries[player]);
-        say(
-            held === undefined
-                ? `Change ${name}'s total.`
-                : `Change ${name}'s total. It is ${spokenOf(held)}.`
-        );
+        if (arrival === 'next') say(`${name} is next. Type ${name}'s total on the pad.`);
+        else
+            say(
+                held === undefined
+                    ? `Change ${name}'s total.`
+                    : `Change ${name}'s total. It is ${spokenOf(held)}.`
+            );
         return off;
-        // Said once, as the player is come back to.
+        // Said once, as the player is reached.
         // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
     }, []);
 
