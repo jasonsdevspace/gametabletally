@@ -1,6 +1,7 @@
 import { GAMES } from '@gametabletally/scoring';
 import { Button, useBusy, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
 import {
+    type MouseEvent,
     type MouseEventHandler,
     type RefObject,
     useEffect,
@@ -141,12 +142,12 @@ const isSettling = (at: RefObject<number>): boolean => performance.now() - at.cu
  * The games in play from the model the frame shares, each to continue or to discard. A discard is
  * at once, with the frame's toast offering Undo, as the app does in place of asking first.
  *
- * What is let go or discarded gives its place to another button that takes something away, the
- * same game's Discard or the next game's. So that a double tap takes nothing more, every such press
- * in the list is ignored for a moment after one that worked, and an ignored press starts the moment
- * again. A game that leaves the list takes the button pressed with it, so focus goes to the game
- * now in its place, to the one before it where it was the last, or to the main region where none
- * is left.
+ * What is let go or discarded gives its place to another button that takes something away, the same
+ * game's Discard or the next game's. So that a double tap takes nothing more, every such press in
+ * the list is ignored for a moment after one that worked, and an ignored press starts the moment
+ * again. The same key pressed twice opens no game either. A game that leaves the list takes the
+ * button pressed with it, so focus goes to the game now in its place, to the one before it where it
+ * was the last, or to the main region where none is left.
  */
 const InPlay = ({
     play,
@@ -165,16 +166,11 @@ const InPlay = ({
     const goneAt = useRef(-Infinity);
 
     /**
-     * Takes something away with a press on a button of the game at `at`, unless it comes too soon
-     * after the last. A button that went with its game sends focus to the game now in its place, or
-     * to the one before it where it was the last. The button is read from the press, since Safari
-     * does not focus one that is tapped.
+     * Takes something away with a press on a button of the game at `at`. A button that went with
+     * its game sends focus to the game now in its place, or to the one before it where it was the
+     * last. The button is read from the press, since Safari does not focus one that is tapped.
      */
     const take = async (pressed: Element, at: number, away: () => Promise<unknown>) => {
-        if (isSettling(goneAt)) {
-            mark(goneAt);
-            return;
-        }
         if ((await away()) !== true) return;
         mark(goneAt);
         focusAfterDraw(
@@ -186,6 +182,19 @@ const InPlay = ({
             },
             { from: pressed }
         );
+    };
+
+    /**
+     * Stops a press that comes too soon after the last before it reaches its button. A link is
+     * where focus goes, so it is held back from a key pressed twice or held down, whose press
+     * carries no count, and never from a tap.
+     */
+    const holdBack = (event: MouseEvent) => {
+        const onLink = event.target instanceof Element && event.target.closest('a') !== null;
+        if (!isSettling(goneAt) || (onLink && event.detail > 0)) return;
+        mark(goneAt);
+        event.preventDefault();
+        event.stopPropagation();
     };
 
     const discardGame = async (game: Continuing) => {
@@ -211,7 +220,7 @@ const InPlay = ({
                     <h2 className="dk-eyebrow" id="in-play">
                         {shown.length === 1 ? 'Game in play' : 'Games in play'}
                     </h2>
-                    <ul ref={list} className="dk-stack" role="list">
+                    <ul ref={list} className="dk-stack" role="list" onClickCapture={holdBack}>
                         {shown.map((game, at) => (
                             <GamePanel
                                 key={game.id}

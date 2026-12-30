@@ -375,6 +375,25 @@ describe('the start screen', () => {
             await settled();
             expect(screen.getByText('Round 1 is being changed.')).toBeVisible();
         });
+
+        it('opens no game by key, where focus has moved to its link, and still opens one by tap', async () => {
+            window.history.replaceState(null, '', '/play/');
+            const inPlay = await flip7s(false, false);
+            const [first] = screen.getAllByRole('button', { name: /^Discard/ });
+            if (first) fireEvent.click(first);
+            await waitFor(() => {
+                expect(inPlay()).toBe(1);
+            });
+            const link = screen.getByRole('link', { name: /^Continue the game/ });
+            await waitFor(() => {
+                expect(link).toHaveFocus();
+            });
+            // A press of a key has no count of presses, and a tap or a click has one.
+            fireEvent.click(link, { detail: 0 });
+            expect(window.location.pathname).toBe('/play/');
+            fireEvent.click(link, { detail: 1 });
+            expect(window.location.pathname).toBe('/game/');
+        });
     });
 
     it('says the app is not affiliated with the games’ publishers', () => {
