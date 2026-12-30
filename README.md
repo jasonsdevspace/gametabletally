@@ -55,8 +55,9 @@ can be changed afterward and the totals still come out right. These are what it 
   one has begun, and the tab bar to History and Players.
 - **[Rules](https://gametabletally.com/rules/)** says how to set up, play and score each game, with
   a page for each.
-- **[About](https://gametabletally.com/about/)** says how the app works and what it counts, and
-  saves your games to a file or restores them from one.
+- **[Settings](https://gametabletally.com/settings/)** saves your games to a file or restores them
+  from one, shows the app's version, and switches between light and dark.
+- **[About](https://gametabletally.com/about/)** says how the app works and what it counts.
 - **[Install the app](https://gametabletally.com/install/)** walks through putting it on the home
   screen of an iPhone or an Android phone.
 
@@ -281,7 +282,7 @@ title and the body to the same check the commit hook runs.
   building first.
     - `src/` holds the screens, the website's pages, the saved-game store, the counting, the styles
       and the mark. Players and games are kept on the phone in the shape
-      [docs/saved-games.md](docs/saved-games.md) describes, and the about page saves them to a file
+      [docs/saved-games.md](docs/saved-games.md) describes, and the settings page saves them to a file
       in that shape and restores from one. The addresses are one list in `src/routes.ts`, and the
       build writes each as a page drawn ahead of time, so every address reads with no script, with
       `404.html` for any other path, as GitHub Pages serves it. Each address is marked as one of the

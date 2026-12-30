@@ -97,8 +97,8 @@ zoom back to 100% after.
 
 ### Installing the app
 
-These need a phone without the app. Before removing a copy, press **Save to a file** on its About
-page to keep its games. **Restore from a file**, on the About page of the new copy, brings them
+These need a phone without the app. Before removing a copy, press **Save to a file** on its Settings
+page to keep its games. **Restore from a file**, on the Settings page of the new copy, brings them
 back.
 
 On an Android phone in Chrome:

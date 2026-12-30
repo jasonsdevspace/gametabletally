@@ -72,7 +72,7 @@ finished one are saved alike, and whether it is over is worked out from its roun
   played it. A game names its players by id, and a name is looked up when it is shown.
 - **The app asks the browser to keep its storage once a started game is saved,** since a browser
   may clear a site's data when the phone runs low and passes over a site it has agreed to keep. A
-  browser that has agreed already is not asked again, and the about page reads its answer without
+  browser that has agreed already is not asked again, and the settings page reads its answer without
   asking.
 
 ## Consequences
@@ -84,8 +84,8 @@ finished one are saved alike, and whether it is over is worked out from its roun
 - The module in front of the database is code a line of local storage would not need, and a
   change to the saved shape is an upgrade, a reader for the older file and a test.
 - A browser can still clear the data of a site it has not agreed to keep, or one whose user clears
-  it. The about page says whether the browser has agreed, and the file it saves is the backup until
-  there is sync.
+  it. The settings page says whether the browser has agreed, and the file it saves is the backup
+  until there is sync.
 - A merge keeps the later copy of a game by the time each was changed, as each phone's clock told
   it. Two phones changing one game is rare with no sync, and the later clock wins.
 - A merge deletes nothing, so a game deleted on one phone returns from a file that still holds

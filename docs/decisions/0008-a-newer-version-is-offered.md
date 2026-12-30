@@ -41,6 +41,9 @@ visitor presses it.**
   Closed, it stays away until the page is shown again or a round's screen is left. The one exception
   is a page whose saved games a newer build has already upgraded. That page can open no game, so it
   is offered the update on any screen, or a reload where no newer worker is waiting.
+- **The settings page has an Update of its own,** beside the version the app runs, a check for a
+  newer one and the number of the one waiting, which its worker gives. The toast makes no offer
+  there.
 - **The page looks for a newer build** each time it is shown again, so a phone picked up the next
   day finds one. A first visit is offered nothing, since it has no older build to replace.
 - **The old worker answers first.** On Update the page asks for a small file the old worker holds,
@@ -96,7 +99,8 @@ source, the fix does not cover a worker held part started.
 - Where the old worker had stopped and no link was followed, waking it first makes the update about
   a second longer, since Chrome pauses before it replaces a running worker.
 - The offer goes away as Update is pressed. "Updating the app." is said on the status line, which
-  only a screen reader gives, so nothing on the screen says an update is under way.
+  only a screen reader gives, so nothing on the screen says an update is under way. On the settings
+  page Update stays, busy, until the page reloads.
 - In the rare wait the old build goes on working and saving. The offer can come back, as when the
   page is shown again, and pressing Update then does nothing more. The page reloads when the wait
   ends, whatever screen is open by then, a round's included, which loses what that screen alone
@@ -116,6 +120,9 @@ source, the fix does not cover a worker held part started.
 - `apps/web/e2e/update.spec.ts` updates the built app in Chromium with a game as it was before,
   tells a second tab and reloads it once it is hidden, and updates at once where the old worker had
   stopped and a link was pressed.
+- `apps/web/src/app/SettingsScreen.test.tsx` holds what the settings page shows and says of each
+  state of an update, and `apps/web/e2e/settings.spec.ts` finds a newer build there, names it and
+  takes it, in Chromium.
 - No test holds the rare wait. Playwright keeps a worker from going idle, so under it the wait does
   not end. The first of those tests follows its link by keyboard, so it does not meet the wait by
   chance.
