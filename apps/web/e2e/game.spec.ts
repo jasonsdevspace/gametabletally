@@ -3,7 +3,15 @@ import type { Locator } from '@playwright/test';
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame } from '../src/store/format.js';
 import { openSaved, playersNamed, savedGame } from './games.js';
-import { audit, expect, messages, type Page, smallTargets, test } from './support.js';
+import {
+    audit,
+    expect,
+    messages,
+    type Page,
+    sidewaysScroll,
+    smallTargets,
+    test,
+} from './support.js';
 
 /*
  * The game in play, as deployed: a round of Flip 7 entered player by player on a phone by tapping
@@ -183,9 +191,7 @@ for (const [kind, rounds, shown] of [
         await expect(total(page)).toHaveAccessibleName(shown);
         const digits = await total(page).boundingBox();
         expect((digits?.x ?? 0) + (digits?.width ?? 0)).toBeLessThanOrEqual(320);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-            320
-        );
+        expect(await sidewaysScroll(page)).toBe(0);
     });
 
 test('keeps focus on the button for the next player as the turn moves on, and says who is next and the saved round', async ({

@@ -9,6 +9,7 @@ import {
     expect,
     messages,
     type Page,
+    sidewaysScroll,
     smallTargets,
     test,
 } from './support.js';
@@ -163,9 +164,7 @@ test("keeps a seat's name on one line on a phone, its buttons beside it and unde
     const remove = page.getByRole('button', { name: 'Remove Ann' });
     await remove.scrollIntoViewIfNeeded();
     await expect(remove).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        390
-    );
+    expect(await sidewaysScroll(page)).toBe(0);
 });
 
 test('moves focus to the name field when the Add button is refused, the field described by why', async ({

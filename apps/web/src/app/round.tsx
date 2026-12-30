@@ -108,7 +108,7 @@ export const OutRow = ({
     const names = out.map((one) => one.name);
     return (
         <p className="dk-actions dk-note">
-            <span>{floor ? floorWords(names) : outWords(names)}</span>
+            <span className="gtt-name">{floor ? floorWords(names) : outWords(names)}</span>
             {out.map((one) => (
                 <Button
                     key={one.player}

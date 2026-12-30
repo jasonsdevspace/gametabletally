@@ -422,7 +422,9 @@ export const NewGame = ({
                                     seatSaved(player);
                                 }}
                             >
-                                <span className="dk-visually-hidden">Add</span> {player.name}
+                                <span className="dk-button-label">
+                                    <span className="dk-visually-hidden">Add</span> {player.name}
+                                </span>
                             </Button>
                         ))}
                     </div>

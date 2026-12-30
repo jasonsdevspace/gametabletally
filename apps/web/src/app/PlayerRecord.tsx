@@ -33,9 +33,10 @@ export const PlayerRecord = ({ player, games }: PlayerRecordProps) => {
         return (
             <div className="dk-empty">
                 <p>
-                    No finished games yet. Once {player.name} finishes a game, how many{' '}
-                    {player.name} has played and won, the best total and the average show here, game
-                    by game.{playing ? ` ${IN_PLAY}` : null}
+                    No finished games yet. Once <span className="gtt-name">{player.name}</span>{' '}
+                    finishes a game, how many <span className="gtt-name">{player.name}</span> has
+                    played and won, the best total and the average show here, game by game.
+                    {playing ? ` ${IN_PLAY}` : null}
                 </p>
                 <Link className="dk-button" href={hrefOf('play')}>
                     Start a game
