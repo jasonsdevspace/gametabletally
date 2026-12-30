@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
     ENTRY_FILES,
     FRAME_FILE,
+    NOT_FOUND_SCREEN_FILE,
     OWN_FILES,
     RULES_FILES,
     RULES_PANEL_FILE,
@@ -81,7 +82,7 @@ describe('the files loaded on demand', () => {
     it('are each loaded by the file the list names', () => {
         const read = (file: string) => readFileSync(join(APP, file), 'utf8');
         expect(loadedOnDemand('src/screens.tsx', read('src/screens.tsx')).sort()).toEqual(
-            [...Object.values(SCREEN_FILES), FRAME_FILE].sort()
+            [...Object.values(SCREEN_FILES), NOT_FOUND_SCREEN_FILE, FRAME_FILE].sort()
         );
         expect(loadedOnDemand('src/app/entries.ts', read('src/app/entries.ts')).sort()).toEqual(
             [...Object.values(ENTRY_FILES), RULES_PANEL_FILE, ...Object.values(RULES_FILES)].sort()

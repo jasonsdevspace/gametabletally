@@ -24,6 +24,9 @@ export const SCREEN_FILES = {
     settings: 'src/app/SettingsScreen.tsx',
 } as const;
 
+/** The page for an address that is not one, which no route names. */
+export const NOT_FOUND_SCREEN_FILE = 'src/website/NotFound.tsx';
+
 /** Each game's round entry, loaded for a game of that kind alone. */
 export const ENTRY_FILES = {
     'flip-7': 'src/app/flip7-round.tsx',
@@ -53,6 +56,7 @@ export const FRAME_FILE = 'src/app/AppFrame.tsx';
 /** Every file built on its own. */
 export const OWN_FILES: readonly string[] = [
     ...Object.values(SCREEN_FILES),
+    NOT_FOUND_SCREEN_FILE,
     ...Object.values(ENTRY_FILES),
     RULES_PANEL_FILE,
 ];

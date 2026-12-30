@@ -11,14 +11,13 @@ import {
 
 import { forgetFailedLoads, NotLoaded } from './loader.js';
 import { usePlace, useRunning } from './navigation.js';
-import { inApp, type Route, routeAt, titleAt, titleOf } from './routes.js';
+import { inApp, NOT_FOUND_TITLE, type Route, routeAt, titleAt, titleOf } from './routes.js';
 import {
     AppScreen,
     AppScreenLoading,
     ErrorPage,
     fetchAt,
     Frame,
-    NotFound,
     Screen,
     ScreenFailed,
     ScreenLoading,
@@ -114,7 +113,7 @@ const Moving = ({
     useLayoutEffect(() => {
         const stillWaiting = begin(place);
         if (!stillWaiting) return;
-        if (route) fetchAt(route);
+        fetchAt(route);
         document.getElementById('main')?.focus({ preventScroll: true });
         say(() => (stillWaiting() ? 'Loading the screen.' : null), { settle: 400 });
     }, [place, route, say, begin]);
@@ -240,7 +239,7 @@ export const App = () => {
             {moving}
             <Boundary
                 key={place}
-                title={route?.title ?? 'Page not found'}
+                title={route?.title ?? NOT_FOUND_TITLE}
                 failed={
                     <>
                         <ErrorPage />
@@ -248,17 +247,10 @@ export const App = () => {
                     </>
                 }
             >
-                {route ? (
-                    <Suspense fallback={<ScreenLoading route={route} />}>
-                        <Screen route={route} />
-                        {drawn}
-                    </Suspense>
-                ) : (
-                    <>
-                        <NotFound />
-                        {drawn}
-                    </>
-                )}
+                <Suspense fallback={<ScreenLoading route={route} />}>
+                    <Screen route={route} />
+                    {drawn}
+                </Suspense>
             </Boundary>
         </StatusProvider>
     );

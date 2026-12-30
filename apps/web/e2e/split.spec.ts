@@ -1,4 +1,4 @@
-import { ENTRY_FILES, SCREEN_FILES } from '../src/own-files.js';
+import { ENTRY_FILES, NOT_FOUND_SCREEN_FILE, SCREEN_FILES } from '../src/own-files.js';
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame } from '../src/store/format.js';
 import { scriptOf } from './built.js';
@@ -88,6 +88,32 @@ test('holds a screen whose code is on its way with its title and a loading line,
     release();
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
     await expect(page.locator('#main')).toBeFocused();
+});
+
+test('holds the page for an unknown address with its title and a loading line until its code is in', async ({
+    page,
+}) => {
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route(`**${scriptOf(NOT_FOUND_SCREEN_FILE)}`, async (route) => {
+        await held;
+        await route.continue();
+    });
+    await openAt(page, hrefOf('start'));
+    // No link in the app leads to such an address, so the move is made as Back would make it.
+    await page.evaluate(() => {
+        history.pushState(null, '', '/no-such-page/');
+        dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+    await expect(page.locator('main [aria-busy="true"] .dk-loading')).toHaveText(
+        'Loading the page.'
+    );
+    release();
+    await expect(page.getByRole('main').getByRole('img', { name: /4, 0, 4/ })).toBeVisible();
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
 });
 
 test('says a round is loading where its file is slow, then draws it', async ({ page }) => {

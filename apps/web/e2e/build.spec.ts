@@ -10,6 +10,7 @@ import { ICO_SIZES, ICONS, MARK, markSvg, README_MARKS, README_SHAPE } from '../
 import {
     ENTRY_FILES,
     FRAME_FILE,
+    NOT_FOUND_SCREEN_FILE,
     OWN_FILES,
     RULES_FILES,
     RULES_PANEL_FILE,
@@ -309,10 +310,11 @@ test('has each page fetch the shell and its own screen, and no other screen', ()
             expect(app, `${page} fetches the app's code`).toEqual([]);
         }
     }
+    // The not-found page's code is its own page's alone, as the loop above holds.
     const notFound = [...sourcesOfPage(NOT_FOUND_FILE)];
     expect(
         notFound.filter((source) => OWN_FILES.includes(source) || source === FRAME_FILE)
-    ).toEqual([]);
+    ).toEqual([NOT_FOUND_SCREEN_FILE]);
 });
 
 test("has a player's page fetch none of the history's code", () => {
@@ -365,6 +367,7 @@ const FILE_BUDGET: Readonly<Record<string, number>> = {
     [SCREEN_FILES.players]: 1250,
     [SCREEN_FILES.player]: 3000,
     [SCREEN_FILES.settings]: 5000,
+    [NOT_FOUND_SCREEN_FILE]: 1500,
     [ENTRY_FILES['flip-7']]: 2500,
     [ENTRY_FILES.skyjo]: 5000,
     [ENTRY_FILES.wizard]: 8000,

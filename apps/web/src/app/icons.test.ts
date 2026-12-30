@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 /*
  * The app's icons are design-kit's, which set their size by the text and their stroke by
  * design-kit's own measure, so no icon in the app sets a width, a height or a stroke width of its
- * own. The app's mark and the not-found page's cards, both in Website.tsx, are drawings, not icons,
- * and keep their own.
+ * own. The app's mark, in Website.tsx, and the not-found page's cards, in NotFound.tsx, are drawings,
+ * not icons, and keep their own.
  */
 
 const sources = import.meta.glob<string>(
-    ['../**/*.tsx', '!../**/*.test.tsx', '!../website/Website.tsx'],
+    ['../**/*.tsx', '!../**/*.test.tsx', '!../website/Website.tsx', '!../website/NotFound.tsx'],
     {
         eager: true,
         query: '?raw',
