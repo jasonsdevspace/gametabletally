@@ -57,6 +57,40 @@ test('after one visit, every address opens with the connection off', async ({ pa
     await page.waitForFunction(() => document.documentElement.dataset['ready'] === 'true');
 });
 
+test('an install that finds a file missing keeps nothing, and the next visit installs the whole app', async ({
+    page,
+    context,
+}) => {
+    // A page the visit itself never opens, so only the worker asks for it.
+    const missing = '/history/index.html';
+    expect(FILES).toContain(missing);
+    let refused = 0;
+    await context.route(`**${missing}`, async (route) => {
+        refused += 1;
+        await route.fulfill({ status: 404, contentType: 'text/html', body: 'Not found' });
+    });
+    await page.goto('/');
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    // A first install that fails takes its registration with it.
+    await expect
+        .poll(() =>
+            page.evaluate(
+                async () => (await navigator.serviceWorker.getRegistration()) === undefined
+            )
+        )
+        .toBe(true);
+    expect(await page.evaluate(() => caches.keys())).toEqual([]);
+
+    await context.unroute(`**${missing}`);
+    await visitOnce(page);
+    const kept = await page.evaluate(
+        async (name) =>
+            (await (await caches.open(name)).keys()).map(({ url }) => new URL(url).pathname),
+        CACHE
+    );
+    expect(kept.sort()).toEqual([...FILES].sort());
+});
+
 test("after one visit, a move to a screen not yet opened draws it from the worker's cache", async ({
     page,
     context,
