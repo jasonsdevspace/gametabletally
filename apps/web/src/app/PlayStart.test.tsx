@@ -1,5 +1,5 @@
 import { GAMES } from '@gametabletally/scoring';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openPlay } from '../play/play.js';
 import { BLOCKED_DATABASE, openStore } from '../store/store.js';
@@ -291,6 +291,89 @@ describe('the start screen', () => {
         await waitFor(() => {
             expect(screen.queryByRole('region', { name: /in play/ })).toBeTruthy();
             expect(screen.queryByText('Round 1 is being changed.')).toBeNull();
+        });
+    });
+
+    describe('a second press, on what takes the place of the button pressed', () => {
+        /** Two games of Flip 7, the first changed last, each at its first round or changing it. */
+        const flip7s = async (...changing: readonly boolean[]) => {
+            const { open, factory } = await database(false);
+            const store = await openStore(factory);
+            const model = openPlay(store, undefined, () => Promise.resolve());
+            for (const [at, one] of changing.entries()) {
+                const id = `g-${String(at)}`;
+                await model.start({
+                    id,
+                    game: 'flip-7',
+                    rules: 1,
+                    options: {},
+                    players: ['ann', 'ben', 'cat'],
+                });
+                if (!one) continue;
+                for (const numbers of [[5], [7], [9]])
+                    await model.enter(id, { numbers, modifiers: [], bust: false });
+                await model.saveRound(id);
+                await model.reopen(id, 0);
+            }
+            store.close();
+            render(<PlayStart open={open} />);
+            await waitFor(() => {
+                expect(screen.getAllByRole('listitem')).toHaveLength(
+                    changing.length + GAMES.length
+                );
+            });
+            return () => screen.getAllByRole('listitem').length - GAMES.length;
+        };
+        // The page's clock stands still but where a test moves it on, since the presses are told
+        // apart by the time between them, so a slow machine never changes what a press does.
+        let clock = 0;
+        const later = (ms: number) => {
+            clock += ms;
+        };
+        const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+        const discards = () => screen.queryAllByRole('button', { name: /^Discard/ });
+
+        beforeEach(() => {
+            clock = 10_000;
+            vi.spyOn(performance, 'now').mockImplementation(() => clock);
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('never discards the game whose change was let go, until a moment has passed', async () => {
+            const inPlay = await flip7s(true);
+            const button = screen.getByRole('button', { name: /^Cancel the change/ });
+            fireEvent.click(button);
+            await waitFor(() => {
+                expect(discards()).toEqual([button]);
+            });
+            later(900);
+            fireEvent.click(button);
+            await settled();
+            expect(inPlay()).toBe(1);
+            // The ignored press started the moment again, so one just after it is ignored too.
+            later(900);
+            fireEvent.click(button);
+            await settled();
+            expect(inPlay()).toBe(1);
+            later(1000);
+            fireEvent.click(button);
+            await waitFor(() => {
+                expect(inPlay()).toBe(0);
+            });
+        });
+
+        it('never discards the next game, or lets its change go', async () => {
+            const inPlay = await flip7s(true, false);
+            fireEvent.click(screen.getByRole('button', { name: /^Discard/ }));
+            await waitFor(() => {
+                expect(inPlay()).toBe(1);
+            });
+            fireEvent.click(screen.getByRole('button', { name: /^Cancel the change/ }));
+            await settled();
+            expect(screen.getByText('Round 1 is being changed.')).toBeVisible();
         });
     });
 

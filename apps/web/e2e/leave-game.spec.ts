@@ -87,6 +87,50 @@ test('lists two games in play by name and whose turn it is, each to continue or 
     await audit(page);
 });
 
+/** A finished game of Flip 7, with its first round opened to change. */
+const finishedChanging = (id: string): Promise<SavedGame> =>
+    buildGame({ id, game: 'flip-7', players: ['ann', 'ben', 'cat'] }, async (model) => {
+        const high = { numbers: [12, 11, 10, 9, 8, 7], modifiers: ['x2', '+10'], bust: false };
+        for (let round = 0; round < 2; round += 1) {
+            for (const one of [high, hand([3]), hand([4])]) await model.enter(id, one);
+            await model.saveRound(id);
+        }
+        await model.reopen(id, 0);
+    });
+
+const discards = (page: Page) => inPlay(page).getByRole('button', { name: /^Discard/ });
+
+for (const [what, first, control] of [
+    ['a game is discarded', () => skyjo(), /^Discard the game of Skyjo/],
+    [
+        'a change to a finished game is let go',
+        () => finishedChanging('g-2'),
+        /^Cancel the change to round 1/,
+    ],
+] as const)
+    test(`moves focus to the next game to continue once ${what} by keyboard`, async ({ page }) => {
+        await open(page, hrefOf('play'), [
+            { ...(await first()), changed: '2026-11-15T10:00:00.000Z' },
+            await flip7(),
+        ]);
+        await page.getByRole('button', { name: control }).focus();
+        await page.keyboard.press('Enter');
+        await expect(inPlay(page).getByRole('listitem')).toHaveCount(1);
+        await expect(
+            inPlay(page).getByRole('link', { name: 'Continue the game of Flip 7, round 2' })
+        ).toBeFocused();
+    });
+
+test('moves focus to the main region once the last game in play is discarded by keyboard', async ({
+    page,
+}) => {
+    await open(page, hrefOf('play'), [await flip7()]);
+    await discards(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(inPlay(page)).toHaveCount(0);
+    await expect(page.getByRole('main')).toBeFocused();
+});
+
 /** The panel's link across its width, and its text button on a row of its own under it. */
 const expectLaidOut = async (page: Page, link: string, button: string) => {
     const panel = inPlay(page).locator('.dk-panel');
