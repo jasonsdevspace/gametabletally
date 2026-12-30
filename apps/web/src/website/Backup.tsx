@@ -50,12 +50,10 @@ export interface BackupProps {
     readonly save?: (name: string, text: string) => void;
 }
 
-const today = () => new Date();
-
 export const Backup = ({
     open = openStore,
     kept = storageKept,
-    now = today,
+    now = () => new Date(),
     save = download,
 }: BackupProps) => {
     const [ready, setReady] = useState<Ready | null>(null);
@@ -108,9 +106,8 @@ export const Backup = ({
             words = await withStore(open, work);
         } catch (error) {
             words = refusalOf(error) ?? failed;
-        } finally {
-            setBusy(null);
         }
+        setBusy(null);
         setSaid(words);
         say(words);
     };
@@ -148,8 +145,10 @@ export const Backup = ({
         <section aria-labelledby="saved">
             <h2 id="saved">Your games</h2>
             <p>
-                Your games are kept in this browser and nowhere else. Save them to a file to keep a
-                copy, or to move them to another phone or browser and restore them there.
+                Your games are kept in this browser and nowhere else. Safari, and any browser on an
+                iPhone or iPad, might clear them after you use it for 7 days without using this
+                site. An app on the home screen is exempt. Save them to a file to keep a copy, or to
+                move them to another phone or browser and restore them there.
             </p>
             {ready ? (
                 <>

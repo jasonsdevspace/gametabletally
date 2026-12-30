@@ -74,7 +74,8 @@ The live address counts page views with [Plausible](https://plausible.io/), with
 count for a browser that sends Global Privacy Control. A page is sent by its path alone, so the id
 of a game or a player never leaves the phone, and no other address, a local build or a test among
 them, is counted. Beside page views it counts a game started and a game finished, each with the
-game's name and nothing else, and an install where the browser reports one.
+game's name, and an install where the browser reports one. Each count also holds the page open
+when it is sent and the site the visitor came from, and never which page of that site.
 
 The rest of this page is for engineers.
 
@@ -112,17 +113,17 @@ The rest of this page is for engineers.
 <summary>What is sent, what waits offline and when it is dropped</summary>
 
 With each page, Plausible also notes how long it stayed open and how far it was scrolled, and works
-out the country, browser and kind of device from the request without keeping the connection's
-address. A game is counted as finished once while the app is open, since a saved game does not say
-whether it was over before, so one put back in play and ended again after the app is opened afresh
-is counted again. An event is taken off its list as it is sent, so it is never sent twice. One made
-with no connection is kept in a small database of its own on the phone, up to a limit past which
-new ones are dropped, and sent once the connection returns, while one that fails with the browser
-online, as a blocker makes it, is dropped. Every change to that list is one transaction, so two
-open pages counting at once never undo each other's events. It is the only thing counting stores on
-the phone, and it is deleted where a visit does not count, which also stops counting on a page
-where Global Privacy Control is turned on while it is open. Marking the events as goals in Plausible
-is done by hand in its dashboard.
+out the country, region and city, the browser, the operating system and the kind of device from the
+request without keeping the connection's address. A game is counted as finished once while the app
+is open, since a saved game does not say whether it was over before, so one put back in play and
+ended again after the app is opened afresh is counted again. An event is taken off its list as it is
+sent, so it is never sent twice. One made with no connection is kept in a small database of its own
+on the phone, up to a limit past which new ones are dropped, and sent once the connection returns,
+while one that fails with the browser online, as a blocker makes it, is dropped. Every change to
+that list is one transaction, so two open pages counting at once never undo each other's events. It
+is the only thing counting stores on the phone, and it is deleted where a visit does not count,
+which also stops counting on a page where Global Privacy Control is turned on while it is open.
+Marking the events as goals in Plausible is done by hand in its dashboard.
 
 </details>
 
