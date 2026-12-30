@@ -304,8 +304,7 @@ test('has each page fetch the shell and its own screen, and no other screen', ()
             expect(sources.has(FRAME_FILE), `${page} fetches the app's frame`).toBe(true);
             for (const file of WEBSITE_SCREENS) expect(sources.has(file), page).toBe(false);
         } else {
-            // The website's pages hold no part of the app's screens or its games. The about page
-            // loads the store for its backup.
+            // The website's pages hold no part of the app's screens or its games.
             const app = [...sources].filter((source) => /^src\/(?:app|play)\//.test(source));
             expect(app, `${page} fetches the app's code`).toEqual([]);
         }
@@ -351,7 +350,7 @@ test("puts the panel of a game's rules, its dialog and the words on no first loa
  */
 const FILE_BUDGET: Readonly<Record<string, number>> = {
     [SCREEN_FILES.start]: 1500,
-    [SCREEN_FILES.about]: 5250,
+    [SCREEN_FILES.about]: 2250,
     [SCREEN_FILES.install]: 1500,
     [SCREEN_FILES.rules]: 750,
     [SCREEN_FILES['rules-flip-7']]: 2250,
@@ -365,6 +364,7 @@ const FILE_BUDGET: Readonly<Record<string, number>> = {
     [SCREEN_FILES.history]: 1000,
     [SCREEN_FILES.players]: 1250,
     [SCREEN_FILES.player]: 3000,
+    [SCREEN_FILES.settings]: 5000,
     [ENTRY_FILES['flip-7']]: 2500,
     [ENTRY_FILES.skyjo]: 5000,
     [ENTRY_FILES.wizard]: 8000,

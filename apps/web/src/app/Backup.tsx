@@ -6,7 +6,7 @@ import { openStore, refusalOf, storageKept, type Store, withStore } from '../sto
 import { damagedOf, fileNameOf, keptOf, restoredOf, savedOf } from './backup-words.js';
 
 /**
- * The about page's part on the games saved on the phone: whether the browser will keep them, a
+ * The settings page's part on the games saved on the phone: whether the browser will keep them, a
  * button that saves every game to a file, and one that restores from a file. The buttons need the
  * page's script and the phone's database, so they are drawn once the database is open, and the
  * prerender holds a sentence for a browser with no script in their place.
@@ -186,7 +186,7 @@ export const Backup = ({
             <noscript>
                 <p>Turn on JavaScript to save your games to a file or restore them.</p>
             </noscript>
-            <p className="gtt-status">{said}</p>
+            {said === '' ? null : <p className="gtt-status">{said}</p>}
         </section>
     );
 };

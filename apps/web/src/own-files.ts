@@ -21,6 +21,7 @@ export const SCREEN_FILES = {
     history: 'src/app/HistoryScreen.tsx',
     players: 'src/app/PlayersList.tsx',
     player: 'src/app/PlayerPage.tsx',
+    settings: 'src/app/SettingsScreen.tsx',
 } as const;
 
 /** Each game's round entry, loaded for a game of that kind alone. */

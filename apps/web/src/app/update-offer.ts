@@ -66,6 +66,8 @@ const stepOf = (
     }
 ): 'take away' | 'leave' | 'make' => {
     if (!offer || (!offer.anywhere && at.screen === 'game')) return 'take away';
+    // The settings screen has an Update of its own.
+    if (offer.update && at.screen === 'settings') return 'take away';
     if (at.showing?.words === offer.words || at.held?.words === offer.words) return 'leave';
     // Another message showing is waited for, unless the offer must say what it says at once.
     return at.busy && at.showing === null && !offer.first ? 'leave' : 'make';
@@ -89,7 +91,8 @@ const actionOf = (offer: Offer, say: (words: string) => void): ToastAction =>
  * and is taken away as the visitor arrives there. It waits while any other message shows, so it
  * never takes the place of one that offers Undo, and a message that takes its place gives it back
  * as it goes. Kept as the visitor moves on while it shows, it is held once they close it, until
- * the page is shown again or they leave a round's screen.
+ * the page is shown again or they leave a round's screen. The settings screen offers the update
+ * itself, so the toast never does there.
  *
  * Where a newer build has refused the page the database, the page can do nothing else, so the
  * offer is made on whatever screen is open, as a reload where no newer worker is waiting. A page

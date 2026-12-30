@@ -1,4 +1,11 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vite';
+
+import { releaseOf } from './scripts/release.js';
+
+/** The repository's top folder, whose history the version is read from. */
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /**
  * The service worker as one file, `sw.js`, beside the pages it serves.
@@ -8,6 +15,8 @@ import { defineConfig } from 'vite';
  * files it caches is written into it after, by `scripts/precache.ts`.
  */
 export default defineConfig({
+    // The version a waiting worker gives a page that asks.
+    define: { __GAME_TABLE_TALLY_RELEASE__: JSON.stringify(releaseOf(ROOT)) },
     build: {
         outDir: 'dist',
         emptyOutDir: false,

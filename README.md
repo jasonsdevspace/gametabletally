@@ -55,8 +55,9 @@ can be changed afterward and the totals still come out right. These are what it 
   one has begun, and the tab bar to History and Players.
 - **[Rules](https://gametabletally.com/rules/)** says how to set up, play and score each game, with
   a page for each.
-- **[About](https://gametabletally.com/about/)** says how the app works and what it counts, and
-  saves your games to a file or restores them from one.
+- **[Settings](https://gametabletally.com/settings/)** saves your games to a file or restores them
+  from one, shows the app's version, and switches between light and dark.
+- **[About](https://gametabletally.com/about/)** says how the app works and what it counts.
 - **[Install the app](https://gametabletally.com/install/)** walks through putting it on the home
   screen of an iPhone or an Android phone.
 
@@ -281,19 +282,20 @@ title and the body to the same check the commit hook runs.
   building first.
     - `src/` holds the screens, the website's pages, the saved-game store, the counting, the styles
       and the mark. Players and games are kept on the phone in the shape
-      [docs/saved-games.md](docs/saved-games.md) describes, and the about page saves them to a file
-      in that shape and restores from one. The addresses are one list in `src/routes.ts`, and the
-      build writes each as a page drawn ahead of time, so every address reads with no script, with
-      `404.html` for any other path, as GitHub Pages serves it. Each address is marked as one of the
-      website's pages or one of the app's own screens, and the build writes a `sitemap.xml` of the
-      website's pages and a `robots.txt` naming it, while each of the app's screens asks not to be
-      indexed, since a search engine sees it empty.
+      [docs/saved-games.md](docs/saved-games.md) describes, and the settings page saves them to a
+      file in that shape and restores from one. The addresses are one list in `src/routes.ts`, and
+      the build writes each as a page drawn ahead of time, so every address reads with no script,
+      with `404.html` for any other path, as GitHub Pages serves it. Each address is marked as one
+      of the website's pages or one of the app's own screens, and the build writes a `sitemap.xml`
+      of the website's pages and a `robots.txt` naming it, while each of the app's screens asks not
+      to be indexed, since a search engine sees it empty.
     - `worker/` builds the service worker, which caches every file of the build on the first visit
       and answers every page from that cache after, so the app opens with no connection. A newer
       build's worker installs and waits for the visitor to take it.
     - `public/` holds the manifest the app installs from, the icons and the typefaces.
-    - `e2e/` holds the browser tests, and `scripts/` the scripts that draw the icons, write the
-      pages ahead of time, list what the worker caches, serve the build and run the audit.
+    - `e2e/` holds the browser tests, and `scripts/` the scripts that draw the icons, read the app's
+      version from the repository's history, write the pages ahead of time, list what the worker
+      caches, serve the build and run the audit.
 - `docs/` holds the decision records, the shape of a saved game and the checks made by hand.
 - `scripts/` holds the shared file that lists the files each test reads, and the tests that read the
   whole repository: the source condition, the workflows and the boundary between the packages. The

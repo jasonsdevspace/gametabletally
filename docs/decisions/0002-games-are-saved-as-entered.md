@@ -72,7 +72,7 @@ finished one are saved alike, and whether it is over is worked out from its roun
   played it. A game names its players by id, and a name is looked up when it is shown.
 - **The app asks the browser to keep its storage once a started game is saved,** since a browser
   may clear a site's data when the phone runs low and passes over a site it has agreed to keep. A
-  browser that has agreed already is not asked again, and the about page reads its answer without
+  browser that has agreed already is not asked again, and the settings page reads its answer without
   asking.
 
 ## Consequences
@@ -84,8 +84,8 @@ finished one are saved alike, and whether it is over is worked out from its roun
 - The module in front of the database is code a line of local storage would not need, and a
   change to the saved shape is an upgrade, a reader for the older file and a test.
 - A browser can still clear the data of a site it has not agreed to keep, or one whose user clears
-  it. The about page says whether the browser has agreed, and the file it saves is the backup until
-  there is sync.
+  it. The settings page says whether the browser has agreed, and the file it saves is the backup
+  until there is sync.
 - A merge keeps the later copy of a game by the time each was changed, as each phone's clock told
   it. Two phones changing one game is rare with no sync, and the later clock wins.
 - A merge deletes nothing, so a game deleted on one phone returns from a file that still holds
@@ -114,10 +114,10 @@ finished one are saved alike, and whether it is over is worked out from its roun
   saved between its bids and its tricks, and a reopened round left without saving changes no saved
   round. A started game asks the browser to keep the games once it is saved, and one the store
   refused does not ask.
-- `apps/web/src/website/Backup.test.tsx` saves every game to a file named for the day that the
-  reader takes back, restores only what the phone does not hold, says why a refused file was not
-  read with nothing changed, and says a file saved now will leave out a record that cannot be read.
-  `apps/web/e2e/backup.spec.ts` saves a file in one browser and restores it, by keyboard, in
-  another that never held the game.
+- `apps/web/src/app/Backup.test.tsx` saves every game to a file named for the day that the reader
+  takes back, restores only what the phone does not hold, says why a refused file was not read with
+  nothing changed, and says a file saved now will leave out a record that cannot be read.
+  `apps/web/e2e/backup.spec.ts` saves a file in one browser and restores it, by keyboard, in another
+  that never held the game.
 - A database on a real disk that outlives a closed tab is not proven by these tests, which run in
   memory or in a browser profile that is thrown away after each test.

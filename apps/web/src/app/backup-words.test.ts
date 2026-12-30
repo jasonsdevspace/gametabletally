@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { damagedOf, fileNameOf, keptOf, restoredOf, savedOf } from './backup-words.js';
 
-describe("the about page's words for the saved games", () => {
+describe("the settings page's words for the saved games", () => {
     it("names the file for the day on the phone's own calendar", () => {
         expect(fileNameOf(new Date(2026, 10, 4, 23, 30))).toBe('game-table-tally-2026-11-04.json');
         expect(fileNameOf(new Date(2027, 0, 1, 0, 5))).toBe('game-table-tally-2027-01-01.json');

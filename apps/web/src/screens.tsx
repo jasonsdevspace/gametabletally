@@ -93,6 +93,9 @@ export const SCREENS: Readonly<Record<RouteName, ScreenCode>> = {
     player: screen(SCREEN_FILES.player, () =>
         import('./app/PlayerPage.js').then((m) => () => <m.PlayerPage />)
     ),
+    settings: screen(SCREEN_FILES.settings, () =>
+        import('./app/SettingsScreen.js').then((m) => () => <m.SettingsScreen />)
+    ),
 };
 
 /** The screens of the app, those in its frame. */

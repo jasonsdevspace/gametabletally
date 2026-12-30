@@ -8,6 +8,8 @@ export default defineConfig({
     // exports name, so a test never depends on a build having run first.
     resolve: { conditions: [SOURCE_CONDITION, ...defaultClientConditions] },
     ssr: { resolve: { conditions: [SOURCE_CONDITION, ...defaultServerConditions] } },
+    // A fixed version, so no test reads the repository's history for one.
+    define: { __GAME_TABLE_TALLY_RELEASE__: JSON.stringify('2026.1.2') },
     test: {
         // What is under apps/ needs a document. Everything else runs in Node. Each project takes
         // every test file in its folders, wherever it sits, so none is linted and never run.
