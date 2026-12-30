@@ -55,7 +55,7 @@ for (const { path, title } of [...ADDRESSES, { path: '/no-such-page/', title: 'P
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
         await expect(page).toHaveTitle(titleOf(title));
-        // The audit here is the only one of the website's pages in the light theme.
+        // No other test audits every page of the website in the light theme.
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await audit(page);
         expect(await smallTargets(page)).toEqual([]);

@@ -87,7 +87,7 @@ const middle = (measures) => {
     };
 };
 
-/** What a page misses of the gate on a first visit, each in a few words, or nothing when it passes. */
+/** What a page misses of the gate on a first visit, each in a few words, or nothing if it passes. */
 const missed = (path, m) => [
     ...(m.performance < PERFORMANCE ? [`performance ${Math.round(m.performance * 100)}`] : []),
     ...(m.paint > LARGEST_PAINT_MS ? [`largest paint ${Math.round(m.paint)} ms`] : []),
