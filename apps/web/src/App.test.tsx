@@ -275,7 +275,7 @@ describe("the website's pages", () => {
     it('says beside the backup when Safari might clear the games', () => {
         at('/about/');
         expect(screen.getByRole('region', { name: 'Your games' })).toHaveTextContent(
-            'Safari might clear them after you use it for 7 days without using this site. An app on the home screen is exempt.'
+            'Safari, and any browser on an iPhone or iPad, might clear them after you use it for 7 days without using this site. An app on the home screen is exempt.'
         );
     });
 
@@ -288,7 +288,9 @@ describe("the website's pages", () => {
             'each game finished',
             'each install',
             "the game's name",
-            'the address of the page you came from',
+            'the page it was made on and the site you came from',
+            'country, region and city',
+            'the operating system',
             'sets no cookies',
             'how long',
             'how far it was scrolled',
