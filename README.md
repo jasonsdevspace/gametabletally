@@ -293,7 +293,7 @@ title and the body to the same check the commit hook runs.
     - `public/` holds the manifest the app installs from, the icons and the typefaces.
     - `e2e/` holds the browser tests, and `scripts/` the scripts that draw the icons, write the
       pages ahead of time, list what the worker caches, serve the build and run the audit.
-- `docs/` holds the decision records and the shape of a saved game.
+- `docs/` holds the decision records, the shape of a saved game and the checks made by hand.
 - `scripts/` holds the shared file that lists the files each test reads, and the tests that read the
   whole repository: the source condition, the workflows and the boundary between the packages. The
   prose check and the commit message check come from the `@jasonsdevspace/prose-check` package, run
