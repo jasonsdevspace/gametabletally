@@ -198,4 +198,7 @@ test('draws the bids two to a row while a hand is played, and one to a row with 
     expect(await rows()).toEqual([1, 1, 1]);
     expect(await broken()).toEqual([]);
     expect(await sidewaysScroll(page)).toBe(0);
+    // The app's column grows with the text, so a wide screen has room for two again, never three.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(rows).toEqual([2, 1]);
 });
