@@ -58,7 +58,7 @@ export const filledDatabase = async ({
     const factory = new IDBFactory();
     const store = await openStore(factory);
     for (const one of players) await store.savePlayer(one);
-    for (const game of games) await store.saveGame(game);
+    for (const game of games) await store.saveGame(game, null);
     await fill?.(store);
     store.close();
     return { factory, open: () => openStore(factory) };

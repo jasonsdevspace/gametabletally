@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { listOf } from '../joined-names.js';
 import { movedHere, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, isChanging, type Play, ROUND_OPEN } from '../play/play.js';
+import { type GameInPlay, isChanging, isMoved, type Play, ROUND_OPEN } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
 import { refusalOf } from '../store/store.js';
 import { useTell } from './frame-places.js';
@@ -234,6 +234,8 @@ export const GameTables = ({
             }
             navigate(changingRoundOf(id, index, from), { replace: true });
         } catch (error: unknown) {
+            // The frame has said that the game changed in another tab.
+            if (isMoved(error)) return;
             const round = `Round ${String(index + 1)}`;
             const open = `round ${String((draft?.index ?? 0) + 1)}`;
             tell(

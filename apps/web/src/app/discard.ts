@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { Play } from '../play/play.js';
+import { isMoved, type Play } from '../play/play.js';
 import { refusalOf } from '../store/store.js';
 import { useTell } from './frame-places.js';
 import { useSummary } from './summary.js';
@@ -16,8 +16,9 @@ const discardsRunning = new WeakSet<Play>();
  * Discards a game at once, or deletes a finished one, with the frame's toast offering Undo, as the
  * app does in place of asking first, and resolves to whether it did, beside the id of the game
  * being taken away, or null. Where it could not, the toast says why, ahead of an Undo it still
- * offers. The game is named by its name, and by the day it was played where that is given, and the
- * same words say it is back once Undo puts it back. A tap while an Undo or any discard of the
+ * offers, and of a game changed in another tab the frame has said so already. The game is named by
+ * its name, and by the day it was played where that is given, and the same words say it is back
+ * once Undo puts it back. A tap while an Undo or any discard of the
  * model's is under way is ignored, so a discard of another game never runs beside one, and the
  * button that discards is design-kit's busy button while its discard runs, so a double tap
  * discards once.
@@ -32,14 +33,15 @@ export const useDiscard = (
     const [discarding, setDiscarding] = useState<string | null>(null);
     const discard = useCallback(
         async (id: string, gameName: string, day?: string) => {
-            if (discardsRunning.has(play) || summary.undoing()) return false;
+            if (discardsRunning.has(play) || summary.ignoring()) return false;
             discardsRunning.add(play);
             setDiscarding(id);
             tell('');
             try {
                 await summary.holdUndo(() => play.discard(id));
             } catch (error: unknown) {
-                tell(refusalOf(error) ?? `The game could not be ${done}. Try again.`);
+                if (!isMoved(error))
+                    tell(refusalOf(error) ?? `The game could not be ${done}. Try again.`);
                 return false;
             } finally {
                 discardsRunning.delete(play);

@@ -1,18 +1,28 @@
 import type { Problem } from '@gametabletally/scoring';
 import { IDBFactory } from 'fake-indexeddb';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SavedGame } from '../store/format.js';
 import { openStore } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
-import { answered, noWakeLock, wakeLockBrowser } from './awake.testing.js';
+import { answered, noWakeLock, setShown, wakeLockBrowser } from './awake.testing.js';
 import { Flip7Keys, handOf, lineOf, refusalWords } from './flip7-round.js';
+import { NOT_KEPT } from './games-provider.js';
 import { GameScreen } from './GameScreen.js';
+import { GONE } from './opened-game.js';
 import { act, appLine, fireEvent, render, screen, waitFor } from './render.testing.js';
 import { busyWordsOf, canSkip, comesAfter, floorWords, outWords } from './round.js';
-import { filledDatabase, playersNamed, savedGame } from './saved-games.testing.js';
+import { filledDatabase, hand, playersNamed, savedGame } from './saved-games.testing.js';
 import { heard } from './status.testing.js';
+import {
+    changeElsewhere,
+    discardElsewhere,
+    heardFromNow,
+    heldClock,
+    storedNow,
+    toastNow,
+} from './two-tabs.testing.js';
 
 /* The game in play in the app's frame, over a database in memory, and the words it draws. */
 
@@ -68,9 +78,9 @@ describe('the words a round says while it moves on', () => {
             const opened = await database.open();
             return {
                 ...opened,
-                saveGame: async (game: SavedGame) => {
+                saveGame: async (game: SavedGame, over: string | null) => {
                     if (hold) await held;
-                    return opened.saveGame(game);
+                    return opened.saveGame(game, over);
                 },
             };
         };
@@ -544,5 +554,227 @@ describe('the card grids, one stop each', () => {
         await heard(appLine(), 'Ben is next.');
         expect(screen.getByRole('button', { name: '0' })).toHaveAttribute('tabindex', '0');
         expect(stops('Number cards')).toBe(1);
+    });
+});
+
+describe('a game changed in another tab', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        noWakeLock();
+    });
+
+    const at = (player: string, entries: Record<string, unknown> = {}, index = 0) => ({
+        index,
+        round: { entries, out: [] },
+        step: { part: 'entry', player } as const,
+    });
+    const card = (name: string) => screen.getByRole('button', { name });
+    /** Presses a button with focus on it, as a keyboard does. */
+    const pressOn = (name: string | RegExp) => {
+        const button = screen.getByRole('button', { name });
+        button.focus();
+        fireEvent.click(button);
+        return button;
+    };
+    /** Lets every save, read, draw and move of focus under way land. */
+    const rest = (time = 60) => act(() => new Promise((resolve) => setTimeout(resolve, time)));
+    const unlock = async () => {
+        setShown(false);
+        setShown(true);
+        await rest();
+    };
+
+    it('changes nothing on the page as a phone with one tab is unlocked, and takes the next tap', async () => {
+        await draw();
+        const key = pressOn('7');
+        // The words said so far leave the status line first.
+        await rest(3500);
+        const changes: MutationRecord[] = [];
+        const watch = new MutationObserver((seen) => changes.push(...seen));
+        watch.observe(document.body, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            characterData: true,
+        });
+        await unlock();
+        expect(changes).toEqual([]);
+        watch.disconnect();
+        expect(key).toHaveFocus();
+        expect(key).toHaveAttribute('aria-pressed', 'true');
+        // Nor is the next tap ignored.
+        press('9');
+        await rest();
+        expect(card('9')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('says a refused tap in the toast, lets the old hand go and keeps focus on the key', async () => {
+        const { open } = await draw();
+        const newer = await changeElsewhere(open, () => ({
+            draft: at('ann', { ann: hand([3]) }),
+        }));
+        const key = pressOn('7');
+        await waitFor(() => {
+            expect(toastNow()).toBe(NOT_KEPT);
+        });
+        await rest();
+        expect(key).toHaveAttribute('aria-pressed', 'false');
+        expect(card('3')).toHaveAttribute('aria-pressed', 'true');
+        expect(key).toHaveFocus();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+        expect(await storedNow(open)).toEqual(newer);
+    });
+
+    it('keeps more cards tapped straight after a refused one in no hand', async () => {
+        const later = heldClock();
+        const { open } = await draw();
+        const newer = await changeElsewhere(open, () => ({ draft: at('ben', { ann: hand([3]) }) }));
+        for (const name of ['7', '9', '11']) {
+            fireEvent.click(card(name));
+            await rest();
+        }
+        expect(screen.getByRole('button', { name: 'Next: Cat' })).toBeInTheDocument();
+        for (const name of ['7', '9', '11'])
+            expect(card(name)).toHaveAttribute('aria-pressed', 'false');
+        for (const name of ['Next: Cat', 'Skip Ben this round', 'Discard the game']) {
+            press(name);
+            await rest();
+        }
+        expect(await storedNow(open)).toEqual(newer);
+        expect(toastNow()).toBe(NOT_KEPT);
+        later();
+        fireEvent.click(card('9'));
+        await rest();
+        expect((await storedNow(open))?.draft?.round).toMatchObject({
+            entries: { ann: hand([3]), ben: hand([9]) },
+        });
+        // The words outlast the next card, and no key moves as they go.
+        expect(toastNow()).toBe(NOT_KEPT);
+    });
+
+    it("shows the same player's hand as the other tab left it once shown again, and says nothing", async () => {
+        const later = heldClock();
+        const { open } = await draw();
+        press('7');
+        await rest();
+        const newer = await changeElsewhere(open, () => ({
+            draft: at('ann', { ann: hand([11]) }),
+        }));
+        await unlock();
+        expect(card('11')).toHaveAttribute('aria-pressed', 'true');
+        expect(card('7')).toHaveAttribute('aria-pressed', 'false');
+        expect(toastNow()).toBe('');
+        // A tap on its way as the hand changed was meant for the one before.
+        press('9');
+        await rest();
+        expect(await storedNow(open)).toEqual(newer);
+        later();
+        press('9');
+        await rest();
+        expect((await storedNow(open))?.draft?.round).toMatchObject({
+            entries: { ann: hand([9, 11]) },
+        });
+    });
+
+    it('saves no round where its last entry was pressed over a newer copy', async () => {
+        const entries = { ann: hand([1]), ben: hand([2]) };
+        const { open } = await draw(flip7(at('cat', entries)));
+        const newer = await changeElsewhere(open, () => ({
+            draft: at('cat', { ...entries, cat: hand([4]) }),
+        }));
+        pressOn('Save the round');
+        await rest();
+        expect(await storedNow(open)).toEqual(newer);
+        expect(toastNow()).toBe(NOT_KEPT);
+    });
+
+    it('takes no round from a skip that would have finished it, and asks for no move of focus', async () => {
+        const entries = { ann: hand([1]), ben: hand([2]) };
+        const { open } = await draw(flip7(at('cat', entries)));
+        const newer = await changeElsewhere(open, () => ({
+            draft: at('cat', { ...entries, ann: hand([5]) }),
+        }));
+        const skip = pressOn('Skip Cat and finish the round');
+        const said = heardFromNow();
+        await rest(800);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(skip).toHaveFocus();
+        expect(said.join(' ')).not.toContain('is out of round');
+    });
+
+    it('sends focus to the main region and says why, once, as the game is gone', async () => {
+        const { open } = await draw();
+        await discardElsewhere(open);
+        const said = heardFromNow();
+        pressOn('7');
+        expect(await screen.findByText(GONE, { selector: 'p' })).toBeVisible();
+        await waitFor(() => {
+            expect(screen.getByRole('main')).toHaveFocus();
+        });
+        await rest(800);
+        expect(said.filter((words) => words === GONE)).toHaveLength(1);
+        expect(toastNow()).toBe('');
+        expect(await storedNow(open)).toBeNull();
+    });
+
+    it.each([
+        ['a skip', 'Skip Ann this round', AT_ANN],
+        ['a put back', 'Put Cat back', { ...AT_ANN, round: { entries: {}, out: ['cat'] } }],
+        ['a discard', 'Discard the game', AT_ANN],
+    ])('says only that the game is gone after %s in it', async (_, name, draft) => {
+        const { open } = await draw(flip7(draft));
+        await rest(800);
+        await discardElsewhere(open);
+        const said = heardFromNow();
+        pressOn(name);
+        await rest(800);
+        expect(said).toEqual([GONE]);
+        expect(toastNow()).toBe('');
+    });
+
+    it('starts the moment again with each press ignored in it', async () => {
+        const later = heldClock();
+        const { open } = await draw();
+        const newer = await changeElsewhere(open, () => ({ draft: at('ben', { ann: hand([3]) }) }));
+        for (const name of ['7', '9', '11']) {
+            fireEvent.click(card(name));
+            await rest();
+            later(600);
+        }
+        expect(await storedNow(open)).toEqual(newer);
+    });
+
+    it('takes an Undo off the toast as a newer copy lands', async () => {
+        const { open } = await draw();
+        press('7');
+        await rest();
+        press('Next: Ben');
+        await screen.findByRole('button', { name: 'Undo' });
+        await rest();
+        await changeElsewhere(open, () => ({ draft: at('cat', { ann: hand([7]) }) }));
+        await unlock();
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+        expect(toastNow()).toBe('');
+    });
+
+    it('says an Undo could not put back a game changed since', async () => {
+        const { open } = await draw();
+        press('7');
+        await rest();
+        press('Next: Ben');
+        const undo = await screen.findByRole('button', { name: 'Undo' });
+        await rest();
+        const newer = await changeElsewhere(open, () => ({
+            draft: at('cat', { ann: hand([7]) }),
+        }));
+        fireEvent.click(undo);
+        await waitFor(() => {
+            expect(toastNow()).toBe(
+                'This could not be put back, since the game changed in another tab or the installed app.'
+            );
+        });
+        expect(await storedNow(open)).toEqual(newer);
+        expect(screen.getByRole('button', { name: 'Skip Cat this round' })).toBeInTheDocument();
     });
 });

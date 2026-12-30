@@ -440,7 +440,7 @@ const problemFor = (preview: ReturnType<typeof previewWith>, index: number, play
  */
 const useEntry = (game: GameWithDraft, player: string) => {
     const { draft } = game;
-    const turn = `${String(draft.index)}|${player}`;
+    const turn = `${String(draft.index)}|${player}|${String(game.taken)}`;
     const fresh = () => {
         const input = inputOf(draft.round.entries[player]);
         return { turn, input, taken: heldOf(entryOf(input)) };
@@ -628,9 +628,14 @@ export const SkyjoEnder = ({
     const playing = playingIn(game.saved.players, draft.round);
     const out = draft.round.out;
     const kept = draft.round['ender'];
-    const [chosen, setChosen] = useState<string | null>(
-        typeof kept === 'string' && playing.includes(kept) ? kept : null
-    );
+    // Another tab's copy of the round brings its own choice, in the place of the one made here.
+    const { taken } = game;
+    const fresh = {
+        taken,
+        chosen: typeof kept === 'string' && playing.includes(kept) ? kept : null,
+    };
+    const [choice, setChoice] = useState(fresh);
+    const { chosen } = choice.taken === taken ? choice : fresh;
     const actionsOf = useRound({ play, game, names, summary, lineOf: skyjoLines(names) });
     const { busy, changing, say } = actionsOf;
     const focusAfterDraw = useFocusAfterDraw();
@@ -664,7 +669,7 @@ export const SkyjoEnder = ({
     const choose = (one: string) => {
         if (actionsOf.held()) return;
         summary.clear();
-        setChosen(one);
+        setChoice({ taken, chosen: one });
         say(outcomeOf(one));
         void play.hold(id, one);
     };

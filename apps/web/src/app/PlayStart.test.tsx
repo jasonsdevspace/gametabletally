@@ -209,7 +209,7 @@ describe('the start screen', () => {
         const hung = await database(true);
         const stuck = async () => {
             const opened = await hung.open();
-            return { ...opened, removeGame: () => new Promise<void>(() => undefined) };
+            return { ...opened, removeGame: () => new Promise<null>(() => undefined) };
         };
         const first = render(<PlayStart open={stuck} />);
         fireEvent.click(

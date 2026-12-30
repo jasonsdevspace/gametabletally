@@ -42,10 +42,10 @@ export const TryAgain = ({
     const say = useStatus();
     const button = useBusy<HTMLButtonElement>();
     const [saving, setSaving] = useState(false);
-    const { error, saved } = game;
+    const { error, saved, taken } = game;
     const again = async () => {
         // A press while one runs is let go by the busy button.
-        if (summary.undoing()) return;
+        if (summary.ignoring()) return;
         summary.clear();
         setSaving(true);
         try {
@@ -53,7 +53,10 @@ export const TryAgain = ({
         } finally {
             setSaving(false);
         }
-        const why = play.snapshot().games.find((one) => one.saved.id === saved.id)?.error ?? null;
+        const kept = play.snapshot().games.find((one) => one.saved.id === saved.id);
+        // Another tab's copy stands there, or the game is gone, so nothing here was saved.
+        if (kept?.taken !== taken) return;
+        const why = kept.error;
         if (why === null) say('The game is saved.');
         // A new reason is read as the alert's words change.
         if (why !== null && why === error) say(why);

@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SavedGame } from '../store/format.js';
 import { AppFrame } from './AppFrame.js';
+import { noWakeLock, setShown } from './awake.testing.js';
+import { NOT_KEPT } from './games-provider.js';
 import { GameScreen } from './GameScreen.js';
+import { GONE } from './opened-game.js';
 import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, savedGame } from './saved-games.testing.js';
 import { heard } from './status.testing.js';
+import { changeElsewhere, discardElsewhere, storedNow, toastNow } from './two-tabs.testing.js';
 import {
     barredBid,
     bidNote,
@@ -760,4 +764,106 @@ describe('a round of Wizard', () => {
 
 afterEach(() => {
     vi.useRealTimers();
+});
+
+describe('a round of Wizard changed in another tab', () => {
+    afterEach(noWakeLock);
+
+    const ANN = { part: 'bid', player: 'ann' } as const;
+    const TWO = [
+        saved({ ann: [1, 1], ben: [0, 0], cat: [0, 0] }),
+        saved({ ann: [2, 2], ben: [0, 0], cat: [1, 0] }),
+    ];
+    const pause = (time = 60) => act(() => new Promise((resolve) => setTimeout(resolve, time)));
+    const pressOn = (name: string | RegExp) => {
+        const button = screen.getByRole('button', { name });
+        button.focus();
+        fireEvent.click(button);
+        return button;
+    };
+
+    it('starts the counts again from the copy the other tab left, over one set here', async () => {
+        const { open } = await draw(wizard(at(ANN, {}, 2), TWO));
+        setCount('bid-ann', 1);
+        await waitFor(async () => {
+            expect((await storedNow(open))?.draft?.round).toMatchObject({
+                entries: { ann: { bid: 1 } },
+            });
+        });
+        await changeElsewhere(open, () => ({
+            draft: at(ANN, { entries: { ann: { bid: 3 }, ben: { bid: 2 } } }, 2),
+        }));
+        setShown(false);
+        setShown(true);
+        await waitFor(() => {
+            expect(count('bid-ann')).toHaveValue(3);
+        });
+        expect(count('bid-ben')).toHaveValue(2);
+        expect(toastNow()).toBe('');
+    });
+
+    it('leaves a newer round at its tricks where a put back was refused', async () => {
+        const { open } = await draw(wizard(at(ANN, { out: ['cat'] })));
+        const newer = await changeElsewhere(open, () => ({
+            draft: at(
+                { part: 'tricks', player: 'ann' },
+                { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } } }
+            ),
+        }));
+        const said = recordLine();
+        pressOn('Put Cat back');
+        await pause(900);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(toastNow()).toBe(NOT_KEPT);
+        expect(said.join(' ')).not.toContain('is back in round');
+    });
+
+    it('takes no press to enter the tricks straight after a newer copy lands', async () => {
+        const bids = (ann: number) => ({
+            draft: at(
+                { part: 'tricks', player: 'ann' },
+                { entries: { ann: { bid: ann }, ben: { bid: 0 }, cat: { bid: 0 } } },
+                2
+            ),
+        });
+        const { open } = await draw(wizard(bids(1).draft, TWO));
+        await changeElsewhere(open, () => bids(2));
+        setShown(false);
+        setShown(true);
+        await pause();
+        fireEvent.click(screen.getByRole('button', { name: /^Enter the tricks/ }));
+        await pause();
+        expect(screen.getByRole('button', { name: /^Enter the tricks/ })).toBeInTheDocument();
+    });
+
+    it('leaves the list of players to skip open, with focus on the press, where a skip was refused', async () => {
+        const { open } = await draw(wizard(at(ANN)));
+        fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
+        const newer = await changeElsewhere(open, () => ({
+            draft: at(ANN, { entries: { ann: { bid: 1 } } }),
+        }));
+        const skip = pressOn('Skip Ben');
+        await pause(200);
+        expect(await storedNow(open)).toEqual(newer);
+        expect(skip).toBeVisible();
+        expect(skip).toHaveFocus();
+    });
+
+    it.each([
+        ['a skip', 'Skip Ben', {}],
+        ['a put back', 'Put Cat back', { out: ['cat'] }],
+        ['Save the bids', 'Save the bids', {}],
+    ])('says only that the game is gone after %s in it', async (_, name, round) => {
+        const { open } = await draw(wizard(at(ANN, round)));
+        const list = screen.queryByRole('button', { name: 'Skip a player this round' });
+        if (list) fireEvent.click(list);
+        await pause(800);
+        await discardElsewhere(open);
+        const said = recordLine();
+        pressOn(name);
+        await pause(900);
+        expect(said).toEqual([GONE]);
+        expect(toastNow()).toBe('');
+        expect(screen.getByRole('main')).toHaveFocus();
+    });
 });

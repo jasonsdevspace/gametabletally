@@ -146,6 +146,30 @@ const names = (row: unknown, id: string): boolean =>
 export const byAdded = (first: SavedPlayer, second: SavedPlayer): number =>
     compareInstants(first.added, second.added);
 
+/** What is stored of a game where a tab meant to replace another copy, or null for no game. */
+export interface Standing {
+    readonly stored: SavedGame | null;
+}
+
+/**
+ * Writes over a game only where the copy stored is the one last changed at `over`, or where none is
+ * and `over` is null. It reads and writes in the transaction given, so no other tab saves between
+ * the two. Where another copy stands there it writes nothing, and resolves to what is stored.
+ */
+const writeOver = async (
+    transaction: IDBTransaction,
+    id: string,
+    over: string | null,
+    write: (records: IDBObjectStore) => IDBRequest
+): Promise<Standing | null> => {
+    const records = transaction.objectStore(GAMES);
+    const row: unknown = await settled<unknown>(records.get(id));
+    const stored = readGame(row);
+    if ((stored?.changed ?? null) !== over) return { stored };
+    await settled(write(records));
+    return null;
+};
+
 const lastChangedFirst = (first: SavedGame, second: SavedGame): number =>
     compareInstants(second.changed, first.changed);
 
@@ -171,10 +195,13 @@ export interface Store {
     readonly game: (id: string) => Promise<SavedGame | null>;
     /**
      * Saves a game as it stands, which is how each entry is kept. One that is not a game is
-     * refused and nothing is saved.
+     * refused and nothing is saved. `over` is when the copy it replaces was changed, or null for a
+     * game with no copy here. Where another copy is stored, nothing is saved and it resolves to
+     * that copy, and otherwise to null.
      */
-    readonly saveGame: (game: SavedGame) => Promise<void>;
-    readonly removeGame: (id: string) => Promise<void>;
+    readonly saveGame: (game: SavedGame, over: string | null) => Promise<Standing | null>;
+    /** Removes a game, and only the copy changed at `over`, as a save replaces only that one. */
+    readonly removeGame: (id: string, over: string | null) => Promise<Standing | null>;
     /**
      * How many records in the database are not a player or a game, and so are shown nowhere and
      * left out of an exported file. Above zero, a page should say a backup is not whole.
@@ -230,16 +257,16 @@ const storeOver = (database: IDBDatabase): Store => {
                 const row: unknown = await settled<unknown>(transaction.objectStore(GAMES).get(id));
                 return readGame(row);
             }),
-        saveGame: async (game) => {
+        saveGame: async (game, over) => {
             if (readGame(game) === null)
                 throw new Error('This is not a game, so it was not saved.');
-            await within(database, [GAMES], 'readwrite', (transaction) =>
-                settled(transaction.objectStore(GAMES).put(game))
+            return within(database, [GAMES], 'readwrite', (transaction) =>
+                writeOver(transaction, game.id, over, (records) => records.put(game))
             );
         },
-        removeGame: (id) =>
+        removeGame: (id, over) =>
             within(database, [GAMES], 'readwrite', (transaction) =>
-                settled(transaction.objectStore(GAMES).delete(id))
+                writeOver(transaction, id, over, (records) => records.delete(id))
             ),
         damaged: () =>
             within(database, [PLAYERS, GAMES], 'readonly', async (transaction) => {

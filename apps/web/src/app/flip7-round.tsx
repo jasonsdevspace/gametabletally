@@ -246,7 +246,7 @@ export const Flip7Round = ({
         (one) => one.round === draft.index && one.player === player
     );
     const why = problem ? refusalWords(problem) : '';
-    const turn = `${String(draft.index)}|${player}`;
+    const turn = `${String(draft.index)}|${player}|${String(game.taken)}`;
     // The hand as tapped, which runs ahead of what is kept while a save takes, so two taps made at
     // once both count, and the round's last score the rules took, which the header keeps showing
     // while a hand is refused, so a refusal never reads as a total of nothing. Both start again

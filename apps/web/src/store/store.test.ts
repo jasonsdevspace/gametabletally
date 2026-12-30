@@ -86,7 +86,7 @@ describe('players', () => {
     it('keeps a removed player who has played, marked as removed, so their games say who played', async () => {
         const store = await openStore(new IDBFactory());
         for (const each of [ANN, BEN, CAT]) await store.savePlayer(each);
-        await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
+        await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
         await store.removePlayer('p-ann');
         expect(await store.players()).toEqual([{ ...ANN, removed: true }, BEN, CAT]);
         expect((await store.game('g-1'))?.players).toContain('p-ann');
@@ -104,8 +104,11 @@ describe('games', () => {
     it('keeps a game after each entry, and has it when the database is opened again', async () => {
         const factory = new IDBFactory();
         const first = await openStore(factory);
-        await first.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
-        await first.saveGame(game('g-1', [FIRST, SECOND], '2026-11-01T10:30:00Z'));
+        await first.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
+        await first.saveGame(
+            game('g-1', [FIRST, SECOND], '2026-11-01T10:30:00Z'),
+            '2026-11-01T10:20:00Z'
+        );
         first.close();
 
         const second = await openStore(factory);
@@ -118,7 +121,7 @@ describe('games', () => {
         const factory = new IDBFactory();
         const open = { entries: { 'p-ann': hand([12]) } };
         const first = await openStore(factory);
-        await first.saveGame(game('g-1', [FIRST, open], '2026-11-01T10:25:00Z'));
+        await first.saveGame(game('g-1', [FIRST, open], '2026-11-01T10:25:00Z'), null);
         first.close();
 
         const saved = await (await openStore(factory)).game('g-1');
@@ -134,7 +137,7 @@ describe('games', () => {
         const played = game('g-1', [FIRST, SECOND], '2026-11-01T10:30:00Z');
         const before = score(toScoreInput(played));
         const first = await openStore(factory);
-        await first.saveGame(played);
+        await first.saveGame(played, null);
         first.close();
 
         const saved = await (await openStore(factory)).game('g-1');
@@ -145,15 +148,50 @@ describe('games', () => {
 
     it('lists games with the last changed first', async () => {
         const store = await openStore(new IDBFactory());
-        await store.saveGame(game('g-old', [FIRST], '2026-11-01T10:20:00Z'));
-        await store.saveGame(game('g-new', [FIRST], '2026-11-03T10:20:00Z'));
+        await store.saveGame(game('g-old', [FIRST], '2026-11-01T10:20:00Z'), null);
+        await store.saveGame(game('g-new', [FIRST], '2026-11-03T10:20:00Z'), null);
         expect((await store.games()).map(({ id }) => id)).toEqual(['g-new', 'g-old']);
+    });
+
+    it('writes nothing over another copy than the one named, and gives the copy that is stored', async () => {
+        const store = await openStore(new IDBFactory());
+        const [first, second] = ['2026-11-01T10:20:00Z', '2026-11-01T10:30:00Z'];
+        const newer = game('g-1', [FIRST, SECOND], second);
+        const late = game('g-1', [], '2026-11-01T10:40:00Z');
+        // None is stored, so nothing stands to be replaced or removed.
+        expect(await store.saveGame(newer, first)).toEqual({ stored: null });
+        expect(await store.removeGame('g-1', first)).toEqual({ stored: null });
+        expect(await store.games()).toEqual([]);
+
+        expect(await store.saveGame(game('g-1', [FIRST], first), null)).toBeNull();
+        expect(await store.saveGame(newer, first)).toBeNull();
+        for (const over of [first, null]) {
+            expect(await store.saveGame(late, over)).toEqual({ stored: newer });
+            expect(await store.removeGame('g-1', over)).toEqual({ stored: newer });
+        }
+        expect(await store.game('g-1')).toEqual(newer);
+        expect(await store.removeGame('g-1', second)).toBeNull();
+        expect(await store.game('g-1')).toBeNull();
+    });
+
+    it('writes one of two saves made at once over the same copy', async () => {
+        const factory = new IDBFactory();
+        const [one, other] = [await openStore(factory), await openStore(factory)];
+        const over = '2026-11-01T10:20:00Z';
+        await one.saveGame(game('g-1', [], over), null);
+        const kept = game('g-1', [FIRST], '2026-11-01T10:30:00Z');
+        const late = game('g-1', [SECOND], '2026-11-01T10:30:01Z');
+        expect(await Promise.all([one.saveGame(kept, over), other.saveGame(late, over)])).toEqual([
+            null,
+            { stored: kept },
+        ]);
+        expect(await one.game('g-1')).toEqual(kept);
     });
 
     it('removes a game, and says there is none when asked for it', async () => {
         const store = await openStore(new IDBFactory());
-        await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
-        await store.removeGame('g-1');
+        await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
+        await store.removeGame('g-1', '2026-11-01T10:20:00Z');
         expect(await store.game('g-1')).toBeNull();
         expect(await store.games()).toEqual([]);
     });
@@ -170,8 +208,8 @@ describe('export and import', () => {
     const filled = async () => {
         const store = await openStore(new IDBFactory());
         for (const each of [ANN, BEN, CAT]) await store.savePlayer(each);
-        await store.saveGame(game('g-1', [FIRST, SECOND], '2026-11-01T10:30:00Z'));
-        await store.saveGame(game('g-2', [FIRST], '2026-11-02T10:30:00Z'));
+        await store.saveGame(game('g-1', [FIRST, SECOND], '2026-11-01T10:30:00Z'), null);
+        await store.saveGame(game('g-2', [FIRST], '2026-11-02T10:30:00Z'), null);
         return store;
     };
 
@@ -198,9 +236,9 @@ describe('export and import', () => {
         const file = await (await filled()).exportFile('2026-11-04T09:00:00Z');
         const here = await openStore(new IDBFactory());
         await here.savePlayer({ ...ANN, name: 'Annie' });
-        await here.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
-        await here.saveGame(game('g-2', [FIRST, SECOND], '2026-11-03T08:00:00Z'));
-        await here.saveGame(game('g-3', [FIRST], '2026-11-03T09:00:00Z'));
+        await here.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
+        await here.saveGame(game('g-2', [FIRST, SECOND], '2026-11-03T08:00:00Z'), null);
+        await here.saveGame(game('g-3', [FIRST], '2026-11-03T09:00:00Z'), null);
 
         expect(await here.importFile(file)).toEqual({ players: 2, games: 1 });
         const games = await here.games();
@@ -271,8 +309,10 @@ describe('what the store refuses to save', () => {
     it('refuses a game the reader would not read, and saves nothing', async () => {
         const store = await openStore(new IDBFactory());
         const played = game('g-1', [FIRST], '2026-11-01T10:20:00Z');
-        await expect(store.saveGame({ ...played, rules: 1.5 })).rejects.toThrow(/not a game/);
-        await expect(store.saveGame({ ...played, started: '' })).rejects.toThrow(/not a game/);
+        await expect(store.saveGame({ ...played, rules: 1.5 }, null)).rejects.toThrow(/not a game/);
+        await expect(store.saveGame({ ...played, started: '' }, null)).rejects.toThrow(
+            /not a game/
+        );
         expect(await store.games()).toEqual([]);
         expect(await store.damaged()).toBe(0);
     });
@@ -283,7 +323,7 @@ describe('a record in the database that is not a player or a game', () => {
         const factory = new IDBFactory();
         const store = await openStore(factory);
         for (const each of [ANN, BEN, CAT]) await store.savePlayer(each);
-        await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
+        await store.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
         store.close();
         await plant(factory, 'players', { id: 'p-odd', name: 7 });
         await plant(factory, 'games', { id: 'g-odd', players: ['p-ben'], rounds: 'lost' });
@@ -320,7 +360,7 @@ describe('a record in the database that is not a player or a game', () => {
 describe('a merge by the time each copy was changed', () => {
     it('keeps the later moment, however finely each copy wrote its time', async () => {
         const here = await openStore(new IDBFactory());
-        await here.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
+        await here.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
         const file: SavedFile = {
             format: FORMAT,
             version: FORMAT_VERSION,
@@ -335,7 +375,7 @@ describe('a merge by the time each copy was changed', () => {
 
     it('keeps the copy on the phone when the two were changed at the same moment', async () => {
         const here = await openStore(new IDBFactory());
-        await here.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'));
+        await here.saveGame(game('g-1', [FIRST], '2026-11-01T10:20:00Z'), null);
         const file: SavedFile = {
             format: FORMAT,
             version: FORMAT_VERSION,

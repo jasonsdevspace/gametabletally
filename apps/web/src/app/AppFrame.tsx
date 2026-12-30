@@ -7,8 +7,8 @@ import { fromHistory, hrefOf, type RouteName, type Section, SECTION_OF } from '.
 import { TallyMark } from '../website/Website.js';
 import { AwakeProvider, useAwakeHolder } from './awake.js';
 import { BarContext, DockContext, type Tell, TellContext, ToastContext } from './frame-places.js';
+import { GamesProvider } from './games-provider.js';
 import { Icon } from './icon.js';
-import { GamesProvider } from './opened-game.js';
 import { attachToldToast } from './told-toast.js';
 import { useUpdateOffer } from './update-offer.js';
 

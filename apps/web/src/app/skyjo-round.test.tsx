@@ -1,10 +1,11 @@
 import type { Problem } from '@gametabletally/scoring';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import type { SavedGame } from '../store/format.js';
 import { AppFrame } from './AppFrame.js';
+import { noWakeLock, setShown } from './awake.testing.js';
 import { GameScreen } from './GameScreen.js';
-import { appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, savedGame } from './saved-games.testing.js';
 import {
     entryOf,
@@ -16,6 +17,7 @@ import {
     skyjoRefusalWords,
 } from './skyjo-round.js';
 import { heard } from './status.testing.js';
+import { changeElsewhere, storedNow, toastNow } from './two-tabs.testing.js';
 
 /* A round of Skyjo in the app's frame, over a database in memory, and the words it draws. */
 
@@ -472,5 +474,49 @@ describe('a round of Skyjo', () => {
                 'Round 1 saved. Ann 30, ended the round. Ben 40. Cat out of the round.'
             );
         });
+    });
+});
+
+describe('a round of Skyjo changed in another tab', () => {
+    afterEach(noWakeLock);
+
+    const unlock = async () => {
+        setShown(false);
+        setShown(true);
+        await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    };
+    const digits = () => document.querySelector('.gtt-digits');
+
+    it("shows the same player's total as the other tab left it once shown again", async () => {
+        const ann = { part: 'entry', player: 'ann' } as const;
+        const { open } = await draw(skyjo(at(ann)));
+        await screen.findByRole('toolbar', { name: 'Number pad' });
+        fireEvent.click(key('5'));
+        await waitFor(async () => {
+            expect((await storedNow(open))?.draft?.round).toMatchObject({
+                entries: { ann: { total: 5 } },
+            });
+        });
+        expect(digits()).toHaveTextContent('5');
+        await changeElsewhere(open, () => ({
+            draft: at(ann, { entries: { ann: { total: 31 } } }),
+        }));
+        await unlock();
+        expect(digits()).toHaveTextContent('31');
+        expect(toastNow()).toBe('');
+    });
+
+    it('shows who ended the round as the other tab left it once shown again', async () => {
+        const round = { entries: { ann: { total: 5 }, ben: { total: 6 }, cat: { total: 7 } } };
+        const ender = { part: 'ender', player: null } as const;
+        const { open } = await draw(skyjo(at(ender, round)));
+        fireEvent.click(await screen.findByRole('radio', { name: /Ann/ }));
+        await waitFor(async () => {
+            expect((await storedNow(open))?.draft?.round).toMatchObject({ ender: 'ann' });
+        });
+        await changeElsewhere(open, () => ({ draft: at(ender, { ...round, ender: 'cat' }) }));
+        await unlock();
+        expect(screen.getByRole('radio', { name: /Cat/ })).toBeChecked();
+        expect(screen.getByRole('radio', { name: /Ann/ })).not.toBeChecked();
     });
 });

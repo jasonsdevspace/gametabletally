@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 
 import type { Play } from '../play/play.js';
 import type { Store } from '../store/store.js';
-import { GamesProvider, WithGames, WithOpenedGame } from './opened-game.js';
+import { GamesProvider } from './games-provider.js';
+import { WithGames, WithOpenedGame } from './opened-game.js';
 import { act, render, screen, waitFor } from './render.testing.js';
 import { filledDatabase, savedGame } from './saved-games.testing.js';
 
@@ -27,10 +28,11 @@ it('lets the database go only once a tap still being written when the screen is 
         const store = await database.open();
         return {
             ...store,
-            saveGame: async (game) => {
+            saveGame: async (game, over) => {
                 await gate;
-                await store.saveGame(game);
+                const standing = await store.saveGame(game, over);
                 events.push('saved');
+                return standing;
             },
             close: () => {
                 events.push('closed');

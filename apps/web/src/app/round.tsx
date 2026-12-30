@@ -327,18 +327,30 @@ export const useRound = ({
         });
     };
 
-    /** Whether a tap would land in whichever step a change under way reaches. */
-    const held = () => busy || summary.undoing();
+    /**
+     * Whether a tap would land in whichever step a change under way reaches, or in a copy of the
+     * game another tab saved, which has only just taken the place of the one tapped.
+     */
+    const held = () => busy || summary.ignoring();
 
     /**
-     * Whether the store refused the last change, which the game keeps all the same, so what a press
-     * takes off the screen goes as it would have and focus follows it. The dock's alert says why
-     * as it comes. One already up with the same words is not read again, so those are said here.
-     * A change that closed the round took its buttons off the screen, and focus with them.
+     * Whether another tab's copy of the game has taken the place of the one a press was made on, or
+     * the game is gone, so nothing the press asked for was kept and nothing more of it is done.
+     */
+    const moved = (): boolean => keptOf(play, id)?.taken !== game.taken;
+
+    /**
+     * Whether the last change came to nothing or the store refused it. The frame says of one that
+     * another tab got ahead of, and the screen sees to focus. One the store refused the game keeps
+     * all the same, so what a press takes off the screen goes as it would have and focus follows
+     * it. The dock's alert says why as it comes. One already up with the same words is not read
+     * again, so those are said here. A change that closed the round took its buttons off the
+     * screen, and focus with them.
      */
     const unsaved = (): boolean => {
         const kept = keptOf(play, id);
-        if (kept === undefined || kept.error === null) return false;
+        if (kept?.taken !== game.taken) return true;
+        if (kept.error === null) return false;
         if (kept.draft === null || (changing && kept.draft.index !== draft.index))
             moveFocus('main');
         if (kept.draft !== null && kept.error === game.error) say(kept.error);
@@ -401,7 +413,7 @@ export const useRound = ({
      */
     const next = async (value: unknown, refusal: (problem: Problem) => string) => {
         // A second press while this one runs is let go by the dock's busy button.
-        if (summary.undoing()) return;
+        if (summary.ignoring()) return;
         // Moving on begins the next entry, so the last summary and its Undo go before it does.
         summary.clear();
         setBusy(true);
@@ -410,7 +422,8 @@ export const useRound = ({
             const step = draft.step;
             if (stepAfter(game, value) === null) {
                 await play.hold(id, value);
-                await saveRound(refusal);
+                // Another tab's round, where one stands there now, was not asked to be saved.
+                if (!moved()) await saveRound(refusal);
                 return;
             }
             await play.enter(id, value);
@@ -470,6 +483,7 @@ export const useRound = ({
                 // it, so they are taken out and the round asks for what it still needs.
             }
             await play.setOut(id, without);
+            if (moved()) return;
             if (!unsaved()) say(`${skipWords(name, draft.index, before)}${nextWords(player)}`);
             // Focus stays on the skip, which names the next player, unless no one else can be
             // skipped, when it goes to the way to put this player back.
@@ -529,6 +543,7 @@ export const useRound = ({
         try {
             const rest = draft.round.out.filter((one) => one !== who);
             await play.setOut(id, rest);
+            if (moved()) return;
             if (!unsaved() && !quiet) say(`${backWords(player, who, rest)}${nextWords(turn)}`);
             if (move) focusAfterDraw(focusAfterBack(rest));
         } catch (error: unknown) {
@@ -555,7 +570,7 @@ export const useRound = ({
         try {
             await work();
             // A save of the round says for itself why it was not made, the rules' reason included.
-            return says ? keptOf(play, id)?.error === null : !unsaved();
+            return says ? !moved() && keptOf(play, id)?.error === null : !unsaved();
         } catch (error: unknown) {
             say(refusalOf(error) ?? failed);
             return false;
@@ -577,6 +592,7 @@ export const useRound = ({
         moving,
         say,
         held,
+        moved,
         cancel,
         saveRound,
         next,
