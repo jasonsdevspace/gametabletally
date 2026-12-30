@@ -279,7 +279,6 @@ export const NewGame = ({
     /** Seats a player after the ones seated, `taken` of them, which a late answer passes. */
     const seat = (player: SavedPlayer, taken = seats.length) => {
         setSeats((before) => [...before, player.id]);
-        setRefused('');
         say(`${player.name} takes seat ${taken + 1}.`);
     };
 
@@ -344,12 +343,14 @@ export const NewGame = ({
         if (seatedNow.includes(player.id)) return `${player.name} has a seat already.`;
         setPlayers((before) => [...before.filter(({ id }) => id !== player.id), player]);
         seat(player, seatedNow.length);
+        setRefused('');
         return null;
     };
 
     const start = async () => {
         if (!game || why !== null) return;
-        // A name typed and not added would be left out of a game whose seats are fixed once it starts.
+        // A name typed and not added would be left out of a game whose seats are fixed once it
+        // starts.
         const typed = cleanName(nameField.current?.value ?? '');
         if (typed !== '') {
             setRefused(`${typed} is still in the name field. Press Add or clear it first.`);

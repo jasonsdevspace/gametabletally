@@ -525,7 +525,11 @@ describe('the new game screen', () => {
     });
 
     it('starts no game while a name typed is not added, and says so at each press', async () => {
-        const { went } = await draw();
+        const { went } = await draw([
+            player('ann', 'Ann'),
+            player('ben', 'Ben'),
+            player('dan', 'Dan'),
+        ]);
         fireEvent.click(screen.getByRole('button', { name: 'Add Ann' }));
         fireEvent.click(screen.getByRole('button', { name: 'Add Ben' }));
         const field = screen.getByRole('textbox', { name: "A new player's name" });
@@ -548,6 +552,9 @@ describe('the new game screen', () => {
         fireEvent.click(start);
         expect(await alertSaying(words)).not.toBe(first);
         expect(start).toHaveFocus();
+        // A saved player seated leaves them, since the name is still in the field.
+        fireEvent.click(screen.getByRole('button', { name: 'Add Dan' }));
+        await alertSaying(words);
         // The words go as the name is changed, and as it is added.
         type('Cate');
         expect(within(dock).queryByRole('alert')).toBeNull();
@@ -555,7 +562,7 @@ describe('the new game screen', () => {
         await alertSaying('Error: Cate is still in the name field.');
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
         await waitFor(() => {
-            expect(seated()).toEqual(['Ann', 'Ben', 'Cate']);
+            expect(seated()).toEqual(['Ann', 'Ben', 'Dan', 'Cate']);
         });
         expect(within(dock).queryByRole('alert')).toBeNull();
         expect(went).toEqual([]);
