@@ -1,8 +1,14 @@
+import { fileURLToPath } from 'node:url';
+
 import { browserFloor, themeScriptPlugin } from '@jasonsdevspace/design-kit/vite';
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite';
 
 import { SOURCE_CONDITION } from '../../source-condition.js';
+import { releaseOf } from './scripts/release.js';
+
+/** The repository's top folder, whose history the version is read from. */
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
     // The design kit's theme script, put inline at the marker in the page's head, so the theme is
@@ -12,6 +18,8 @@ export default defineConfig({
     // without the packages being built first.
     resolve: { conditions: [SOURCE_CONDITION, ...defaultClientConditions] },
     ssr: { resolve: { conditions: [SOURCE_CONDITION, ...defaultServerConditions] } },
+    // The version Settings shows.
+    define: { __GAME_TABLE_TALLY_RELEASE__: JSON.stringify(releaseOf(ROOT)) },
     build: {
         outDir: 'dist',
         // The kit's floor, which keeps each light-dark() color as it is written.

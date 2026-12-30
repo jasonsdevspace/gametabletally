@@ -7,8 +7,8 @@ import { repositoryFiles } from './repository.mjs';
 /*
  * What the workflows promise that only reading them can hold: every action pinned to the commit
  * it was reviewed at, no checkout that leaves the token in the repository, read access to the
- * repository by default, and the pull request's title and body checked by the shared workflow,
- * called pinned to a commit and handed no secret.
+ * repository by default, the whole history wherever the app is built, and the pull request's title
+ * and body checked by the shared workflow, called pinned to a commit and handed no secret.
  */
 
 /** Every workflow file git holds or would add, by its path. */
@@ -63,6 +63,16 @@ describe('the workflows', () => {
         // A workflow whose jobs only call another workflow runs no steps of its own.
         for (const [path, text] of workflows)
             if (/^ {8}steps:/m.test(text)) expect(text, path).toMatch(/uses: actions\/checkout@/);
+    });
+
+    it('fetch the whole history wherever they build the app, which reads its version there', () => {
+        const checkouts = [...workflows].flatMap(([path, text]) =>
+            stepsOf(text)
+                .filter((step) => /uses: actions\/checkout@/.test(step))
+                .map((step) => ({ path, whole: /^\s+fetch-depth: 0$/m.test(step) }))
+        );
+        expect(checkouts.filter(({ whole }) => !whole)).toEqual([]);
+        expect(checkouts).not.toEqual([]);
     });
 });
 
