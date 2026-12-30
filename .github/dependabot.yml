@@ -80,5 +80,7 @@ updates:
           # this repository's own text and should not hold back the other updates.
           pr-message:
               patterns: ['jasonsdevspace/tooling*']
+          # A major comes in a pull request of its own, since it can need a change to the workflow.
           actions:
               patterns: ['*']
+              update-types: [minor, patch]
