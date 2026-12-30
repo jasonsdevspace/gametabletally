@@ -11,6 +11,7 @@ import {
     type Page,
     sidewaysScroll,
     smallTargets,
+    tabTo,
     test,
 } from './support.js';
 
@@ -82,14 +83,17 @@ test('says how many the game takes beside the start button, tied to it', async (
     await expect(page).toHaveURL(newGameOf('wizard'));
 });
 
-test('reorders the seats by keyboard, keeping focus on the button and saying each new place', async ({
+test('adds players and reorders their seats by keyboard, keeping focus on the button and saying each new place', async ({
     page,
 }) => {
     await fromTheLink(page, 'skyjo');
-    for (const name of ['Ann', 'Ben', 'Cat'])
-        await page.getByRole('button', { name: `Add ${name}` }).click();
+    for (const [at, name] of ['Ann', 'Ben', 'Cat'].entries()) {
+        await tabTo(page, page.getByRole('button', { name: `Add ${name}` }));
+        await page.keyboard.press('Enter');
+        await expect(seated(page)).toHaveCount(at + 1);
+    }
     const down = page.getByRole('button', { name: 'Move Ann down' });
-    await down.focus();
+    await tabTo(page, down, 'Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(seated(page)).toHaveText(['Ben', 'Ann', 'Cat']);
     await expect(down).toBeFocused();

@@ -1,6 +1,6 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
 import { buildGame, openAt, openSaved, playersNamed } from './games.js';
-import { audit, expect, type Page, recordLine, test } from './support.js';
+import { audit, expect, type Page, recordLine, tabTo, test } from './support.js';
 
 /*
  * A game's rule options, as deployed: chosen by keyboard on the screen that starts a game, with the
@@ -13,15 +13,6 @@ const NAMES = ['Ann', 'Ben', 'Cat'];
 
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
 const pad = (page: Page) => page.getByRole('toolbar', { name: 'Number pad' });
-
-/** Presses Tab until the element given has focus, as a keyboard reaches it. */
-const tabTo = async (page: Page, target: ReturnType<Page['getByRole']>) => {
-    for (let press = 0; press < 10; press += 1) {
-        await page.keyboard.press('Tab');
-        if (await target.evaluate((element) => element === document.activeElement)) return;
-    }
-    throw new Error('The field was not reached by Tab.');
-};
 
 test('chooses a lower target by keyboard, plays to it, and names it in the recap and the history', async ({
     page,
