@@ -105,15 +105,15 @@ finished one are saved alike, and whether it is over is worked out from its roun
   go when a newer build asks, and a connection that does not is reported. The answer to asking the
   browser to keep its storage is passed on, a browser that has agreed already is not asked again,
   and whether it has agreed is read without asking it.
-- `apps/web/src/store/format.test.ts` holds a saved game to its fields, with no total among them,
-  holds the readers to each rule a field has, a draft's included, holds the scoring input to the
-  saved rounds and never the draft, and holds the file's reader to refusing a newer file, a record
-  twice and anything that is not a file of saved games.
-- `apps/web/src/play/play.test.ts` plays a game of each kind through the module alone and holds a
-  round half entered to scoring nothing and ending no game. A game opens again at the same round,
-  player and entry, a Wizard round is saved between its bids and its tricks, and a reopened round
-  left without saving changes no saved round. A started game asks the browser to keep the games
-  once it is saved, and one the store refused does not ask.
+- `apps/web/src/store/format.test.ts` holds the readers to each rule a field has, a draft's
+  included, holds the scoring input to the saved rounds and never the draft, and holds the file's
+  reader to refusing a newer file, a record twice and anything that is not a file of saved games.
+- `apps/web/src/play/play.test.ts` plays a game of each kind through the module alone, holds a saved
+  game to its fields, with no total among them, and holds a round half entered to scoring nothing
+  and ending no game. A game opens again at the same round, player and entry, a Wizard round is
+  saved between its bids and its tricks, and a reopened round left without saving changes no saved
+  round. A started game asks the browser to keep the games once it is saved, and one the store
+  refused does not ask.
 - `apps/web/src/website/Backup.test.tsx` saves every game to a file named for the day that the
   reader takes back, restores only what the phone does not hold, says why a refused file was not
   read with nothing changed, and says a file saved now will leave out a record that cannot be read.
