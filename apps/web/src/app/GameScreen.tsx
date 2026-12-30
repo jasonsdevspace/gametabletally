@@ -1,4 +1,4 @@
-import { Button, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
+import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, Suspense, use, useEffect, useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
@@ -45,13 +45,10 @@ const GameActions = ({
     readonly id: string;
     readonly gameName: string;
 }) => {
-    const say = useStatus();
     const [discardGame, discarding] = useDiscard(play);
     const discardButton = useBusy<HTMLButtonElement>();
     const discard = async () => {
-        const done = await discardGame(id, gameName);
-        if (done === true) navigate(hrefOf('play'));
-        else if (done !== null) say(done);
+        if (await discardGame(id, gameName)) navigate(hrefOf('play'));
     };
     return (
         <>

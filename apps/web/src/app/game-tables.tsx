@@ -1,13 +1,14 @@
 import { GAMES, type RoundResult } from '@gametabletally/scoring';
 import { attachTable } from '@jasonsdevspace/design-kit/controls';
-import { Button, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
+import { Button, useFocusAfterDraw } from '@jasonsdevspace/design-kit/react';
 import { useEffect, useRef } from 'react';
 
 import { listOf } from '../joined-names.js';
 import { movedHere, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, type Play, ROUND_OPEN } from '../play/play.js';
+import { type GameInPlay, isChanging, type Play, ROUND_OPEN } from '../play/play.js';
 import { type ChangedFrom, changingRoundOf, roundIn } from '../routes.js';
 import { refusalOf } from '../store/store.js';
+import { useTell } from './frame-places.js';
 import { canEnter, gameNameOf } from './in-play.js';
 import { nameIn } from './player-names.js';
 import { useSummary } from './summary.js';
@@ -183,7 +184,7 @@ export const GameTables = ({
     readonly from: ChangedFrom;
     readonly lead?: boolean;
 }) => {
-    const say = useStatus();
+    const tell = useTell();
     const summary = useSummary(play);
     const { search } = usePlace();
     const arrivedFrom = roundIn(search);
@@ -217,19 +218,30 @@ export const GameTables = ({
 
     /**
      * Opens a saved round on its entry screen, filled with what was entered, to change it, in this
-     * page's place, so the page it goes back to is the one place in the history. A summary from an
-     * earlier save goes first, since its Undo would reach past the round opened.
+     * page's place, so the page it goes back to is the one place in the history. A round already
+     * open to change is gone back to as it stands. A summary from an earlier save goes once the
+     * round is open, since its Undo would reach past it, and stays where the round is refused, with
+     * the reason ahead of it.
      */
     const change = async (index: number) => {
-        summary.clear();
+        const { draft } = game.saved;
+        const changing = isChanging(game.saved, draft);
+        tell('');
         try {
-            await play.reopen(id, index);
+            if (!changing || draft?.index !== index) {
+                await play.reopen(id, index);
+                summary.clear();
+            }
             navigate(changingRoundOf(id, index, from), { replace: true });
         } catch (error: unknown) {
-            say(
-                error instanceof Error && error.message === ROUND_OPEN
-                    ? ROUND_OPEN
-                    : (refusalOf(error) ?? `Round ${String(index + 1)} could not be opened.`)
+            const round = `Round ${String(index + 1)}`;
+            const open = `round ${String((draft?.index ?? 0) + 1)}`;
+            tell(
+                !(error instanceof Error && error.message === ROUND_OPEN)
+                    ? (refusalOf(error) ?? `${round} could not be opened.`)
+                    : changing
+                      ? `Save or cancel the change to ${open} first.`
+                      : `${round} can be changed once ${open} is saved.`
             );
         }
     };

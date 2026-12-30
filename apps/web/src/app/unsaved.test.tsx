@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { NOT_SAVED, ROUND_OPEN } from '../play/play.js';
+import { NOT_SAVED, NOT_STARTED } from '../play/play.js';
 import { FORMAT_VERSION, type SavedDraft, type SavedGame } from '../store/format.js';
 import { REPLACED, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { GameScreen } from './GameScreen.js';
 import { PlayStart } from './PlayStart.js';
-import { act, appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { RecapScreen } from './RecapScreen.js';
+import { act, appLine, fireEvent, render, screen, waitFor } from './render.testing.js';
 import { filledDatabase, hand, savedGame } from './saved-games.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 import { heard } from './status.testing.js';
@@ -42,11 +43,11 @@ const game = (change: Partial<SavedGame>): SavedGame =>
         ...change,
     });
 
-/** A screen over a database that refuses saves while `refusing` holds an error. */
+/** A screen over a database that refuses saves and removals while `refusing` holds an error. */
 const draw = async (
     saved: SavedGame,
     Screen: (props: { open: () => Promise<Store> }) => ReactNode = GameScreen,
-    name: 'game' | 'play' | 'scores' = 'game',
+    name: 'game' | 'play' | 'recap' | 'scores' = 'game',
     search = '?id=g-1'
 ) => {
     window.history.replaceState(null, '', `/${name}/${search}`);
@@ -81,6 +82,10 @@ const draw = async (
                 if (phone.refusing) throw phone.refusing;
                 await real.saveGame(one);
             },
+            removeGame: async (id) => {
+                if (phone.refusing) throw phone.refusing;
+                await real.removeGame(id);
+            },
         };
     };
     render(
@@ -98,7 +103,7 @@ const QUOTA = new DOMException(
 const EMPTY = new DOMException('', 'AbortError');
 
 /** Presses a button as a keyboard does, with focus on it. */
-const press = async (name: string) => {
+const press = async (name: string | RegExp) => {
     const button = await screen.findByRole('button', { name });
     await waitFor(() => {
         expect(button).not.toHaveAttribute('aria-disabled', 'true');
@@ -339,22 +344,90 @@ describe('a change of the bids the phone could not save', () => {
 });
 
 describe('a saved round that cannot be opened from the scores', () => {
-    it('says to finish the round being entered first', async () => {
-        await draw(
-            game({
-                rounds: [ROUND],
-                draft: { ...LAST, index: 1 },
-            }),
+    /** A change to round 2 that differs from the round as it was saved. */
+    const CHANGING: SavedDraft = {
+        index: 1,
+        round: { entries: { ...ROUND.entries, ann: hand([5]) }, out: [] },
+        step: { part: 'entry', player: 'ann' },
+    };
+
+    it.each([
+        ['a new round', { ...LAST, index: 2 }, 'Round 1 can be changed once round 3 is saved.'],
+        ['a change to another round', CHANGING, 'Save or cancel the change to round 2 first.'],
+    ])('shows what comes first where %s holds something', async (_, draft, words) => {
+        await draw(game({ rounds: [ROUND, ROUND], draft }), ScoresScreen, 'scores');
+        await press('Change Round 1');
+        await shownInToast(words);
+        // The toast says its own words, so the screen's line adds none.
+        expect(appLine()).toHaveTextContent(/^$/);
+        expect(window.location.pathname).toBe('/scores/');
+    });
+
+    it('goes back to the round from its own heading while it is being changed', async () => {
+        const phone = await draw(
+            game({ rounds: [ROUND, ROUND], draft: CHANGING }),
             ScoresScreen,
             'scores'
         );
-        const change = await screen.findAllByRole('button', { name: /round 1/i });
-        fireEvent.click(
-            within(change[0]?.parentElement ?? document.body).getAllByRole('button')[0] ??
-                document.body
-        );
-        await heard(appLine(), ROUND_OPEN);
+        await press('Change Round 2');
+        await waitFor(() => {
+            expect(window.location.pathname).toBe('/game/');
+        });
+        expect(window.location.search).toBe('?id=g-1&round=2');
+        expect((await phone.read())?.draft).toEqual(CHANGING);
     });
+});
+
+describe('a game the phone could not take away or start again', () => {
+    const OVER = game({ rounds: [ROUND, ROUND, ROUND], draft: null });
+
+    it.each([
+        [
+            'a discard on the start screen',
+            game({}),
+            PlayStart,
+            'play',
+            /^Discard the game of Flip 7/,
+            'The game could not be discarded. Try again.',
+        ],
+        [
+            'a discard on its own screen',
+            game({}),
+            GameScreen,
+            'game',
+            /^Discard the game$/,
+            'The game could not be discarded. Try again.',
+        ],
+        [
+            'a delete',
+            OVER,
+            RecapScreen,
+            'recap',
+            /^Delete this game$/,
+            'The game could not be deleted. Try again.',
+        ],
+        [
+            'Play again',
+            OVER,
+            RecapScreen,
+            'recap',
+            /^Play again with the same players$/,
+            NOT_STARTED,
+        ],
+    ] as const)(
+        'shows why for %s, each time it is pressed',
+        async (_, one, Screen, name, button, words) => {
+            const phone = await draw(one, Screen, name);
+            phone.refusing = QUOTA;
+            for (const __ of ['once', 'twice']) {
+                await press(button);
+                await shownInToast(words);
+                expect(window.location.pathname).toBe(`/${name}/`);
+            }
+            expect(appLine()).toHaveTextContent(/^$/);
+            expect(await phone.read()).not.toBeNull();
+        }
+    );
 });
 
 describe('a round of Wizard the rules refuse after a save the phone refused', () => {
