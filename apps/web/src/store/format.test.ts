@@ -100,20 +100,23 @@ describe('the saved shape', () => {
         expect(readGame(raw)).toBeNull();
     });
 
-    it('holds no total, so a game is scored from what was entered every time', () => {
-        expect(Object.keys(game).sort()).toEqual(
-            [
-                'changed',
-                'draft',
-                'game',
-                'id',
-                'options',
-                'players',
-                'rounds',
-                'rules',
-                'started',
-            ].sort()
-        );
+    it.each([
+        ['a player', readPlayer, { ...ann, nickname: 'Annie' }, ann],
+        ['a game', readGame, { ...game, totals: { 'p-ann': 38 } }, game],
+        [
+            "a game's draft",
+            readGame,
+            { ...game, draft: { ...game.draft, totals: { 'p-ann': 38 } } },
+            game,
+        ],
+        [
+            "a draft's step",
+            readGame,
+            { ...game, draft: { ...game.draft, step: { ...game.draft?.step, seat: 1 } } },
+            game,
+        ],
+    ])('drops a field the format does not name from %s', (_, read, raw, known) => {
+        expect(read(raw)).toStrictEqual(known);
     });
 
     it('reads a game with no draft, and a draft that reopens a saved round at no step', () => {

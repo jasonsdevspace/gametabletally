@@ -127,43 +127,53 @@ describe('the message workflow', () => {
     });
 });
 
+/** Pull request or event text pasted into a script, where whoever wrote it could run a command. */
+const EVENT_TEXT = /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/;
+
+/** A trigger that hands a run started by a pull request a privileged token. */
+const PRIVILEGED_TRIGGER =
+    /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m;
+
+/**
+ * The scripts of a workflow that have event text pasted into them. A script's own comments are read
+ * too, since GitHub fills text into them before the shell runs, and a new line ends the comment.
+ * The text is read again without its comment lines, since one of YAML's own can cut a script short.
+ */
+const pastedIn = (text: string): string[] =>
+    [text, uncommented(text)].flatMap(runsIn).filter((run) => EVENT_TEXT.test(run));
+
+/** Whether a workflow runs on a privileged trigger. */
+const isPrivileged = (text: string): boolean => PRIVILEGED_TRIGGER.test(uncommented(text));
+
 describe('what reaches a script', () => {
     /** ci.yml's text. */
     const ci = () => workflows.get('.github/workflows/ci.yml') ?? '';
 
     it('passes no pull request or event text into a script, only through env', () => {
-        const pasted = [...workflows].flatMap(([path, text]) =>
-            runsIn(uncommented(text))
-                .filter((run) =>
-                    /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/.test(run)
-                )
-                .map(() => path)
-        );
+        const pasted = [...workflows].flatMap(([path, text]) => pastedIn(text).map(() => path));
         expect(pasted).toEqual([]);
         expect(runsIn(ci()).length).toBeGreaterThan(0);
     });
 
     it('runs on no trigger that hands a pull request a privileged token', () => {
         expect(
-            [...workflows]
-                .filter(([, text]) =>
-                    /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m.test(
-                        uncommented(text)
-                    )
-                )
-                .map(([path]) => path)
+            [...workflows].filter(([, text]) => isPrivileged(text)).map(([path]) => path)
         ).toEqual([]);
     });
 
     it('finds event text in a script however it is written, and a privileged trigger however it is named', () => {
-        const pasted = (yaml: string) =>
-            runsIn(yaml).some((run) =>
-                /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/.test(run)
-            );
+        const pasted = (yaml: string) => pastedIn(yaml).length > 0;
         expect(pasted('      - run: echo "${{ github.event.pull_request.title }}"\n')).toBe(true);
         expect(pasted('      - run: |\n          printf %s "${{ toJSON(github.event) }}"\n')).toBe(
             true
         );
+        expect(pasted('      - run: |\n          # ${{ github.event.pull_request.body }}\n')).toBe(
+            true
+        );
+        // YAML lets a comment stand between a key and its value, however little it is indented.
+        expect(
+            pasted('      - run:\n        # note\n          echo "${{ github.head_ref }}"\n')
+        ).toBe(true);
         expect(
             pasted('      - run: echo start &&\n          echo "${{ github.head_ref }}"\n')
         ).toBe(true);
@@ -183,12 +193,7 @@ describe('what reaches a script', () => {
             'on:\n    - pull_request_target\n',
             'on:\n    workflow_run:\n        workflows: [CI]\n',
         ])
-            expect(
-                /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m.test(
-                    on
-                ),
-                on
-            ).toBe(true);
+            expect(isPrivileged(on), on).toBe(true);
     });
 });
 

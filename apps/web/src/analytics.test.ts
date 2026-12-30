@@ -227,10 +227,11 @@ describe('counting moves between screens', () => {
         expect(track).toHaveBeenCalledTimes(2);
     });
 
-    it('counts nothing on a move before counting has started, or where it never starts', () => {
-        const { track } = tracker();
+    it('counts the page a visit is on once counting starts, after a move made before then', async () => {
+        const { track, load } = tracker();
         navigate('/play/');
-        expect(track).not.toHaveBeenCalled();
+        expect(await countVisits(live, {}, load)).toBe(true);
+        expect(track.mock.calls.map(([name]) => name)).toEqual(['pageview']);
     });
 });
 
@@ -320,10 +321,17 @@ describe('the events counted', () => {
 
     it('counts nothing for a game the app does not know, so nothing typed is ever sent', async () => {
         const { sent, load } = network();
-        await countVisits(live, {}, load);
+        // Made before counting starts, so what is counted waits on the phone, where it can be read.
         countEvent('Game started', 'Alice', live, {});
-        expect(sent).toEqual([]);
-        expect(await kept()).toEqual([]);
+        countEvent('Game started', 'skyjo', live, {});
+        // Events are kept in the order they are made, so one kept for Alice would be first.
+        await vi.waitFor(async () => {
+            expect(await kept()).toEqual([['Game started', 'Skyjo']]);
+        });
+        await countVisits(live, {}, load);
+        await vi.waitFor(() => {
+            expect(sent).toEqual([{ name: 'Game started', props: { game: 'Skyjo' } }]);
+        });
     });
 
     it('keeps nothing and sends nothing where a visit does not count', async () => {

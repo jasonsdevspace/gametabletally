@@ -8,6 +8,7 @@ import flip7 from '../cases/flip-7/1.json' with { type: 'json' };
 import skyjo from '../cases/skyjo/1.json' with { type: 'json' };
 import wizard from '../cases/wizard/1.json' with { type: 'json' };
 import { score, type ScoreInput, scoreJson } from './index.js';
+import { isRecord } from './rules.js';
 import { RULES } from './score.js';
 
 /** One case: a game handed over as it is scored, or as text where it is not a game at all. */
@@ -69,6 +70,37 @@ const comparable = (answer: string): unknown => {
     return read;
 };
 
+/**
+ * What each id is marked with before a message is searched for it, since a short id can sit in an
+ * ordinary word, as `ann` does in "cannot", and an id such as `7` can be a number a rule gives.
+ */
+const MARK = 'id-of-';
+
+const marked = (id: unknown): unknown => (typeof id === 'string' ? `${MARK}${id}` : id);
+
+/** A round with every id in it marked: whose each entry is, who is out and who ended it. */
+const markedRound = (round: unknown): unknown => {
+    if (!isRecord(round)) return round;
+    const { entries, out, ender } = round;
+    return {
+        ...round,
+        ...(isRecord(entries) && {
+            entries: Object.fromEntries(
+                Object.entries(entries).map(([id, entry]) => [`${MARK}${id}`, entry])
+            ),
+        }),
+        ...(Array.isArray(out) && { out: out.map(marked) }),
+        ...(ender !== undefined && { ender: marked(ender) }),
+    };
+};
+
+/** A game with every id in it marked, the ids of nobody in the game among them. */
+const markedGame = (input: ScoreInput): ScoreInput => ({
+    ...input,
+    players: input.players.map((id) => `${MARK}${id}`),
+    rounds: input.rounds.map(markedRound),
+});
+
 describe.each(FILES)('the cases for $game, rule set $rules', ({ cases }) => {
     it('each have a name of their own', () => {
         const names = cases.map(({ name }) => name);
@@ -86,5 +118,18 @@ describe.each(FILES)('the cases for $game, rule set $rules', ({ cases }) => {
         for (const { input } of cases)
             for (const { message } of input ? score(input).problems : [])
                 expect(message).toMatch(/^[A-Z].*\.$/);
+    });
+
+    it("name no player's id in a message", () => {
+        for (const { name, input } of cases) {
+            if (!input) continue;
+            const { problems } = score(markedGame(input));
+            // Refused for the same reasons, so the messages read are the ones the case gives.
+            expect(
+                problems.map(({ code }) => code),
+                name
+            ).toEqual(score(input).problems.map(({ code }) => code));
+            for (const { message } of problems) expect(message, name).not.toContain(MARK);
+        }
     });
 });

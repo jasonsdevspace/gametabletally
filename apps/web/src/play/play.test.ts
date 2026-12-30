@@ -5,6 +5,7 @@ import type { SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
 import { type GameInPlay, type NewGame, NOT_SAVED, openPlay, type Play } from './play.js';
 import playSource from './play.ts?raw';
+import refusedSource from './refused.ts?raw';
 import { toDraftRound } from './steps.js';
 import stepsSource from './steps.ts?raw';
 
@@ -760,13 +761,6 @@ describe('the module', () => {
         await play.enter('g-1', hand([5]));
         expect(heard).toBe(2);
     });
-
-    it('imports nothing that draws', () => {
-        for (const source of [playSource, stepsSource]) {
-            const imports = [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1]);
-            expect(imports.filter((name) => /react|\.tsx$/.test(name ?? ''))).toEqual([]);
-        }
-    });
 });
 
 describe('what each change keeps and refuses', () => {
@@ -1159,14 +1153,16 @@ describe('what each change keeps and refuses', () => {
         expect(shown(play, 'g-a')).not.toBe(before);
     });
 
-    it('imports nothing but the scoring package and its own modules', () => {
-        for (const source of [playSource, stepsSource]) {
-            const imports = [...source.matchAll(/^import[^;]*?(?:from )?'([^']+)';/gms)].map(
+    it('imports nothing but the scoring package, the store, the counting and its own modules, so no screen', () => {
+        for (const source of [playSource, refusedSource, stepsSource]) {
+            const imports = [...source.matchAll(/(?:\bfrom |^import |\bimport\()'([^']+)'/gm)].map(
                 (match) => match[1]
             );
             expect(imports.length).toBeGreaterThan(0);
             for (const name of imports)
-                expect(name).toMatch(/^(@gametabletally\/scoring|\.\.?\/[^']+\.js)$/);
+                expect(name).toMatch(
+                    /^(?:@gametabletally\/scoring|\.\/[^/]+\.js|\.\.\/store\/[^/]+\.js|\.\.\/analytics\.js)$/
+                );
         }
     });
 });

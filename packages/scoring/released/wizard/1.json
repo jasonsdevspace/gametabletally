@@ -355,6 +355,12 @@
             "input": "07b98db4a5e1c2ac",
             "answer": "272f7a7e5f6164a2",
             "liftable": true
+        },
+        {
+            "name": "with the Canadian rule on, the dealer with the highest score of those in the round is free to make the bids add up while a player out of it has the highest score alone",
+            "input": "99d248bbb1c4ae84",
+            "answer": "1ea32db9edc9ba97",
+            "liftable": false
         }
     ]
 }

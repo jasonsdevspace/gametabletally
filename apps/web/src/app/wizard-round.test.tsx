@@ -531,6 +531,23 @@ describe('a round of Wizard', () => {
         });
     });
 
+    it('says who deals instead of a skipped dealer, with focus on the way to put them back', async () => {
+        await draw(
+            wizard(at({ part: 'bid', player: 'ann' }, {}, 1), [
+                saved({ ann: [1, 1], ben: [0, 0], cat: [0, 0] }),
+            ])
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Skip Ben' }));
+        await heard(
+            screenLine(),
+            "Ben is out of round 2, with no score for it. Ben's total stays at 20. Cat deals instead."
+        );
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Put Ben back' })).toHaveFocus();
+        });
+    });
+
     it('opens a saved round again with its bids, then its tricks, and saves it in place', async () => {
         const round = saved({ ann: [1, 1], ben: [0, 0], cat: [0, 0] });
         await draw(wizard(at({ part: 'bid', player: 'ann' }, round, 0), [round]));

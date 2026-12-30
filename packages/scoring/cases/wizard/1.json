@@ -6788,6 +6788,81 @@
             }
         },
         {
+            "name": "with the Canadian rule on, the dealer with the highest score of those in the round is free to make the bids add up while a player out of it has the highest score alone",
+            "input": {
+                "game": "wizard",
+                "rules": 1,
+                "options": {
+                    "canadian": true
+                },
+                "players": ["ann", "ben", "cat"],
+                "rounds": [
+                    {
+                        "entries": {
+                            "ann": {
+                                "bid": 1,
+                                "tricks": 1
+                            },
+                            "ben": {
+                                "bid": 0,
+                                "tricks": 0
+                            },
+                            "cat": {
+                                "bid": 1,
+                                "tricks": 0
+                            }
+                        }
+                    },
+                    {
+                        "out": ["ann"],
+                        "entries": {
+                            "ben": {
+                                "bid": 1,
+                                "tricks": 1
+                            },
+                            "cat": {
+                                "bid": 1,
+                                "tricks": 1
+                            }
+                        }
+                    }
+                ]
+            },
+            "expect": {
+                "game": "wizard",
+                "rules": 1,
+                "state": "in-play",
+                "rounds": [
+                    {
+                        "state": "scored",
+                        "scores": {
+                            "ann": 30,
+                            "ben": 20,
+                            "cat": -10
+                        },
+                        "out": []
+                    },
+                    {
+                        "state": "scored",
+                        "scores": {
+                            "ben": 30,
+                            "cat": 30
+                        },
+                        "out": ["ann"]
+                    }
+                ],
+                "totals": {
+                    "ann": 30,
+                    "ben": 50,
+                    "cat": 20
+                },
+                "leaders": ["ben"],
+                "winners": [],
+                "missed": ["ann"],
+                "problems": []
+            }
+        },
+        {
             "name": "with the Canadian rule on, the seat after a skipped deal deals again in the next round, and is barred while it has the highest score alone",
             "input": {
                 "game": "wizard",
