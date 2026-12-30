@@ -1,7 +1,16 @@
 import { hrefOf, newGameOf } from '../src/routes.js';
 import type { SavedGame } from '../src/store/format.js';
 import { buildGame, openSaved, playersNamed } from './games.js';
-import { audit, expect, messages, type Page, test } from './support.js';
+import {
+    audit,
+    doubleTheText,
+    expect,
+    messages,
+    type Page,
+    sidewaysScroll,
+    splitWords,
+    test,
+} from './support.js';
 
 /*
  * A game of Wizard, as deployed: the one test that plays a game through on a phone, with six
@@ -9,7 +18,8 @@ import { audit, expect, messages, type Page, test } from './support.js';
  * steppers, shown through the hand and kept through a reload, the tricks started at the bids and
  * saved once they add up, and the audit on every screen of the first round and the recap. And,
  * from a seeded game, a saved round opened again with its bids and its tricks, and the errors of a
- * bid typed past its range and of one left blank, each said after its field's name.
+ * bid typed past its range and of one left blank, each said after its field's name. The bids shown
+ * while a hand is played are measured too, on the narrowest phone.
  */
 
 const NAMES = ['Ann', 'Ben', 'Cat', 'Dee', 'Eve', 'Fay'];
@@ -152,4 +162,43 @@ test('shows the error of a count typed past its range and of one left blank, wit
     const save = dock(page).getByRole('button', { name: 'Save the bids' });
     await expect(save).toHaveAttribute('aria-disabled', 'true');
     await expect(save).toHaveAccessibleDescription("Ben's bid can be from 0 to 1.");
+});
+
+test('draws the bids two to a row while a hand is played, and one to a row with its name whole where the text is large', async ({
+    page,
+}) => {
+    const players = playersNamed(['Samantha', 'Benjamin', 'Cat']);
+    const ids = players.map(({ id }) => id);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [
+            await buildGame({ game: 'wizard', players: ids }, (model) =>
+                model.enterAll(
+                    'g-1',
+                    ids.map((one) => ({ step: { part: 'bid', player: one }, value: 0 }))
+                )
+            ),
+        ],
+        players,
+    });
+    const bids = page.locator('.gtt-bids');
+    const names = bids.locator('.gtt-name');
+    await expect(names).toContainText(['Samantha', 'Benjamin', 'Cat']);
+    /** How many bids stand on each row, from the top. */
+    const rows = async () => {
+        const tops = await bids
+            .getByRole('listitem')
+            .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+        return [...new Set(tops)].map((top) => tops.filter((one) => one === top).length);
+    };
+    const broken = async () => (await Promise.all((await names.all()).map(splitWords))).flat();
+    expect(await rows()).toEqual([2, 1]);
+    expect(await broken()).toEqual([]);
+    await doubleTheText(page, bids, 'height');
+    expect(await rows()).toEqual([1, 1, 1]);
+    expect(await broken()).toEqual([]);
+    expect(await sidewaysScroll(page)).toBe(0);
+    // The app's column grows with the text, so a wide screen has room for two again, never three.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(rows).toEqual([2, 1]);
 });
