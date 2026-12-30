@@ -21,7 +21,7 @@ import { Dock, useToast } from './frame-places.js';
 import { Icon } from './icon.js';
 import { named, namedFirst, optionsOf, pickOption, shownOf } from './options.js';
 import { AddByName, usePlayersRead } from './player-parts.js';
-import { moveSeat, playerNamed, seatsProblem } from './seats.js';
+import { cleanName, moveSeat, playerNamed, seatsProblem } from './seats.js';
 
 /**
  * The new game screen: the game, the players and their seats, the game's rule options, and the
@@ -237,6 +237,9 @@ export const NewGame = ({
     const say = useStatus();
     const show = useToast();
     const [refused, setRefused] = useState('');
+    // Counts the presses of Start refused for a name not added, so each draws its alert afresh and
+    // the same words are read again.
+    const [stopped, setStopped] = useState(0);
     const [busy, setBusy] = useState(false);
     const startButton = useBusy<HTMLButtonElement>();
     const focusAfterDraw = useFocusAfterDraw();
@@ -340,11 +343,20 @@ export const NewGame = ({
         if (seatedNow.includes(player.id)) return `${player.name} has a seat already.`;
         setPlayers((before) => [...before.filter(({ id }) => id !== player.id), player]);
         seat(player, seatedNow.length);
+        setRefused('');
         return null;
     };
 
     const start = async () => {
         if (!game || why !== null) return;
+        // A name typed and not added would be left out of a game whose seats are fixed once it
+        // starts.
+        const typed = cleanName(nameField.current?.value ?? '');
+        if (typed !== '') {
+            setRefused(`${typed} is still in the name field. Press Add or clear it first.`);
+            setStopped((count) => count + 1);
+            return;
+        }
         setBusy(true);
         setRefused('');
         const id = newId();
@@ -429,7 +441,13 @@ export const NewGame = ({
                         ))}
                     </div>
                 )}
-                <AddByName field={nameField} onAdd={addByName} />
+                <AddByName
+                    field={nameField}
+                    onAdd={addByName}
+                    onType={() => {
+                        setRefused('');
+                    }}
+                />
             </section>
             {game && shownOf(game).length > 0 ? (
                 <RuleFields
@@ -454,7 +472,7 @@ export const NewGame = ({
             ) : null}
             <Dock>
                 {/* Beside the button that was pressed, which may be far below the body's top. */}
-                <Failure words={refused} />
+                <Failure key={stopped} words={refused} />
                 {why === null ? null : (
                     <p className="dk-field-hint" id="start-why">
                         {why}

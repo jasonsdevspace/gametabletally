@@ -524,6 +524,56 @@ describe('the new game screen', () => {
         });
     });
 
+    it('starts no game while a name typed is not added, and says so at each press', async () => {
+        const { went } = await draw([
+            player('ann', 'Ann'),
+            player('ben', 'Ben'),
+            player('dan', 'Dan'),
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: 'Add Ann' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Ben' }));
+        const field = screen.getByRole('textbox', { name: "A new player's name" });
+        const type = (value: string) => fireEvent.change(field, { target: { value } });
+        type(' Cat ');
+        const start = screen.getByRole('button', { name: 'Start the game' });
+        const dock = screen.getByRole('region', { name: 'Actions' });
+        // The callout gives its alert the words a moment after it is drawn, so they are read.
+        const alertSaying = async (words: string) => {
+            await waitFor(() => {
+                expect(within(dock).getByRole('alert')).toHaveTextContent(words);
+            });
+            return within(dock).getByRole('alert');
+        };
+        const words = 'Error: Cat is still in the name field. Press Add or clear it first.';
+        start.focus();
+        fireEvent.click(start);
+        const first = await alertSaying(words);
+        // A new alert is read, where the same words left in the old one are not.
+        fireEvent.click(start);
+        expect(await alertSaying(words)).not.toBe(first);
+        expect(start).toHaveFocus();
+        // A saved player seated leaves them, since the name is still in the field.
+        fireEvent.click(screen.getByRole('button', { name: 'Add Dan' }));
+        await alertSaying(words);
+        // The words go as the name is changed, and as it is added.
+        type('Cate');
+        expect(within(dock).queryByRole('alert')).toBeNull();
+        fireEvent.click(start);
+        await alertSaying('Error: Cate is still in the name field.');
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+        await waitFor(() => {
+            expect(seated()).toEqual(['Ann', 'Ben', 'Dan', 'Cate']);
+        });
+        expect(within(dock).queryByRole('alert')).toBeNull();
+        expect(went).toEqual([]);
+        // Spaces alone are no name.
+        type('   ');
+        fireEvent.click(start);
+        await waitFor(() => {
+            expect(went).toHaveLength(1);
+        });
+    });
+
     it("says why the saved players could not be read, in the store's own words", async () => {
         window.history.replaceState(null, '', '/new/?game=skyjo');
         render(<NewGame open={() => Promise.reject(new Error(BLOCKED_DATABASE))} />);
