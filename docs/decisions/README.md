@@ -22,3 +22,5 @@ choice costs, and the test behind it. Each is written when the decision is made.
    the round's settle, once for each time the round lands on them.
 7. [A game's rules open over the round](0007-a-games-rules-open-over-the-round.md): a panel keeps
    the round on the page behind it, and says the numbers the game was started with.
+8. [A newer version is offered, and never forced](0008-a-newer-version-is-offered.md): it takes over
+   when the visitor presses Update, and a rare wait that Chrome can cause is left alone.

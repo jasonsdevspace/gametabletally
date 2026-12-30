@@ -189,7 +189,8 @@ const ANSWER_WAIT = 10_000;
  *
  * Chrome holds a stopped worker half started once a pointer is on a link, and a worker asked to
  * replace one held so waits five minutes. A file the worker in charge answers from its cache has
- * it running first, so it is replaced at once. One that does not answer is not waited on for long.
+ * it running first, so it is replaced at once, but for a rare wait that decision record 8 sets
+ * out. One that does not answer is not waited on for long.
  */
 export const applyUpdate = (): void => {
     if (!waiting || applying) return;

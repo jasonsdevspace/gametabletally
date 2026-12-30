@@ -61,10 +61,15 @@ test("offers a waiting version off the round's screen, and takes it once agreed,
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Game in play');
     await expect(update).toBeHidden();
 
+    // Followed by keyboard. Chrome wakes the worker in charge 200 milliseconds after a pointer
+    // reaches a link, even one that has left the page, and the test can press Update at that very
+    // moment. A worker woken as it stops holds the new one back until it has been idle for half a
+    // minute, as decision record 8 sets out, and Playwright keeps it from going idle. The last test
+    // here follows its link with a pointer.
     await page
         .getByRole('region', { name: 'Actions' })
         .getByRole('link', { name: 'Scores' })
-        .click();
+        .press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scores');
     await expect(toast.locator('.dk-toast-message')).toHaveText(
         'A new version of the app is ready.'
