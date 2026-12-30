@@ -108,10 +108,11 @@ export const About = () => {
                     <p>
                         It counts the pages you open, each game started, each game finished and each
                         install. A game started or finished is counted with the game&apos;s name,
-                        such as Skyjo, and nothing else. No count holds a name, a score or anything
-                        that says who you are. With each page, Plausible also notes how long it
-                        stayed open and how far it was scrolled, and works out the country, browser
-                        and kind of device from the request without keeping the connection&apos;s
+                        such as Skyjo. Each count also holds the address of the page you came from,
+                        where your browser gives it. No count holds a name, a score or anything that
+                        says who you are. With each page, Plausible also notes how long it stayed
+                        open and how far it was scrolled, and works out the country, browser and
+                        kind of device from the request without keeping the connection&apos;s
                         address.
                     </p>
                     <p>

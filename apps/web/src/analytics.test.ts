@@ -296,7 +296,7 @@ describe('what a page view sends', () => {
 });
 
 describe('the events counted', () => {
-    it("counts a game started and a game finished with the game's name and nothing else", async () => {
+    it("counts a game started and a game finished with the game's name", async () => {
         const { sent, load } = network();
         await countVisits(live, {}, load);
         countEvent('Game started', 'flip-7', live, {});

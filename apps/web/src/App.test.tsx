@@ -260,6 +260,25 @@ describe("the website's pages", () => {
         expect(screen.getByRole('button', { name: 'Install the app' })).toBeVisible();
     });
 
+    it('says before the iPhone steps that the app starts empty, and how to bring the games over', () => {
+        at('/install/');
+        const iphone = screen.getByRole('region', { name: 'On an iPhone or iPad' });
+        const note = within(iphone).getByText(/^The installed app starts empty/);
+        for (const words of ['Save to a file', 'Restore from a file'])
+            expect(note).toHaveTextContent(words);
+        expect(
+            note.compareDocumentPosition(within(iphone).getByRole('list')) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it('says beside the backup when Safari might clear the games', () => {
+        at('/about/');
+        expect(screen.getByRole('region', { name: 'Your games' })).toHaveTextContent(
+            'Safari might clear them after you use it for 7 days without using this site. An app on the home screen is exempt.'
+        );
+    });
+
     it('says on the about page what is counted, that games and players are never sent, and how to delete them', () => {
         at('/about/');
         const privacy = screen.getByRole('region', { name: 'Privacy' }).textContent;
@@ -269,6 +288,7 @@ describe("the website's pages", () => {
             'each game finished',
             'each install',
             "the game's name",
+            'the address of the page you came from',
             'sets no cookies',
             'how long',
             'how far it was scrolled',
