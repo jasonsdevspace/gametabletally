@@ -484,7 +484,7 @@ export const openPlay = (
         // A change offered no undo of its own leaves the last one in place, still able to take
         // the game back past it, since the store now holds this change.
         if (undo === 'carry') {
-            if (last !== null && last.game === changed.id && why === null)
+            if (last?.game === changed.id && why === null)
                 last = { ...last, after: changed.changed };
             publish();
             return why;

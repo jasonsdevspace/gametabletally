@@ -130,7 +130,7 @@ const columnsOf = (game: GameInPlay): Column[] => {
     const { draft } = game;
     const current = draft?.preview.rounds[draft.index];
     const entering =
-        draft !== null && draft.index === saved.length && current !== undefined
+        draft?.index === saved.length && current !== undefined
             ? [
                   {
                       index: draft.index,
