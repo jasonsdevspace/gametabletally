@@ -127,20 +127,23 @@ describe('the message workflow', () => {
     });
 });
 
-/** Pull request or event text pasted into a script, where whoever wrote it could run a command. */
-const EVENT_TEXT = /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/;
+/**
+ * An expression in a script. GitHub fills it in as text before the script runs, so a value someone
+ * else wrote could run a command. A script takes every value through env, whatever it holds.
+ */
+const EXPRESSION = '${{';
 
 /** A trigger that hands a run started by a pull request a privileged token. */
 const PRIVILEGED_TRIGGER =
     /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m;
 
 /**
- * The scripts of a workflow that have event text pasted into them. A script's own comments are read
- * too, since GitHub fills text into them before the shell runs, and a new line ends the comment.
+ * The scripts of a workflow that hold an expression. A script's own comments are read too, since
+ * GitHub fills text into them before the shell runs, and a new line ends the comment.
  * The text is read again without its comment lines, since one of YAML's own can cut a script short.
  */
 const pastedIn = (text: string): string[] =>
-    [text, uncommented(text)].flatMap(runsIn).filter((run) => EVENT_TEXT.test(run));
+    [text, uncommented(text)].flatMap(runsIn).filter((run) => run.includes(EXPRESSION));
 
 /** Whether a workflow runs on a privileged trigger. */
 const isPrivileged = (text: string): boolean => PRIVILEGED_TRIGGER.test(uncommented(text));
@@ -149,7 +152,7 @@ describe('what reaches a script', () => {
     /** ci.yml's text. */
     const ci = () => workflows.get('.github/workflows/ci.yml') ?? '';
 
-    it('passes no pull request or event text into a script, only through env', () => {
+    it('holds no expression in a script, which takes each value through env', () => {
         const pasted = [...workflows].flatMap(([path, text]) => pastedIn(text).map(() => path));
         expect(pasted).toEqual([]);
         expect(runsIn(ci()).length).toBeGreaterThan(0);
@@ -161,12 +164,14 @@ describe('what reaches a script', () => {
         ).toEqual([]);
     });
 
-    it('finds event text in a script however it is written, and a privileged trigger however it is named', () => {
+    it('finds an expression in a script on one line or several, and a privileged trigger however it is named', () => {
         const pasted = (yaml: string) => pastedIn(yaml).length > 0;
         expect(pasted('      - run: echo "${{ github.event.pull_request.title }}"\n')).toBe(true);
         expect(pasted('      - run: |\n          printf %s "${{ toJSON(github.event) }}"\n')).toBe(
             true
         );
+        for (const value of ["github['event'].issue.title", 'toJSON(github)', 'matrix.shard'])
+            expect(pasted(`      - run: echo "\${{ ${value} }}"\n`), value).toBe(true);
         expect(pasted('      - run: |\n          # ${{ github.event.pull_request.body }}\n')).toBe(
             true
         );
