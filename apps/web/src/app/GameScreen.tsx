@@ -2,13 +2,13 @@ import { Button, useBusy, useStatus } from '@jasonsdevspace/design-kit/react';
 import { type ReactNode, Suspense, use, useEffect, useState } from 'react';
 
 import { Link, navigate, usePlace } from '../navigation.js';
-import { isChanging, type Play } from '../play/play.js';
+import { type GameInPlay, isChanging, type Play } from '../play/play.js';
 import { changedFrom, changingRoundOf, hrefOf, roundIn } from '../routes.js';
 import type { SavedGame, SavedStep } from '../store/format.js';
 import { useKeepAwake } from './awake.js';
 import { Contained } from './contained.js';
 import { useDiscard } from './discard.js';
-import { ENTRIES, fetchGameAhead, RULES_PANEL } from './entries.js';
+import { ENTRIES, fetchGameAhead, isEntered, RULES_PANEL } from './entries.js';
 import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
@@ -170,26 +170,25 @@ const Entry = ({
             </>
         );
     // The round's entry is a file of the game's own, which holds its own place while it loads, so
-    // the screen around it stays drawn.
+    // the screen around it stays drawn. The way to the rules is inside, since React holds back what
+    // loads just after another part has appeared, and the rules appearing first would hold the round.
     return (
-        <>
+        <Suspense
+            fallback={
+                <div aria-busy="true">
+                    <p className="dk-loading">Loading the round.</p>
+                </div>
+            }
+        >
             <Rules saved={game.saved} />
-            <Suspense
-                fallback={
-                    <div aria-busy="true">
-                        <p className="dk-loading">Loading the round.</p>
-                    </div>
-                }
-            >
-                <RoundFor
-                    play={play}
-                    game={{ ...game, draft }}
-                    names={names}
-                    summary={summary}
-                    actions={<GameActions play={play} id={id} gameName={gameName} />}
-                />
-            </Suspense>
-        </>
+            <RoundFor
+                play={play}
+                game={{ ...game, draft }}
+                names={names}
+                summary={summary}
+                actions={<GameActions play={play} id={id} gameName={gameName} />}
+            />
+        </Suspense>
     );
 };
 
@@ -287,11 +286,32 @@ const RoundFor = ({
 export type GameScreenProps = OpenedGameProps;
 
 /**
+ * The longest a game that is read waits for its round's files, in milliseconds. Past this the
+ * loading state shows, and React then holds it for about 300 ms, so a file that just misses is
+ * drawn later than with no wait. Kept short for that, and still ample for files the phone holds.
+ */
+const FILE_WAIT = 100;
+
+/**
+ * Waits for the files a game's round and its rules are drawn with, so a game opened by its address
+ * draws them at once where the phone holds the app. A slower file is left to the round's own
+ * loading state, and one that fails to the words the screen has for it.
+ */
+const roundFiles = async ({ saved, draft }: GameInPlay): Promise<void> => {
+    if (draft === null || !isEntered(saved.game)) return;
+    fetchGameAhead(saved.game);
+    await Promise.race([
+        Promise.all([ENTRIES[saved.game].load(), RULES_PANEL.load()]).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, FILE_WAIT)),
+    ]);
+};
+
+/**
  * The game in play named by the address, read once the screen is running, so the prerendered page
  * holds only the frame. The database stays open while the screen is shown, since every tap saves.
  */
 export const GameScreen = (props: GameScreenProps) => (
-    <WithOpenedGame {...props}>
+    <WithOpenedGame {...props} ready={roundFiles}>
         {({ id, play, names }) => <Entry play={play} id={id} names={names} />}
     </WithOpenedGame>
 );

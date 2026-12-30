@@ -1,6 +1,7 @@
 import {
     createContext,
     type ReactNode,
+    useCallback,
     useContext,
     useEffect,
     useState,
@@ -202,8 +203,15 @@ const useLent = (
     key: string | null,
     open: () => Promise<Store>,
     now: () => Date,
-    /** Whether what was read for an earlier key is kept in view while a later one is read. */
-    keep: (earlier: { readonly key: string; readonly lent: Lent }) => boolean = () => false
+    {
+        keep = () => false,
+        until,
+    }: {
+        /** Whether what was read for an earlier key is kept in view while a later one is read. */
+        readonly keep?: (earlier: { readonly key: string; readonly lent: Lent }) => boolean;
+        /** Anything else to wait for once the games are read, before they are drawn. */
+        readonly until?: (play: Play) => Promise<unknown>;
+    }
 ): { readonly key: string; readonly lent: Lent } | null => {
     // What was read, and for which key, so a move to another game never draws the last one.
     const [read, setRead] = useState<{ readonly key: string; readonly lent: Lent } | null>(null);
@@ -223,7 +231,10 @@ const useLent = (
                 release();
                 return;
             }
-            const [, players] = await Promise.all([play.load(), store.players()]);
+            const [, players] = await Promise.all([
+                play.load().then(() => until?.(play)),
+                store.players(),
+            ]);
             // Read again past the wait, since the screen may have been left during it.
             if (!left())
                 setRead({
@@ -248,7 +259,7 @@ const useLent = (
             shown.left = true;
             shown.release?.();
         };
-    }, [key, open, now, lend]);
+    }, [key, open, now, lend, until]);
     if (read?.key === key) return read;
     return read !== null && keep(read) ? read : null;
 };
@@ -260,14 +271,26 @@ const useLent = (
 export const WithOpenedGame = ({
     open = openStore,
     now = today,
+    ready,
     children,
-}: OpenedGameProps & { readonly children: (game: OpenedGame) => ReactNode }) => {
+}: OpenedGameProps & {
+    /** Waits for what the game's screen draws with, given the game once it is read. */
+    readonly ready?: (game: GameInPlay) => Promise<unknown>;
+    readonly children: (game: OpenedGame) => ReactNode;
+}) => {
     const running = useRunning();
     const { search } = usePlace();
     const id = running ? new URLSearchParams(search).get('id') : null;
     // Each Try again reads the game afresh.
     const [attempts, setAttempts] = useState(0);
-    const read = useLent(id === null ? null : `${id} ${String(attempts)}`, open, now);
+    const until = useCallback(
+        async (play: Play) => {
+            const game = play.snapshot().games.find(({ saved }) => saved.id === id);
+            if (game) await ready?.(game);
+        },
+        [id, ready]
+    );
+    const read = useLent(id === null ? null : `${id} ${String(attempts)}`, open, now, { until });
     if (!running) return null;
     if (id === null)
         return (
@@ -324,12 +347,10 @@ export const WithGames = ({
     // as the app comes back to the front keeps what was read in view, a failure as well, so the
     // alert is not said again each time the visitor returns.
     const [retries, setRetries] = useState(0);
-    const read = useLent(
-        running ? `all|${String(arrivals)}|${String(retries)}` : null,
-        open,
-        now,
-        (earlier) => !('failed' in earlier.lent) || earlier.key.endsWith(`|${String(retries)}`)
-    );
+    const read = useLent(running ? `all|${String(arrivals)}|${String(retries)}` : null, open, now, {
+        keep: (earlier) =>
+            !('failed' in earlier.lent) || earlier.key.endsWith(`|${String(retries)}`),
+    });
     if (read === null) return null;
     if ('failed' in read.lent)
         return (
