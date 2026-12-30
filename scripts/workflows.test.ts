@@ -134,9 +134,11 @@ const EVENT_TEXT = /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/;
 const PRIVILEGED_TRIGGER =
     /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m;
 
-/** The scripts of a workflow that have event text pasted into them. */
-const pastedIn = (text: string): string[] =>
-    runsIn(uncommented(text)).filter((run) => EVENT_TEXT.test(run));
+/**
+ * The scripts of a workflow that have event text pasted into them. A script's own comments are read
+ * too, since GitHub fills text into them before the shell runs, and a new line ends the comment.
+ */
+const pastedIn = (text: string): string[] => runsIn(text).filter((run) => EVENT_TEXT.test(run));
 
 /** Whether a workflow runs on a privileged trigger. */
 const isPrivileged = (text: string): boolean => PRIVILEGED_TRIGGER.test(uncommented(text));
@@ -161,6 +163,9 @@ describe('what reaches a script', () => {
         const pasted = (yaml: string) => pastedIn(yaml).length > 0;
         expect(pasted('      - run: echo "${{ github.event.pull_request.title }}"\n')).toBe(true);
         expect(pasted('      - run: |\n          printf %s "${{ toJSON(github.event) }}"\n')).toBe(
+            true
+        );
+        expect(pasted('      - run: |\n          # ${{ github.event.pull_request.body }}\n')).toBe(
             true
         );
         expect(
