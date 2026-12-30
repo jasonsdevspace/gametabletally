@@ -42,10 +42,12 @@ did not agree.
 visitor presses it.**
 
 - **It is not offered on the round's screen.** The offer is taken away as the visitor arrives there
-  and made again as they leave. It waits while another message shows, so it never covers an Undo.
-  Closed, it stays away until the page is shown again or a round's screen is left. The one exception
-  is a page whose saved games a newer build has already upgraded. That page can open no game, so it
-  is offered the update on any screen, or a reload where no newer worker is waiting.
+  and made again as they leave. It waits while another message shows, so it never covers an Undo. An
+  ordinary offer that is closed waits out [the week between offers](#the-week-between-offers). An
+  important one that is closed stays away until the page is shown again or a round's screen is left.
+  The one exception is a page whose saved games a newer build has already upgraded. That page can
+  open no game, so it is offered the update on any screen, or a reload where no newer worker is
+  waiting.
 - **The settings page has an Update of its own,** beside the version the app runs, a check for a
   newer one and the number of the one waiting, which its worker gives. The toast never offers Update
   there, and still offers a reload.
@@ -68,10 +70,11 @@ visitor presses it.**
   was closed,** whichever is later. A shorter wait would still ask often while releases are close
   together. A newer build that takes the place of a waiting one starts no wait of its own.
 - **The phone keeps the build that ran last and when the wait began,** in the browser's storage for
-  the site. The build's version is written into each page, so a page that opens on another build than
-  the last one starts the 7 days, by Update or by closing every page. Only closing an ordinary offer
-  starts them again. Pressing Update does not, so one that stalls is offered again, and neither does
-  a round's screen or another message taking the offer away. The date is never sent anywhere.
+  the site. The build's version is written into each page, so the app starts the 7 days as it opens
+  on another build than the last one, by Update or by closing every page, and as it first opens on a
+  phone. After that only closing an ordinary offer starts them again. Pressing Update does not, so
+  one that stalls is offered again, and neither does a round's screen or another message taking the
+  offer away. The date is never sent anywhere.
 - **An important update does not wait.** Each build carries a number that only goes up, and one with
   a higher number than the page's own is offered at once. A yes or no mark would be lost with the
   next ordinary release, to a phone that has neither. It is still offered and never forced, and

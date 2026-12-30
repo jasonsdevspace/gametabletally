@@ -480,6 +480,40 @@ describe('the week before an ordinary update is offered', () => {
         });
     });
 
+    it.each([
+        [
+            'closed where the browser keeps no date',
+            async () => {
+                vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                    throw new Error('refused');
+                });
+                await close();
+            },
+        ],
+        [
+            'agreed to and not yet taken',
+            async () => {
+                press('Update');
+                await waitFor(() => {
+                    expect(shownNow()).toBe('');
+                });
+            },
+        ],
+    ])('offers an important update that comes after an ordinary one was %s', async (_, leave) => {
+        const first = newer();
+        const { registration } = await offeredBy(first);
+        await leave();
+        const second = newer('installing', IMPORTANT + 1);
+        act(() => {
+            first.become('redundant');
+            registration.found(second);
+            second.become('installed');
+        });
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+    });
+
     it('has the offer on the screen stand for an important update that takes its place', async () => {
         const first = newer();
         const { registration } = await offeredBy(first);

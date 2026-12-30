@@ -23,39 +23,34 @@ const MISSING = 'This screen could not load. Reload this page to keep scoring.';
 /** How long a waiting build has to say how important it is, in milliseconds. */
 export const ANSWER_WAIT = 10_000;
 
-/** What the toast offers for a state, and where. */
+/** What the toast offers for a state, and where. A state names only what is so of its offer. */
 interface Offer {
     readonly words: string;
     /** Whether it is Update, which hands the page to the waiting worker, or Reload. */
-    readonly update: boolean;
+    readonly update?: true;
     /** Whether it is made on the round's screen too. */
-    readonly anywhere: boolean;
+    readonly anywhere?: true;
     /** Whether it takes the place of any message showing, rather than waiting for it to go. */
-    readonly first: boolean;
+    readonly first?: true;
 }
 
 const OFFERS: Readonly<Record<UpdateState, Offer | null>> = {
     // Nothing on the page can save once its database is closed, so it says so at once.
-    closed: { words: REPLACED, update: false, anywhere: true, first: true },
-    replaced: { words: REPLACED, update: false, anywhere: false, first: false },
+    closed: { words: REPLACED, anywhere: true, first: true },
+    replaced: { words: REPLACED },
     // A screen that could not load has nothing else to show, so it says so at once, anywhere.
-    missing: { words: MISSING, update: false, anywhere: true, first: true },
-    reload: { words: RELOAD_ONLY, update: false, anywhere: true, first: false },
-    needed: { words: OFFER, update: true, anywhere: true, first: false },
-    ready: { words: OFFER, update: true, anywhere: false, first: false },
+    missing: { words: MISSING, anywhere: true, first: true },
+    reload: { words: RELOAD_ONLY, anywhere: true },
+    needed: { words: OFFER, update: true, anywhere: true },
+    ready: { words: OFFER, update: true },
     none: null,
 };
 
-/**
- * What kind of offer the toast makes: an ordinary update that has waited its week, or one that
- * does not wait, for how important the update is or for a page that cannot go on as it is.
- */
-type Kind = 'ordinary' | 'pressing';
-
-/** An offer the visitor closed, and the place they closed it at. */
+/** An offer the visitor closed or took, the place they were at, and whether it was ordinary. */
 interface Hold {
     readonly words: string;
     readonly place: string;
+    readonly ordinary: boolean;
 }
 
 /** The worker of a newer build that has installed and waits, and none as a page is built. */
@@ -63,8 +58,8 @@ const waitingNow = () => waitingWorker;
 
 /**
  * Whether a waiting build is more important than the page's own, by what its worker said. One from
- * before the number was kept says none, which is the lowest. Words that cannot be read, or none
- * where it never answered, count as more, so a fault never hides an update.
+ * before the number was kept says none, which is the lowest. An answer that is no number, or
+ * none where it never came, counts as more, so a fault never hides an update.
  */
 const isMore = (said: unknown): boolean => {
     if (typeof said !== 'object' || said === null) return true;
@@ -96,10 +91,14 @@ const useMoreImportant = (waiting: Worker | null): boolean | null => {
     return told?.worker === waiting ? told.more : null;
 };
 
-/** The kind of offer a state calls for now, or null where a waiting build is not offered yet. */
-const kindOf = (state: UpdateState, more: boolean | null): Kind | null => {
-    if (state !== 'ready' || more === true) return 'pressing';
-    return more === null || isWaiting() ? null : 'ordinary';
+/**
+ * Whether the offer a state calls for is an ordinary update that has waited its week, rather than
+ * one that does not wait, for how important it is or for a page that cannot go on as it is. Null
+ * where a waiting build is not offered yet.
+ */
+const isOrdinary = (state: UpdateState, more: boolean | null): boolean | null => {
+    if (state !== 'ready' || more === true) return false;
+    return more === null || isWaiting() ? null : true;
 };
 
 /**
@@ -115,12 +114,17 @@ const holdAfter = (
         : hold;
 
 /**
- * The hold an offer leaves as the visitor closes it, by the kind it would be now. Closing an
- * ordinary one starts its week again, which is hold enough and leaves an important one free to be
- * offered. Only where the browser keeps no date is an ordinary one held as the others are.
+ * The hold an offer leaves as the visitor closes it. Closing an ordinary one starts its week again,
+ * which is hold enough. Only where the browser keeps no date is it held as the others are.
  */
-const holdOf = (hold: Hold, kind: Kind | null): Hold | null =>
-    kind !== 'pressing' && startWait() ? null : hold;
+const holdOf = (hold: Hold): Hold | null => (hold.ordinary && startWait() ? null : hold);
+
+/**
+ * Whether an offer that was closed or taken holds back the one to make, as one in the same words
+ * does, but for an ordinary one before one that does not wait.
+ */
+const holdsBack = (held: Hold | null, offer: Offer, ordinary: boolean): boolean =>
+    held?.words === offer.words && (ordinary || !held.ordinary);
 
 /**
  * What to do with the offer: take it away, leave the toast as it is, or make it. One already on
@@ -128,7 +132,7 @@ const holdOf = (hold: Hold, kind: Kind | null): Hold | null =>
  */
 const stepOf = (
     offer: Offer | null,
-    kind: Kind | null,
+    ordinary: boolean | null,
     at: {
         readonly screen: string;
         readonly busy: boolean;
@@ -141,8 +145,8 @@ const stepOf = (
     // The settings screen has an Update of its own.
     if (offer.update && at.screen === 'settings') return 'take away';
     if (at.showing?.words === offer.words) return 'leave';
-    if (kind === null) return 'take away';
-    if (at.held?.words === offer.words) return 'leave';
+    if (ordinary === null) return 'take away';
+    if (holdsBack(at.held, offer, ordinary)) return 'leave';
     // Another message showing is waited for, unless the offer must say what it says at once.
     return at.busy && at.showing === null && !offer.first ? 'leave' : 'make';
 };
@@ -170,8 +174,9 @@ const actionOf = (offer: Offer, say: (words: string) => void, take: () => void):
  * itself, so the toast never does there.
  *
  * An ordinary update is offered no sooner than a week after the last update or the last offer
- * closed. One that says it is more important than the build the page runs is offered at once, and
- * closing it starts no week.
+ * closed. One that says it is more important than the build the page runs is offered at once.
+ * Closing it starts no week, and holds it until the page is shown again or a round's screen is
+ * left.
  *
  * Where a newer build has refused the page the database, the page can do nothing else, so the
  * offer is made on whatever screen is open, as a reload where no newer worker is waiting. A page
@@ -254,7 +259,11 @@ export const useUpdateOffer = ({
         // The visitor closed the offer where it is the last message and has gone.
         if (ours && !busy) {
             made.current = null;
-            held.current = holdOf({ words: ours.words, place: was.place }, kindOf(state, more));
+            held.current = holdOf({
+                words: ours.words,
+                place: was.place,
+                ordinary: isOrdinary(state, more) !== false,
+            });
         }
         held.current = holdAfter(held.current, {
             left: was.screen === 'game' && screen !== 'game',
@@ -265,8 +274,8 @@ export const useUpdateOffer = ({
         const offer = OFFERS[state];
         const showing = busy ? ours : null;
         // Read after a close, which may have started the week again.
-        const kind = kindOf(state, more);
-        const step = stepOf(offer, kind, { screen, busy, showing, held: held.current });
+        const ordinary = isOrdinary(state, more);
+        const step = stepOf(offer, ordinary, { screen, busy, showing, held: held.current });
         if (step === 'take away') {
             made.current = null;
             showing?.dismiss();
@@ -277,7 +286,7 @@ export const useUpdateOffer = ({
             // stalls is offered again.
             const take = () => {
                 made.current = null;
-                held.current = { words, place };
+                held.current = { words, place, ordinary: ordinary === true };
             };
             made.current = { words, dismiss: show(words, actionOf(offer, say, take)) };
         }

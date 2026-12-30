@@ -36,8 +36,8 @@ export const startWait = (): boolean => {
 };
 
 /**
- * Starts the week where another build ran last, as the app opens, which covers an update taken by
- * closing every page of the app as well as one agreed to.
+ * Starts the week where another build ran last, or none did, as the app opens, which covers an
+ * update taken by closing every page of the app as well as one agreed to.
  */
 export const noteBuild = (): void => {
     if (!note().startsWith(buildNow())) startWait();

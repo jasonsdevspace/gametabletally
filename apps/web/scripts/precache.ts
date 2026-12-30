@@ -64,7 +64,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         WORKER,
         worker.replace(TOKEN, () => JSON.stringify(JSON.stringify({ version, files })))
     );
-    // The version is drawn with the stamps empty, so it is read before any is written.
+    // The version is drawn with the stamps left out, so writing them does not change it.
     for (const file of files.filter((path) => path.endsWith('.html'))) {
         const page = readFileSync(join(DIST, file), 'utf8');
         if (!STAMP.test(page)) throw new Error(`${file}: found no place for the build's version`);
