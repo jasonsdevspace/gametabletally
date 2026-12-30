@@ -10,9 +10,9 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { type Play, stepAfter } from '../play/play.js';
 import { isRecord } from '../store/format.js';
-import { useBarTurn } from './frame-places.js';
 import { nameIn } from './player-names.js';
 import {
+    BarTurn,
     canSkip,
     type GameWithDraft,
     nextLabel,
@@ -273,7 +273,6 @@ export const Flip7Round = ({
             flip7Line(nameOf(one), handOf(kept.entries[one]), score, out),
     });
     const { busy, changing, say } = actionsOf;
-    useBarTurn({ name, round: draft.index + 1, changing });
     // A refusal is said once as it appears, since focus is on the key that caused it.
     useEffect(() => {
         if (why !== '') say(why);
@@ -296,9 +295,11 @@ export const Flip7Round = ({
         <div className="gtt-game">
             <div className="dk-stack dk-stack-heading">
                 {changing ? null : actions}
+                <BarTurn name={name} index={draft.index} changing={changing} />
                 <ScoreHeader
                     name={name}
                     total={before + taken}
+                    roundNumber={changing ? undefined : draft.index + 1}
                     line={lineOf({ before, round: taken, first: draft.index === 0, hand })}
                 />
                 <SkipRows

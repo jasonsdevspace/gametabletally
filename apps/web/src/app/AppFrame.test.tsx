@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppFrame, currentOf } from './AppFrame.js';
-import { Dock, type Turn, useBarTurn, useToast } from './frame-places.js';
+import { Dock, useToast } from './frame-places.js';
 import { act, appLine, render, screen, waitFor, within } from './render.testing.js';
 
 /*
@@ -25,30 +25,6 @@ describe("the app's frame", () => {
         expect(screen.getByRole('banner')).toContainElement(
             screen.getByRole('heading', { level: 1 })
         );
-    });
-
-    it('shows whose turn it is in the bar to the eye alone, and the title again once it is over', () => {
-        const Scoring = (turn: Turn) => {
-            useBarTurn(turn);
-            return null;
-        };
-        const frame = (turn?: Turn) => (
-            <AppFrame screen="game" title="Game in play">
-                {turn && <Scoring {...turn} />}
-            </AppFrame>
-        );
-        const heading = () => screen.getByRole('heading', { level: 1, name: 'Game in play' });
-        const inView = () =>
-            [...heading().querySelectorAll('[aria-hidden="true"] > *')].map((h) => h.textContent);
-        const { rerender } = render(frame({ name: 'Ann', round: 3, changing: false }));
-        expect(inView()).toEqual(['Ann', 'Round 3']);
-        expect(within(heading()).getByText('Game in play')).toHaveClass('dk-visually-hidden');
-        expect(screen.getByRole('main', { name: 'Game in play' })).toBeInTheDocument();
-        // A round being changed is named by the screen's title, whatever its number.
-        rerender(frame({ name: 'Ben', round: 3, changing: true }));
-        expect(inView()).toEqual(['Ben', 'Game in play']);
-        rerender(frame());
-        expect(heading().innerHTML).toBe('Game in play');
     });
 
     it('reaches play, history and players, and marks the one the visitor is in', () => {

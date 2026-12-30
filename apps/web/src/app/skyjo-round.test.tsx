@@ -427,9 +427,10 @@ describe('a round of Skyjo', () => {
         await screen.findByRole('toolbar', { name: 'Number pad' });
         const bar = screen.getByRole('heading', { level: 1, name: 'Game in play' });
         expect(bar.querySelector('[aria-hidden="true"]')).toHaveTextContent('CatRound 1');
+        expect(screen.getByText('Now scoring, round 1')).toHaveClass('dk-visually-hidden');
         fireEvent.click(dockButton('Next: who ended the round'));
         await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
-        expect(bar.innerHTML).toBe('Game in play');
+        expect(bar).toHaveTextContent(/^Game in play$/);
     });
 
     it('moves focus into who ended the round as the last total is entered', async () => {

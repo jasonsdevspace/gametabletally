@@ -260,6 +260,8 @@ describe('the game screen', () => {
             rounds: [{ entries: { ...entries, cat: hand([6]) }, out: [] }],
         });
         expect(inView()).toHaveTextContent('BenRound 2');
+        expect(screen.getByText('Now scoring, round 2')).toHaveClass('dk-visually-hidden');
+        expect(screen.getByRole('main', { name: 'Game in play' })).toBeInTheDocument();
         press('Next: Cat');
         await waitFor(() => {
             expect(inView()).toHaveTextContent('CatRound 2');
@@ -275,7 +277,7 @@ describe('the game screen', () => {
         await waitFor(() => {
             expect(inView()).toBeNull();
         });
-        expect(bar().innerHTML).toBe('Game in play');
+        expect(bar()).toHaveTextContent(/^Game in play$/);
     });
 
     it('says a game it does not hold', async () => {

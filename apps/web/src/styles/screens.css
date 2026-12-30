@@ -203,6 +203,16 @@
     display: grid;
 }
 
+/* The screen's title while the bar shows a turn: there for a screen reader and out of view. */
+.gtt-title:has(+ .gtt-turn) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /*
  * A player's name, or a line of words that holds one. A name can be one long word, so it breaks
  * where it has to. Kept whole, it would make the screen wider than a phone at a large text size.

@@ -140,7 +140,9 @@ for (const kind of ['flip-7', 'skyjo'] as const) {
             const bar = page.getByRole('banner');
             await expect(bar.getByText('Ann', { exact: true })).toBeInViewport({ ratio: 1 });
             await expect(bar.getByText('Round 2', { exact: true })).toBeInViewport({ ratio: 1 });
-            // A screen reader hears the screen's title there, as it did.
+            // The title gives its place to them, and a screen reader hears it there, as it did.
+            await expect(bar.getByText('Game in play')).toHaveCSS('position', 'absolute');
+            await expect(bar.getByText('Game in play')).toHaveCSS('clip-path', 'inset(50%)');
             await expect(bar.getByRole('heading', { level: 1 })).toHaveAccessibleName(
                 'Game in play'
             );
@@ -178,4 +180,6 @@ test('names the player over the title of a round being changed', async ({ page }
     // The title is there twice, once for a screen reader and once under the name.
     await expect(heading.getByText('Ann', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(heading.getByText(CHANGING).last()).toBeInViewport({ ratio: 1 });
+    // The title names the round there, so the header does not name it again.
+    await expect(page.getByText('Now scoring', { exact: true })).toHaveCount(1);
 });

@@ -11,9 +11,9 @@ import { listOf } from '../joined-names.js';
 import { type Play, previewWith, stepAfter } from '../play/play.js';
 import { type DraftRound, playingIn } from '../play/steps.js';
 import { isRecord, type SavedStep } from '../store/format.js';
-import { useBarTurn } from './frame-places.js';
 import { nameIn } from './player-names.js';
 import {
+    BarTurn,
     canSkip,
     type GameWithDraft,
     nextLabel,
@@ -501,7 +501,6 @@ export const SkyjoRound = ({
     const following = stepAfter(game, entry ?? { total: 0 });
     const actionsOf = useRound({ play, game, names, summary, lineOf: skyjoLines(names) });
     const { busy, changing, say } = actionsOf;
-    useBarTurn({ name, round: draft.index + 1, changing });
     const focusAfterDraw = useFocusAfterDraw();
     useEffect(() => {
         if (why !== '') say(why);
@@ -544,9 +543,11 @@ export const SkyjoRound = ({
         <div className="gtt-game">
             <div className="dk-stack dk-stack-heading">
                 {changing ? null : actions}
+                <BarTurn name={name} index={draft.index} changing={changing} />
                 <ScoreHeader
                     name={name}
                     total={before + (taken ?? 0)}
+                    roundNumber={changing ? undefined : draft.index + 1}
                     line={skyjoLineOf({ before, held: taken, first: draft.index === 0 })}
                     round={taken ?? null}
                     next={entry === undefined ? `Type ${name}'s total on the pad.` : undefined}
