@@ -65,14 +65,16 @@ export const usePlayersRead = <Read,>(
  * error, or null once it is taken. A refused name is refused through the kit's form, which moves
  * focus to the field once its error is drawn, or says the error on the status line where focus is
  * in the field already. The Add button is the kit's busy button while a name is saved, so a second
- * press, or Enter, saves nothing twice.
+ * press, or Enter, saves nothing twice. `onType` hears each change the visitor makes to the name.
  */
 export const AddByName = ({
     field,
     onAdd,
+    onType,
 }: {
     readonly field?: RefObject<HTMLInputElement | null>;
     readonly onAdd: (typed: string) => Promise<string | null>;
+    readonly onType?: () => void;
 }) => {
     const own = useRef<HTMLInputElement>(null);
     const input = field ?? own;
@@ -112,6 +114,7 @@ export const AddByName = ({
                 onChange={(event) => {
                     setName(event.currentTarget.value);
                     setError('');
+                    onType?.();
                 }}
                 action={
                     <Button

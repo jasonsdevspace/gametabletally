@@ -46,6 +46,13 @@ const tricks = async (page: Page) => {
 const seated = async (page: Page) => {
     for (const { name } of PLAYERS) await page.getByRole('button', { name: `Add ${name}` }).click();
 };
+const notAdded = async (page: Page) => {
+    await seated(page);
+    await page
+        .getByRole('textbox', { name: "A new player's name" })
+        .fill('Oberschlegelsteinhausenbergers');
+    await page.getByRole('button', { name: 'Start the game' }).click();
+};
 
 for (const [what, address, game, shown, before] of [
     ['a round of Flip 7', hrefOf('game', 'g-1'), flip7, '.gtt-score-name'],
@@ -61,6 +68,7 @@ for (const [what, address, game, shown, before] of [
     ['the start screen', hrefOf('play'), flip7, '.gtt-in-play'],
     ['a new game', newGameOf('skyjo'), null, '[data-saved]'],
     ['a new game with its players seated', newGameOf('skyjo'), null, 'ol', seated],
+    ['a name typed and not added', newGameOf('skyjo'), null, '[role="alert"]', notAdded],
     ['the players', hrefOf('players'), null, '.dk-rows'],
     ["a player's page", hrefOf('player', 'ann'), null, '.dk-empty'],
 ] as const satisfies readonly (readonly [
@@ -79,7 +87,7 @@ for (const [what, address, game, shown, before] of [
             players: PLAYERS,
         });
         await before?.(page);
-        const names = page.getByRole('main').locator(shown).first();
+        const names = page.locator('main, [aria-label="Actions"]').locator(shown).first();
         await expect(names).toContainText('schlegel');
         await doubleTheText(page, names, 'height');
         expect(await sidewaysScroll(page)).toBe(0);
