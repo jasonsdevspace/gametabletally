@@ -2,10 +2,9 @@ import { type ReactNode, use } from 'react';
 
 import type { AppFrame } from './app/AppFrame.js';
 import { type Loader, loader } from './loader.js';
-import { Link } from './navigation.js';
-import { FRAME_FILE, SCREEN_FILES } from './own-files.js';
-import { hrefOf, inApp, type Route, type RouteName, ROUTES } from './routes.js';
-import { LostCards, Website } from './website/Website.js';
+import { FRAME_FILE, NOT_FOUND_SCREEN_FILE, SCREEN_FILES } from './own-files.js';
+import { hrefOf, inApp, NOT_FOUND_TITLE, type Route, type RouteName, ROUTES } from './routes.js';
+import { Website } from './website/Website.js';
 
 /**
  * The screens, one for each address. The website's pages, the first visit, the install page, the
@@ -104,30 +103,42 @@ const APP_SCREENS: readonly RouteName[] = ROUTES.filter(inApp).map(({ name }) =>
 /** Whether a name is a route's, so its screen can be found. */
 const isRouteName = (name: string): name is RouteName => Object.hasOwn(SCREENS, name);
 
-/** The files an address draws from: the app's frame for a screen of the app, and its screen. */
-export const filesAt = (route: Route): string[] => [
-    ...(inApp(route) ? [FRAME.file] : []),
-    ...(isRouteName(route.name) ? [SCREENS[route.name].file] : []),
-];
+/** The page for an address that is not one, which no other page loads. */
+const NOT_FOUND = screen(NOT_FOUND_SCREEN_FILE, () =>
+    import('./website/NotFound.js').then((m) => () => <m.NotFound />)
+);
+
+/**
+ * The code an address draws from: the app's frame for a screen of the app, and its screen, or the
+ * not-found page for an address that is not one.
+ */
+const codeAt = (route: Route | null): readonly ScreenCode<unknown>[] =>
+    route === null
+        ? [NOT_FOUND]
+        : [
+              ...(inApp(route) ? [FRAME] : []),
+              ...(isRouteName(route.name) ? [SCREENS[route.name]] : []),
+          ];
+
+/** The source files an address draws from. */
+export const filesAt = (route: Route | null): string[] => codeAt(route).map(({ file }) => file);
 
 /** Loads the code an address draws, so the page's first draw finds it in place. */
 export const loadScreen = async (route: Route | null): Promise<void> => {
-    if (!route) return;
-    await Promise.all([
-        inApp(route) ? FRAME.code.load() : null,
-        isRouteName(route.name) ? SCREENS[route.name].code.load() : null,
-    ]);
+    await Promise.all(codeAt(route).map(({ code }) => code.load()));
 };
+
+/** The code of every page and screen, with the app's frame. */
+const EVERY: readonly ScreenCode<unknown>[] = [FRAME, NOT_FOUND, ...Object.values(SCREENS)];
 
 /** Loads every screen's code and the app's frame, as the prerender and the tests draw them all. */
 export const loadEveryScreen = async (): Promise<void> => {
-    await Promise.all([FRAME, ...Object.values(SCREENS)].map(({ code }) => code.load()));
+    await Promise.all(EVERY.map(({ code }) => code.load()));
 };
 
 /** Fetches the code a place draws, the frame's and the screen's together, as a move starts. */
-export const fetchAt = (route: Route): void => {
-    if (inApp(route)) FRAME.code.prefetch();
-    if (isRouteName(route.name)) SCREENS[route.name].code.prefetch();
+export const fetchAt = (route: Route | null): void => {
+    for (const { code } of codeAt(route)) code.prefetch();
 };
 
 /**
@@ -135,8 +146,7 @@ export const fetchAt = (route: Route): void => {
  * phone, so a move to a screen not yet opened draws at once rather than holding its loading line.
  */
 export const warmScreens = (): void => {
-    FRAME.code.prefetch();
-    for (const { code } of Object.values(SCREENS)) code.prefetch();
+    for (const { code } of EVERY) code.prefetch();
 };
 
 /** Fetches a screen's code now, as a screen that leads to it is opened. */
@@ -166,15 +176,20 @@ export const AppScreenLoading = () => (
     </div>
 );
 
-/** The website's pages at their routes, each drawing its own frame. */
-export const Screen = ({ route }: { readonly route: Route }) =>
-    isRouteName(route.name) ? <Loaded name={route.name} /> : null;
+/** The not-found page once its code is in. */
+const NotFound = () => use(NOT_FOUND.code.load())();
+
+/** The website's page at a route, or the not-found page at none, each drawing its own frame. */
+export const Screen = ({ route }: { readonly route: Route | null }) => {
+    if (route === null) return <NotFound />;
+    return isRouteName(route.name) ? <Loaded name={route.name} /> : null;
+};
 
 /** A page of the website whose code is on its way, in the website's frame with its title. */
-export const ScreenLoading = ({ route }: { readonly route: Route }) => (
-    <Website current={isRouteName(route.name) ? route.name : undefined}>
+export const ScreenLoading = ({ route }: { readonly route: Route | null }) => (
+    <Website current={route && isRouteName(route.name) ? route.name : undefined}>
         <div className="dk-page" aria-busy="true">
-            <h1 className="gtt-page-title">{route.title}</h1>
+            <h1 className="gtt-page-title">{route?.title ?? NOT_FOUND_TITLE}</h1>
             <p className="dk-loading">Loading the page.</p>
         </div>
     </Website>
@@ -195,42 +210,6 @@ export const ScreenFailed = ({ offline = false }: { readonly offline?: boolean }
             <a href={hrefOf('play')}>Back to the start screen</a>
         </p>
     </>
-);
-
-/**
- * The page for an address that is not one, in the website's frame. The words and the ways on come
- * before the drawing, so a phone shows both buttons without scrolling. The app is the first of
- * them, since its start screen lists the games in play, each one press from its round.
- */
-export const NotFound = () => (
-    <Website>
-        <div className="dk-band">
-            <div className="dk-band-hero">
-                <div className="dk-stack">
-                    <p className="dk-eyebrow">Error 404</p>
-                    <h1 className="gtt-page-title">Page not found</h1>
-                    <p className="dk-lead dk-muted">
-                        The page might have moved, or the link might have a typo in it.
-                    </p>
-                    <p className="dk-actions">
-                        <Link
-                            className="dk-button dk-button-accent dk-button-large"
-                            href={hrefOf('play')}
-                        >
-                            Open the app
-                        </Link>
-                        <Link className="dk-button dk-button-large" href={hrefOf('start')}>
-                            Back to the start
-                        </Link>
-                    </p>
-                </div>
-                <figure className="dk-stack">
-                    <LostCards />
-                    <figcaption className="dk-note">This page wasn&apos;t in the deck.</figcaption>
-                </figure>
-            </div>
-        </div>
-    </Website>
 );
 
 /**

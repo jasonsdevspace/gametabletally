@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { App } from './App.js';
 import { ROBOTS_FILE, robotsOf, SITEMAP_FILE, sitemapOf } from './crawlers.js';
 import { drawAt } from './navigation.js';
-import { inApp, NOT_FOUND_FILE, ROUTES, titleOf } from './routes.js';
+import { inApp, NOT_FOUND_FILE, NOT_FOUND_TITLE, ROUTES, titleOf } from './routes.js';
 import { filesAt, loadEveryScreen } from './screens.js';
 
 /**
@@ -58,9 +58,9 @@ export const prerender = async (): Promise<Prerendered[]> => {
         })),
         {
             file: NOT_FOUND_FILE,
-            title: titleOf('Page not found'),
+            title: titleOf(NOT_FOUND_TITLE),
             markup: draw(`/${NOT_FOUND_FILE}`),
-            files: [],
+            files: filesAt(null),
             noindex: false,
         },
     ];

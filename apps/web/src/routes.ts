@@ -78,6 +78,9 @@ export type RulesGame = {
 /** The page GitHub Pages serves for an address that is not one, with a 404 status. */
 export const NOT_FOUND_FILE = '404.html';
 
+/** That page's top heading, and the first part of its title. */
+export const NOT_FOUND_TITLE = 'Page not found';
+
 /**
  * The route at a path, or null when the path is not an address of the app. A page's own file,
  * `/about/index.html`, is served for its address too, so it is read as the address.

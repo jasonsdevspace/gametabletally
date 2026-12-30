@@ -49,6 +49,8 @@ it.
   default. A page of the website adds its own page and none of the app's screens or its frame. The
   prerender has each page fetch its own files beside the shell, read from the build's manifest and
   source maps.
+- **The page for an address that is not one is a file of its own too,** since almost nobody opens it
+  and its drawing would otherwise be sent with every page.
 - **Every screen's code is loaded once the service worker serves the page,** so a move to a screen
   not yet opened draws at once, from the phone, rather than holding its loading line. The worker
   fetches every file once the first page has loaded, as it always has, so this costs no network. A
