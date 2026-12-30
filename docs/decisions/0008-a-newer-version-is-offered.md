@@ -1,0 +1,121 @@
+# 8. A newer version is offered, and never forced
+
+**Status:** accepted
+
+## Context
+
+The service worker answers every page of the app from the phone, so a phone goes on opening the
+build it holds until a newer one takes its place. The browser installs a newer build's worker beside
+the one in charge and keeps it waiting. Something has to say when it takes over.
+
+A worker that takes over takes over every open tab of the app, and deletes the older build's files.
+A page still running the older build then has to reload. Every entry is saved as it is made, but the
+round's screen holds a little that is not, as [record 7](0007-a-games-rules-open-over-the-round.md)
+lists, and a page that reloads by itself takes the round away from a table that is using it.
+
+Chrome adds a difficulty of its own. It stops a worker that has been idle for about half a minute,
+and a pointer on a link has it start that worker part of the way and hold it there. A new worker
+asked to take over from one held like that waited five minutes.
+
+## Options
+
+**Take over as soon as the new worker has installed.** Nobody has to agree to anything, and every
+phone is on the newest build soon after it is released. The files of the build a page is running are
+deleted under it, and the page has to reload at a moment nobody chose.
+
+**Wait until every page of the app is closed.** This is what a browser does when the app says
+nothing, and no page is ever replaced while it is open. An app kept open on a phone can stay on an
+old build for a long time, with nothing to say a newer one is there.
+
+**Offer the new version, and take over once the visitor agrees.** The visitor picks the moment. The
+page has to watch for the waiting worker, ask it to take over, and answer for the other tabs, which
+did not agree.
+
+## Decision
+
+**A waiting version is offered in the app's toast with one button, Update, and takes over when the
+visitor presses it.**
+
+- **It is not offered on the round's screen.** The offer is taken away as the visitor arrives there
+  and made again as they leave. It waits while another message shows, so it never covers an Undo.
+  Closed, it stays away until the page is shown again or a round's screen is left. The one exception
+  is a page whose saved games a newer build has already upgraded. That page can open no game, so it
+  is offered the update on any screen, or a reload where no newer worker is waiting.
+- **The page looks for a newer build** each time it is shown again, so a phone picked up the next
+  day finds one. A first visit is offered nothing, since it has no older build to replace.
+- **The old worker answers first.** On Update the page asks for a small file the old worker holds,
+  and asks the new worker to take over once that request ends. A worker that has just answered is
+  running, so it is not held part started. Where no answer has come after ten seconds, the page asks
+  all the same.
+- **The page that agreed reloads once, when the new worker has taken over,** at the address it was
+  on.
+- **Another tab is told, and is not reloaded while someone is reading it.** One that is hidden
+  reloads at once. One in view says the app was updated in another tab and offers Reload, though not
+  on the round's screen unless the newer build has also closed its database, when nothing on the
+  page can save. It reloads by itself once it is next hidden.
+
+### A wait that is left alone
+
+Chrome can still make an update wait. The old worker takes a few thousandths of a second to stop. If
+something wakes it inside that time, it starts again, Chrome forgets that it was to be replaced, and
+the new worker waits until the old one has been idle for 30 seconds. A request to the old worker
+starts those 30 seconds again, and the live site makes one each time it counts a page.
+
+It was brought about by pressing Update just under two tenths of a second after a pointer reached a
+link that had then left the page, in 9 of 30 tries. Chrome wakes the worker at that moment, as it
+expects a page to load. The request that counts a page can do the same where it is sent in the few
+thousandths of a second after Update is pressed, as it did in 1 of 22 tries aimed at that moment.
+With a link pressed and then Update at an ordinary pace, 12 of 12 updates went through. All of this
+was on a computer, in Chromium 159 with no window. Whether a visitor has met the wait is not known.
+
+It is a fault in Chrome, [fixed in December
+2026](https://github.com/chromium/chromium/commit/1d9fb2baf7ff). Version 161 is the first with the
+fix, and is due on 19 January 2027. The wait ends by itself and every entry saved is kept, so the
+page does nothing about it. These ways round it were tried in Chrome 159 and turned down.
+
+- **Ask the new worker again after a few seconds.** Chrome acts only on the first call to
+  `skipWaiting()` while it is pending, so the wait went on in 5 of 5 tries, each watched for 12
+  seconds.
+- **Reload after a time limit.** The wait ended, and in 5 of 5 tries the page came back from the old
+  build with the new worker in charge of it.
+- **Wait a quarter of a second before asking,** so the wake-up has passed. With a link reached
+  before the press on Update, none of 30 tries waited. With one reached just after it, 10 of 20 did.
+- **Load a small file in a hidden frame,** which has Chrome try again. It ended the wait in 27 of 28
+  tries. In the other the new worker took over and the page then stopped answering, for a cause not
+  found. That is worse than the wait.
+
+The request the page makes of the old worker on Update stays once Chrome has the fix. Read from its
+source, the fix does not cover a worker held part started.
+
+## Consequences
+
+- A visitor who never presses Update stays on the build they have until every page of the app is
+  closed.
+- A change to how the page hands over helps from the update after the one that brings it, since
+  Update is pressed on the build the phone already has.
+- Where the old worker had stopped and no link was followed, waking it first makes the update about
+  a second longer, since Chrome pauses before it replaces a running worker.
+- The offer goes away as Update is pressed. "Updating the app." is said on the status line, which
+  only a screen reader gives, so nothing on the screen says an update is under way.
+- In the rare wait the old build goes on working and saving. The offer can come back, as when the
+  page is shown again, and pressing Update then does nothing more. The page reloads when the wait
+  ends, whatever screen is open by then, a round's included, which loses what that screen alone
+  holds.
+- Another tab left on a round's screen reloads once it is hidden, as when the phone locks, though it
+  was never told of the update there. That loses what the screen alone holds.
+- A visitor's report of an update that did nothing for half a minute, a more ordinary way to bring
+  the wait about, or the same wait in Chrome 161 or later would reopen this.
+
+## How it is tested
+
+- `apps/web/src/app/update-offer.test.tsx` holds the offer to the screens it may be made on, to
+  waiting for an Undo, to staying closed and to coming back. It holds the new worker to being asked
+  only once the old one has answered, or once the time to answer is over, and the page to reloading
+  once. It holds a page another tab updated to saying so, and to reloading only when it is hidden or
+  the visitor asks.
+- `apps/web/e2e/update.spec.ts` updates the built app in Chromium with a game as it was before,
+  tells a second tab and reloads it once it is hidden, and updates at once where the old worker had
+  stopped and a link was pressed.
+- No test holds the rare wait. Playwright keeps a worker from going idle, so under it the wait does
+  not end. The first of those tests follows its link by keyboard, so it does not meet the wait by
+  chance.

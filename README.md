@@ -319,6 +319,7 @@ The choices with a real alternative, each with the option rejected and what it c
 5. [Every change to how a game scores is a new version of its rule set](docs/decisions/0005-every-change-to-scoring-is-a-new-version.md)
 6. [A press says its value, and the round says what it means once the presses rest](docs/decisions/0006-a-press-says-its-value.md)
 7. [A game's rules open over the round](docs/decisions/0007-a-games-rules-open-over-the-round.md)
+8. [A newer version is offered, and never forced](docs/decisions/0008-a-newer-version-is-offered.md)
 
 ## Names and trademarks
 
