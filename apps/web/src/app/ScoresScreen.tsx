@@ -32,7 +32,7 @@ const Scores = ({
     if (!game) return <GameGone />;
     const { saved, result, refused, draft } = game;
     const back =
-        draft !== null && draft.index === result.rounds.length
+        draft?.index === result.rounds.length
             ? `Back to round ${String(draft.index + 1)}`
             : 'Back to the game';
     return (
