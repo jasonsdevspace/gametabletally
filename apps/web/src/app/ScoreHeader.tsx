@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react';
 
 /**
  * The top of every game's screen: whose turn it is, their total as flip digits large enough to read
- * from across the table, and a line that says how the total adds up. The digits are one image to a
- * screen reader, named by the number. One status line, in the page from the first draw, says what
- * changed: the new total after an entry, and only who is next after a turn, since a saved round's
- * own summary is the toast's to say.
+ * from across the table, and a line that says how the total adds up. "Now scoring" is for a screen
+ * reader alone, where it says what the name below it means and which round it is, since the bar
+ * shows the name and the round to the eye. The digits are one image to a screen reader, named by
+ * the number. One status line, in the page from the first draw, says what changed: the new total
+ * after an entry, and only who is next after a turn, since a saved round's own summary is the
+ * toast's to say.
  */
 
 /** A total as a screen reader says it, with a minus sign said as a word. */
@@ -66,6 +68,8 @@ export interface ScoreHeaderProps {
     readonly name: string;
     /** Their total, counting the round being entered. */
     readonly total: number;
+    /** The round's number, from 1, for a screen reader, where the screen's title names none. */
+    readonly roundNumber?: number | undefined;
     /** How the total adds up, in a sentence. */
     readonly line: string;
     /**
@@ -77,7 +81,7 @@ export interface ScoreHeaderProps {
     readonly next?: string | undefined;
 }
 
-export const ScoreHeader = ({ name, total, line, round, next }: ScoreHeaderProps) => {
+export const ScoreHeader = ({ name, total, roundNumber, line, round, next }: ScoreHeaderProps) => {
     const [shown, setShown] = useState<Shown>({ name, total, round });
     // The cards of the first draw, which stand still, so a total flips only as it changes and not
     // as the screen opens.
@@ -98,7 +102,11 @@ export const ScoreHeader = ({ name, total, line, round, next }: ScoreHeaderProps
     const keys = keysOf(name, cards);
     return (
         <div className="dk-stack dk-stack-pair gtt-score">
-            <p className="dk-eyebrow">Now scoring</p>
+            <p className="dk-visually-hidden">
+                {roundNumber === undefined
+                    ? 'Now scoring'
+                    : `Now scoring, round ${String(roundNumber)}`}
+            </p>
             <div className="dk-split">
                 <p className="gtt-score-name">{name}</p>
                 <span className="dk-numeral gtt-digits" role="img" aria-label={spokenOf(total)}>

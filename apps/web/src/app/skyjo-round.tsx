@@ -13,6 +13,7 @@ import { type DraftRound, playingIn } from '../play/steps.js';
 import { isRecord, type SavedStep } from '../store/format.js';
 import { nameIn } from './player-names.js';
 import {
+    BarTurn,
     canSkip,
     type GameWithDraft,
     nextLabel,
@@ -542,9 +543,11 @@ export const SkyjoRound = ({
         <div className="gtt-game">
             <div className="dk-stack dk-stack-heading">
                 {changing ? null : actions}
+                <BarTurn name={name} index={draft.index} changing={changing} />
                 <ScoreHeader
                     name={name}
                     total={before + (taken ?? 0)}
+                    roundNumber={changing ? undefined : draft.index + 1}
                     line={skyjoLineOf({ before, held: taken, first: draft.index === 0 })}
                     round={taken ?? null}
                     next={entry === undefined ? `Type ${name}'s total on the pad.` : undefined}

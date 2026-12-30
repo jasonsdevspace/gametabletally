@@ -12,6 +12,7 @@ import { type Play, stepAfter } from '../play/play.js';
 import { isRecord } from '../store/format.js';
 import { nameIn } from './player-names.js';
 import {
+    BarTurn,
     canSkip,
     type GameWithDraft,
     nextLabel,
@@ -294,9 +295,11 @@ export const Flip7Round = ({
         <div className="gtt-game">
             <div className="dk-stack dk-stack-heading">
                 {changing ? null : actions}
+                <BarTurn name={name} index={draft.index} changing={changing} />
                 <ScoreHeader
                     name={name}
                     total={before + taken}
+                    roundNumber={changing ? undefined : draft.index + 1}
                     line={lineOf({ before, round: taken, first: draft.index === 0, hand })}
                 />
                 <SkipRows

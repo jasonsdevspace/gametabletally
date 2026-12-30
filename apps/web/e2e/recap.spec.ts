@@ -13,7 +13,7 @@ const NAMES = ['Ann', 'Ben', 'Cat'];
 
 const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
-const bar = (page: Page) => page.locator('#screen-title');
+const bar = (page: Page) => page.getByRole('heading', { level: 1 });
 
 /** Taps a hand in for the player whose turn it is, card by card. */
 const tap = async (page: Page, cards: readonly string[]) => {
@@ -58,7 +58,7 @@ test('plays a game of Flip 7 through, from its start to its recap and playing ag
     await tap(page, ['1']);
     await dock(page).getByRole('button', { name: 'Save the round' }).click();
     await expect(page).toHaveURL(/\/recap\/\?id=/);
-    await expect(bar(page)).toHaveText('Recap');
+    await expect(bar(page)).toHaveAccessibleName('Recap');
     await expect(page.getByText('Ann wins with 229.')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Standings' }).getByRole('listitem')).toHaveText([
         'Ann, 1st place, 229 points',
@@ -70,7 +70,7 @@ test('plays a game of Flip 7 through, from its start to its recap and playing ag
     // Play again: a new game of Flip 7, the same players in the same seats, at its first round.
     await dock(page).getByRole('button', { name: 'Play again with the same players' }).click();
     await expect(page).toHaveURL(/\/game\/\?id=/);
-    await expect(bar(page)).toHaveText('Game in play');
+    await expect(bar(page)).toHaveAccessibleName('Game in play');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
     await expect(page.locator('.gtt-score > .dk-muted')).toHaveText('0 this round.');
     await dock(page).getByRole('link', { name: 'Scores' }).click();
@@ -119,7 +119,7 @@ test('puts the game back in play when an earlier round is changed so the rules n
 }) => {
     await openRecap(page);
     await page.getByRole('button', { name: 'Change Round 2' }).click();
-    await expect(bar(page)).toHaveText('Changing round 2');
+    await expect(bar(page)).toHaveAccessibleName('Changing round 2');
     await key(page, 'Bust').click();
     await dock(page).getByRole('button', { name: 'Next: Ben' }).click();
     await dock(page).getByRole('button', { name: 'Next: Cat' }).click();

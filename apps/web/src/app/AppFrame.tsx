@@ -182,7 +182,7 @@ export const AppFrame = ({
                                     <header ref={setBar} className="dk-app-bar">
                                         <TallyMark size={32} />
                                         <h1 className="dk-app-title" id="screen-title">
-                                            {title}
+                                            <span className="gtt-title">{title}</span>
                                         </h1>
                                         {actionOf(screen)}
                                     </header>

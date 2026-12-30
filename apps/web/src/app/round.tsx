@@ -1,7 +1,8 @@
 import type { Problem } from '@gametabletally/scoring';
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 import { Button, useBusy, useFocusAfterDraw, useStatus } from '@jasonsdevspace/design-kit/react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { listOf } from '../joined-names.js';
 import { Link, navigate, usePlace } from '../navigation.js';
@@ -10,7 +11,7 @@ import { type DraftRound, playingIn, read, stepsOf, toDraftRound, withOut } from
 import { atRound, changedFrom, hrefOf } from '../routes.js';
 import type { SavedStep } from '../store/format.js';
 import { refusalOf } from '../store/store.js';
-import { Dock } from './frame-places.js';
+import { BarContext, Dock } from './frame-places.js';
 import { nameIn } from './player-names.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
 import { spokenOf } from './ScoreHeader.js';
@@ -26,6 +27,37 @@ import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
 
 /** A game whose round is being entered. */
 export type GameWithDraft = GameInPlay & { readonly draft: NonNullable<GameInPlay['draft']> };
+
+/**
+ * Whose turn it is, in the frame's bar over the round, so the name stays in view as the score header
+ * scrolls away. It is drawn into the bar's heading, whose title the sheet then takes from view, and
+ * is for the eye alone. A screen reader still gets the title, which names the main region, so that
+ * name stays the same from turn to turn. It is here and not in the frame, so only a round loads it.
+ */
+export const BarTurn = ({
+    name,
+    index,
+    changing,
+}: {
+    readonly name: string;
+    /** The round's place in the game, from 0. */
+    readonly index: number;
+    /** Whether the round is a saved one being changed. */
+    readonly changing: boolean;
+}) => {
+    const heading = useContext(BarContext)?.querySelector('h1');
+    return heading
+        ? createPortal(
+              <span className="gtt-turn" aria-hidden="true">
+                  <span className="gtt-name">{name}</span>
+                  <span className="dk-note">
+                      {changing ? 'Changing round' : 'Round'} {index + 1}
+                  </span>
+              </span>,
+              heading
+          )
+        : null;
+};
 
 /**
  * A player's total over the scored rounds before the one being entered, so a reopened round is

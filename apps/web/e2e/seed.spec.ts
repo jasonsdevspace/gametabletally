@@ -20,7 +20,7 @@ test("seeds the browser's database with a game the app's model built, which the 
     expect(game.rounds).toHaveLength(1);
 
     await openSaved(page, hrefOf('game', game.id), { games: [game] });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Game in play');
+    await expect(page.getByRole('heading', { level: 1, name: 'Game in play' })).toBeVisible();
     const read = await page.evaluate(
         ({ name, games, id }) =>
             new Promise((resolve, reject) => {

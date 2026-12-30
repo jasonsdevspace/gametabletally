@@ -246,6 +246,40 @@ describe('the game screen', () => {
         expect(screen.getByRole('button', { name: 'Next: Cat' })).toBeVisible();
     });
 
+    it('names whose turn it is in the bar as the turn moves on, and the title once the game ends', async () => {
+        const bar = () => screen.getByRole('heading', { level: 1, name: 'Game in play' });
+        const inView = () => bar().querySelector('[aria-hidden="true"]');
+        const big = hand([12, 11, 10, 9, 8, 7], ['x2']);
+        const entries = { ann: big, ben: hand([5]) };
+        await draw({
+            ...flip7({
+                index: 1,
+                round: { entries, out: [] },
+                step: { part: 'entry', player: 'ben' },
+            }),
+            rounds: [{ entries: { ...entries, cat: hand([6]) }, out: [] }],
+        });
+        expect(inView()).toHaveTextContent('BenRound 2');
+        expect(screen.getByText('Now scoring, round 2')).toHaveClass('dk-visually-hidden');
+        expect(screen.getByRole('main', { name: 'Game in play' })).toBeInTheDocument();
+        press('Next: Cat');
+        await waitFor(() => {
+            expect(inView()).toHaveTextContent('CatRound 2');
+        });
+        // The bar moves on a moment before the button takes a press again.
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Save the round' })).not.toHaveAttribute(
+                'aria-disabled',
+                'true'
+            );
+        });
+        press('Save the round');
+        await waitFor(() => {
+            expect(inView()).toBeNull();
+        });
+        expect(bar()).toHaveTextContent(/^Game in play$/);
+    });
+
     it('says a game it does not hold', async () => {
         await draw(null);
         expect(

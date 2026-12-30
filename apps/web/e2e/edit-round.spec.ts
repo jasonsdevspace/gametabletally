@@ -38,7 +38,7 @@ const heading = (page: Page, round: number) =>
     page.getByRole('button', { name: `Change Round ${String(round)}` });
 const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const dock = (page: Page) => page.getByRole('region', { name: 'Actions' });
-const bar = (page: Page) => page.locator('#screen-title');
+const bar = (page: Page) => page.getByRole('heading', { level: 1 });
 const row = (page: Page, name: string) =>
     page.getByRole('table', { name: 'Scores by round, newest first' }).getByRole('row', {
         name: new RegExp(`^${name}`),
@@ -47,7 +47,7 @@ const row = (page: Page, name: string) =>
 /** Opens a round from its heading and waits for its screen, named in the bar. */
 const change = async (page: Page, round: number) => {
     await heading(page, round).click();
-    await expect(bar(page)).toHaveText(`Changing round ${String(round)}`);
+    await expect(bar(page)).toHaveAccessibleName(`Changing round ${String(round)}`);
 };
 
 test('opens a saved round from its heading, filled with what was entered and named in the bar', async ({
@@ -84,7 +84,7 @@ test('saves a change to the first round, moves every total after it, and goes ba
     await expect(row(page, 'Ann')).toContainText('Ann, 10 in all');
     // Undo leaves the round in play as it was, with no round left open to change.
     await dock(page).getByRole('link', { name: 'Back to round 4' }).click();
-    await expect(bar(page)).toHaveText('Game in play');
+    await expect(bar(page)).toHaveAccessibleName('Game in play');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
     await expect(key(page, '3')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -111,7 +111,7 @@ test('takes the page over with no hydration error when the round being changed i
     await change(page, 2);
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
-    await expect(bar(page)).toHaveText('Changing round 2');
+    await expect(bar(page)).toHaveAccessibleName('Changing round 2');
     await expect(page).toHaveTitle('Changing round 2, Game Table Tally');
     await expect(page.locator('#main')).toHaveAccessibleName('Changing round 2');
     expect(errors.filter((text) => /hydrat|#418/i.test(text))).toEqual([]);
@@ -141,7 +141,7 @@ test('leaves the round as it was when the change is let go, and goes back to its
     await expect(heading(page, 2)).toBeFocused();
     await expect(row(page, 'Ann')).toContainText('Ann, 10 in all');
     await openAt(page, hrefOf('game', 'g-1'));
-    await expect(bar(page)).toHaveText('Game in play');
+    await expect(bar(page)).toHaveAccessibleName('Game in play');
     await expect(key(page, '12')).toHaveAttribute('aria-pressed', 'false');
 });
 
