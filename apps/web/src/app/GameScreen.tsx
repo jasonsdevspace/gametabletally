@@ -8,7 +8,7 @@ import type { SavedGame, SavedStep } from '../store/format.js';
 import { useKeepAwake } from './awake.js';
 import { Contained } from './contained.js';
 import { useDiscard } from './discard.js';
-import { ENTRIES, fetchGameAhead, isEntered, RULES_PANEL } from './entries.js';
+import { ENTRIES, fetchGameAhead, gameFiles, RULES_PANEL } from './entries.js';
 import { Dock } from './frame-places.js';
 import { gameNameOf } from './in-play.js';
 import { GameGone, type OpenedGameProps, useGame, WithOpenedGame } from './opened-game.js';
@@ -285,25 +285,9 @@ const RoundFor = ({
 
 export type GameScreenProps = OpenedGameProps;
 
-/**
- * The longest a game that is read waits for its round's files, in milliseconds. Past this the
- * loading state shows, and React then holds it for about 300 ms, so a file that just misses is
- * drawn later than with no wait. Kept short for that, and still ample for files the phone holds.
- */
-const FILE_WAIT = 100;
-
-/**
- * Waits for the files a game's round and its rules are drawn with, so a game opened by its address
- * draws them at once where the phone holds the app. A slower file is left to the round's own
- * loading state, and one that fails to the words the screen has for it.
- */
+/** Waits for the files a game in play is drawn with, once the game is read. */
 const roundFiles = async ({ saved, draft }: GameInPlay): Promise<void> => {
-    if (draft === null || !isEntered(saved.game)) return;
-    fetchGameAhead(saved.game);
-    await Promise.race([
-        Promise.all([ENTRIES[saved.game].load(), RULES_PANEL.load()]).catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, FILE_WAIT)),
-    ]);
+    if (draft !== null) await gameFiles(saved.game);
 };
 
 /**
