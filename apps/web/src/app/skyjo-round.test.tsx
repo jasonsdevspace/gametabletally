@@ -413,6 +413,25 @@ describe('a round of Skyjo', () => {
         expect(document.activeElement?.closest('#skyjo-entry')).toBeTruthy();
     });
 
+    it('names the player in the bar while their total is entered, and nobody while it asks who ended the round', async () => {
+        await draw(
+            skyjo(
+                at(
+                    { part: 'entry', player: 'cat' },
+                    {
+                        entries: { ann: { total: 12 }, ben: { total: 9 }, cat: { total: 20 } },
+                    }
+                )
+            )
+        );
+        await screen.findByRole('toolbar', { name: 'Number pad' });
+        const bar = screen.getByRole('heading', { level: 1, name: 'Game in play' });
+        expect(bar.querySelector('[aria-hidden="true"]')).toHaveTextContent('CatRound 1');
+        fireEvent.click(dockButton('Next: who ended the round'));
+        await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
+        expect(bar.innerHTML).toBe('Game in play');
+    });
+
     it('moves focus into who ended the round as the last total is entered', async () => {
         await draw(
             skyjo(

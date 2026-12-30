@@ -14,7 +14,7 @@ const status = () => screen.getByRole('log');
 describe('the score header', () => {
     it("shows the player's name, their total as one image named by the number, and how it adds up", () => {
         render(<ScoreHeader name="Ann" total={42} line="40 last round and 2 this round." />);
-        expect(screen.getByText('Now scoring')).toHaveClass('dk-eyebrow');
+        expect(screen.getByText('Now scoring')).toHaveClass('dk-visually-hidden');
         expect(screen.getByText('Ann')).toBeVisible();
         const digits = screen.getByRole('img', { name: '42' });
         expect([...digits.children].map((card) => card.textContent)).toEqual(['4', '2']);

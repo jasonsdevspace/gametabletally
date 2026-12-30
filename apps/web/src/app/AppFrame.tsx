@@ -6,7 +6,15 @@ import { Link } from '../navigation.js';
 import { fromHistory, hrefOf, type RouteName, type Section, SECTION_OF } from '../routes.js';
 import { TallyMark } from '../website/Website.js';
 import { AwakeProvider, useAwakeHolder } from './awake.js';
-import { BarContext, DockContext, type Tell, TellContext, ToastContext } from './frame-places.js';
+import {
+    BarContext,
+    DockContext,
+    type Tell,
+    TellContext,
+    ToastContext,
+    type Turn,
+    TurnContext,
+} from './frame-places.js';
 import { GamesProvider } from './games-provider.js';
 import { Icon } from './icon.js';
 import { attachToldToast } from './told-toast.js';
@@ -114,6 +122,26 @@ const actionOf = (screen: string): ReactNode => {
 };
 
 /**
+ * What the bar's heading holds: the screen's title, or, while one player is being scored, their
+ * name over the round. The name is for the eye alone. A screen reader still gets the title, which
+ * names the main region, so that name stays the same from turn to turn.
+ */
+const Heading = ({ title, turn }: { readonly title: string; readonly turn: Turn | null }) =>
+    turn === null ? (
+        title
+    ) : (
+        <>
+            <span className="dk-visually-hidden">{title}</span>
+            <span className="gtt-turn" aria-hidden="true">
+                <span className="gtt-name">{turn.name}</span>
+                <span className="dk-note">
+                    {turn.changing ? title : `Round ${String(turn.round)}`}
+                </span>
+            </span>
+        </>
+    );
+
+/**
  * The frame, drawn once for every screen for keeping score and kept as the visitor moves between
  * them, so a toast that offers Undo survives a move. Only the body is drawn afresh for each
  * screen.
@@ -138,6 +166,7 @@ export const AppFrame = ({
     const last = useRef<string | null>(null);
     const [dock, setDock] = useState<HTMLElement | null>(null);
     const [bar, setBar] = useState<HTMLElement | null>(null);
+    const [turn, setTurn] = useState<Turn | null>(null);
     const [held, setHeld] = useState(0);
     const hold = useCallback(() => {
         setHeld((count) => count + 1);
@@ -182,7 +211,7 @@ export const AppFrame = ({
                                     <header ref={setBar} className="dk-app-bar">
                                         <TallyMark size={32} />
                                         <h1 className="dk-app-title" id="screen-title">
-                                            {title}
+                                            <Heading title={title} turn={turn} />
                                         </h1>
                                         {actionOf(screen)}
                                     </header>
@@ -196,7 +225,9 @@ export const AppFrame = ({
                                         className="dk-app-body"
                                         aria-labelledby="screen-title"
                                     >
-                                        {children}
+                                        <TurnContext.Provider value={setTurn}>
+                                            {children}
+                                        </TurnContext.Provider>
                                     </main>
                                     <div className="dk-app-toast">
                                         <Toast ref={attach} />

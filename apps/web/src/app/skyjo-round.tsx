@@ -11,6 +11,7 @@ import { listOf } from '../joined-names.js';
 import { type Play, previewWith, stepAfter } from '../play/play.js';
 import { type DraftRound, playingIn } from '../play/steps.js';
 import { isRecord, type SavedStep } from '../store/format.js';
+import { useBarTurn } from './frame-places.js';
 import { nameIn } from './player-names.js';
 import {
     canSkip,
@@ -500,6 +501,7 @@ export const SkyjoRound = ({
     const following = stepAfter(game, entry ?? { total: 0 });
     const actionsOf = useRound({ play, game, names, summary, lineOf: skyjoLines(names) });
     const { busy, changing, say } = actionsOf;
+    useBarTurn({ name, round: draft.index + 1, changing });
     const focusAfterDraw = useFocusAfterDraw();
     useEffect(() => {
         if (why !== '') say(why);

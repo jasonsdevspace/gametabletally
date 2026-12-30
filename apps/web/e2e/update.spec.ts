@@ -58,7 +58,7 @@ test("offers a waiting version off the round's screen, and takes it once agreed,
 
     const toast = page.locator('.dk-app-toast');
     const update = toast.getByRole('button', { name: 'Update' });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Game in play');
+    await expect(page.getByRole('heading', { level: 1, name: 'Game in play' })).toBeVisible();
     await expect(update).toBeHidden();
 
     // Followed by keyboard. Chrome wakes the worker in charge 200 milliseconds after a pointer

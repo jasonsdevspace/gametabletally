@@ -3,9 +3,10 @@ import { createContext, type ReactNode, useContext, useLayoutEffect } from 'reac
 import { createPortal } from 'react-dom';
 
 /*
- * The frame's places a screen draws into: its one toast, its dock and the end of its bar. They are
- * apart from the frame itself, so a screen that uses them never pulls the frame's code into its own
- * file, and the frame is loaded once, with the app's first screen.
+ * The frame's places a screen draws into: its one toast, its dock, the end of its bar and
+ * the place of its title. They are apart from the frame itself, so a screen that uses them never
+ * pulls the frame's code into its own file, and the frame is loaded once, with the app's first
+ * screen.
  */
 
 /** What a screen outside the frame is given: a toast that shows nothing. */
@@ -49,6 +50,31 @@ export const Dock = ({ children }: { readonly children: ReactNode }) => {
     const { element, hold } = useContext(DockContext);
     useLayoutEffect(hold, [hold]);
     return element ? createPortal(children, element) : null;
+};
+
+/** Whose turn the bar shows in place of the screen's title. */
+export interface Turn {
+    readonly name: string;
+    /** The round's number, from 1. */
+    readonly round: number;
+    /** Whether the round is a saved one being changed, which the screen's title already names. */
+    readonly changing: boolean;
+}
+
+export const TurnContext = createContext<(turn: Turn | null) => void>(() => undefined);
+
+/**
+ * Shows whose turn it is in the frame's bar while the screen that calls it is drawn, so the name
+ * stays in view as the score header scrolls away. The title comes back as the screen goes.
+ */
+export const useBarTurn = ({ name, round, changing }: Turn): void => {
+    const show = useContext(TurnContext);
+    useLayoutEffect(() => {
+        show({ name, round, changing });
+        return () => {
+            show(null);
+        };
+    }, [show, name, round, changing]);
 };
 
 /** The frame's bar, once it is on the page. */
