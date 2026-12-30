@@ -806,6 +806,27 @@ describe('a round of Wizard changed in another tab', () => {
         expect(toastNow()).toBe('');
     });
 
+    it.each([
+        ['Round 4 of 20. Set the bids.', [...TWO, TWO[0]], at(ANN, {}, 3)],
+        [
+            'Round 3 of 20. Enter the tricks.',
+            TWO,
+            at(
+                { part: 'tricks', player: 'ann' },
+                { entries: { ann: { bid: 1 }, ben: { bid: 0 }, cat: { bid: 1 } } },
+                2
+            ),
+        ],
+    ])('says "%s" once as the round is found moved on', async (words, rounds, draft) => {
+        const { open } = await draw(wizard(at(ANN, {}, 2), TWO));
+        await changeElsewhere(open, () => ({ rounds, draft }));
+        const said = recordLine();
+        setShown(false);
+        setShown(true);
+        await pause(900);
+        expect(said).toEqual([words]);
+    });
+
     it('leaves a newer round at its tricks where a put back was refused', async () => {
         const { open } = await draw(wizard(at(ANN, { out: ['cat'] })));
         const newer = await changeElsewhere(open, () => ({

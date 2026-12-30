@@ -162,6 +162,18 @@ it('lets another game be discarded as soon as the one on the screen is found to 
     });
 });
 
+it('says once that a game is over as it is found ended in the other tab', async () => {
+    const { open } = await draw(game({ rounds: [ROUND, ROUND], draft: at(2) }), 'game', GameScreen);
+    await screen.findByRole('button', { name: 'Bust' });
+    await changeElsewhere(open, () => ({ rounds: [ROUND, ROUND, ROUND], draft: null }));
+    const said = heardFromNow();
+    setShown(false);
+    setShown(true);
+    await screen.findByText('This game of Flip 7 is over.', { selector: 'p' });
+    await rest(800);
+    expect(said).toEqual(['This game of Flip 7 is over.']);
+});
+
 it('offers Undo again where the phone could not store a discarded game', async () => {
     const { open, phone } = await draw(game({ draft: at(0) }), 'play', PlayStart);
     await pressOn(/^Discard/);

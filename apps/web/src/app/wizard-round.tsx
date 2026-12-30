@@ -685,6 +685,23 @@ const useBarred = ({
     return { words, blocked, onDealerFocus };
 };
 
+/** Where the round is and what it waits on, for a round another tab moved on. */
+const movedWords = (round: number, players: number, phase: Phase): string =>
+    `Round ${String(round)} of ${String(wizardRounds(players))}. ${phase === 'bids' ? 'Set the bids.' : 'Enter the tricks.'}`;
+
+/**
+ * Says the words as another tab's copy lands with the round moved on, as the other games' header
+ * says who is next.
+ */
+const useMovedOn = (taken: number, words: string, say: (words: string) => void) => {
+    const drawn = useRef({ taken, words });
+    useEffect(() => {
+        const was = drawn.current;
+        drawn.current = { taken, words };
+        if (was.taken !== taken && was.words !== words) say(words);
+    });
+};
+
 /**
  * A round of Wizard being entered, at whichever of its moments it is: the bids, the hand, or the
  * tricks. Each moment keeps the round's title, its way to skip a player, and its dock. Every count
@@ -736,6 +753,10 @@ export const WizardRound = ({
         markSaid(after);
         say(words);
     };
+
+    useMovedOn(game.taken, movedWords(round, players.length, phase), (words) => {
+        sayInstead(words, left);
+    });
 
     const valuesOf = (
         texts: Readonly<Record<string, string>>,

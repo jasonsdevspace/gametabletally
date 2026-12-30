@@ -15,6 +15,7 @@ import { hrefOf } from '../routes.js';
 import { openStore, refusalOf, type Store } from '../store/store.js';
 import { Failure } from './failure.js';
 import { GamesContext, useSummaryState } from './games-provider.js';
+import { gameNameOf } from './in-play.js';
 
 /*
  * A screen about one game in play, the round's or the scores', reads the game named by its address
@@ -162,9 +163,9 @@ const useShownAgain = (again: () => void) => {
  *
  * As a copy saved in another tab lands, by that read or by a change the store refused, a press is
  * ignored for a moment, since it was aimed at what was there before and could be kept in another
- * player's hand. A game that is gone is said, once. Focus stays where it is unless the copy has no
- * place for the control that held it, when it goes to the main region, with the page kept where it
- * is scrolled to.
+ * player's hand. A game that is gone, or that ended there, is said, once. Focus stays where it is
+ * unless the copy has no place for the control that held it, when it goes to the main region, with
+ * the page kept where it is scrolled to.
  */
 const useInStep = (play: Play | null, id: string | null) => {
     const { settle } = useSummaryState();
@@ -177,17 +178,21 @@ const useInStep = (play: Play | null, id: string | null) => {
     );
     useEffect(() => {
         if (play === null) return undefined;
-        const takenNow = () => play.snapshot().games.find(({ saved }) => saved.id === id)?.taken;
-        let taken = takenNow();
+        const gameNow = () => play.snapshot().games.find(({ saved }) => saved.id === id);
+        let game = gameNow();
         return play.subscribe(() => {
-            const was = taken;
-            taken = takenNow();
+            const was = game;
+            game = gameNow();
             const { undo } = play.snapshot();
             // A game discarded here is not another tab's doing, and its screen is on its way out.
             const discarded = undo?.kind === 'discard' && undo.game === id;
-            if (was === undefined || taken === was || discarded) return;
-            if (taken === undefined) say(GONE);
-            else settle();
+            if (was === undefined || game?.taken === was.taken || discarded) return;
+            if (game === undefined) say(GONE);
+            else {
+                settle();
+                if (was.draft !== null && game.draft === null && game.refused === null)
+                    say(`This game of ${gameNameOf(game.saved.game)} is over.`);
+            }
             const held = document.activeElement;
             setTimeout(() => {
                 if (held?.isConnected === false && document.activeElement === document.body)

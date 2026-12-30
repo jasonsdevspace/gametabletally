@@ -76,6 +76,8 @@ through.**
 - **A refused change is said in the app's toast,** which moves no keys and stays as the next card
   is tapped. It has no Try again, which could not work. A game that is gone is said once on the
   status line, and by the screen where that is about the one game. On the start screen its row goes.
+- **What moved on in the other tab is said on the status line,** since the screen that changed is
+  not heard: that the game is over, whose turn is next, or the round of Wizard and what it waits on.
 - **Focus moves only where the control that held it has left the page,** and then to the main
   region, with the page kept where it is scrolled to. On the start screen it goes to the game now in
   its place, where one is left. Skyjo's own move between a total and who ended the round stays.
