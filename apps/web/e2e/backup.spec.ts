@@ -6,7 +6,7 @@ import { buildGame, openAt, openSaved } from './games.js';
 import { audit, expect, messages, type Page, tabTo, test } from './support.js';
 
 /*
- * Saving every game to a file and restoring from one, on the about page: a file saved in one
+ * Saving every game to a file and restoring from one, on the settings page: a file saved in one
  * browser is restored in another that has never held the game, by keyboard, as a visitor moving
  * their games to a second phone would.
  */
@@ -39,7 +39,7 @@ test('saves every game to a file in one browser and restores it in another, by k
     browser,
 }) => {
     const game = await buildGame({ id: 'g-moved', game: 'flip-7', players: ['ann', 'ben'] });
-    await openSaved(page, hrefOf('about'), { games: [game] });
+    await openSaved(page, hrefOf('settings'), { games: [game] });
     const save = page.getByRole('button', { name: 'Save to a file' });
     await expect(save).toBeVisible();
     await expect(page.getByText(/agreed to keep your games/)).toBeVisible();
@@ -63,7 +63,7 @@ test('saves every game to a file in one browser and restores it in another, by k
     const other = await browser.newContext();
     try {
         const second = await other.newPage();
-        await openAt(second, hrefOf('about'));
+        await openAt(second, hrefOf('settings'));
         const restore = second.getByRole('button', { name: 'Restore from a file' });
         await tabTo(second, restore);
         const [chooser] = await Promise.all([
@@ -81,7 +81,7 @@ test('saves every game to a file in one browser and restores it in another, by k
 test('says why a file that is not one of the app’s was not read, and changes nothing', async ({
     page,
 }) => {
-    await openAt(page, hrefOf('about'));
+    await openAt(page, hrefOf('settings'));
     const [chooser] = await Promise.all([
         page.waitForEvent('filechooser'),
         page.getByRole('button', { name: 'Restore from a file' }).click(),

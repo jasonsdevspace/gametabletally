@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { RELEASE } from '../src/release.js';
 import { answerFor, fetchForInstall, readPrecache } from './answer.js';
 
 /**
@@ -45,6 +46,8 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('message', (event) => {
     if (event.data === 'take over') event.waitUntil(self.skipWaiting());
+    // The settings page asks a waiting worker which version it holds, on a port of its own.
+    if (event.data === 'version') event.ports[0]?.postMessage({ release: RELEASE });
 });
 
 self.addEventListener('activate', (event) => {

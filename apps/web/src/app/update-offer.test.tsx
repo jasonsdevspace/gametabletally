@@ -5,55 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FORMAT_VERSION } from '../store/format.js';
 import { NEWER_DATABASE, openStore } from '../store/store.js';
-import { applyUpdate, page, screenFound, screenMissing, watchUpdates } from '../update.js';
+import { applyUpdate, page, screenFound, screenMissing } from '../update.js';
 import { AppFrame } from './AppFrame.js';
 import { noWakeLock, setShown } from './awake.testing.js';
 import { useToast } from './frame-places.js';
 import { act, appLine, render, screen, waitFor } from './render.testing.js';
+import { StandInWorker, watched } from './workers.testing.js';
 
 /*
  * When the app offers a new version, by the screen that is open, with stand-ins for the service
  * worker's registration and the workers it holds, so a newer build is waiting whenever a test says.
  */
-
-/** A worker of a newer build, at the state it has reached, and what the page sends it. */
-class StandInWorker extends EventTarget {
-    readonly postMessage = vi.fn();
-
-    constructor(public state: ServiceWorkerState) {
-        super();
-    }
-
-    /** Moves on to a later state, as the browser moves a worker through its install. */
-    become(state: ServiceWorkerState): void {
-        this.state = state;
-        this.dispatchEvent(new Event('statechange'));
-    }
-}
-
-/** The registration the page holds, with the worker waiting or installing in it. */
-class StandInRegistration extends EventTarget {
-    waiting: StandInWorker | null = null;
-    installing: StandInWorker | null = null;
-    readonly update = vi.fn(() => Promise.resolve());
-
-    /** A newer build found by the browser, starting its install. */
-    found(worker: StandInWorker): void {
-        this.installing = worker;
-        this.dispatchEvent(new Event('updatefound'));
-    }
-}
-
-/** The page's view of its workers: the one in charge of it, and its change of hands. */
-class StandInWorkers extends EventTarget {
-    controller: object | null = {};
-
-    /** Another worker takes charge of the page, as one does when any tab agrees to it. */
-    handOver(): void {
-        this.controller = {};
-        this.dispatchEvent(new Event('controllerchange'));
-    }
-}
 
 const OFFER = 'A new version of the app is ready.';
 const OFFERED = `${OFFER} Update is available.`;
@@ -79,19 +41,6 @@ const press = (name: string) => {
     act(() => {
         screen.getByRole('button', { name }).click();
     });
-};
-
-/** A registration and its page's workers, watched as the app watches its own. */
-const watched = (
-    waiting: StandInWorker | null = new StandInWorker('installed'),
-    controller: object | null = {}
-) => {
-    const registration = new StandInRegistration();
-    const workers = new StandInWorkers();
-    workers.controller = controller;
-    registration.waiting = waiting;
-    watchUpdates(registration, workers);
-    return { registration, workers };
 };
 
 /** A screen's button that shows a message in the frame's toast, with an action or none. */
@@ -239,6 +188,29 @@ describe('offering a new version', () => {
         rerender(frameAt('scores', '?id=g-2'));
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent(OFFERED);
+        });
+    });
+
+    it('makes no offer on the settings screen, which has an Update of its own, and makes it again after', async () => {
+        const { registration } = watched(null);
+        const { rerender } = render(frameAt('settings'));
+        act(() => {
+            const worker = new StandInWorker('installing');
+            registration.found(worker);
+            worker.become('installed');
+        });
+        expect(shownNow()).toBe('');
+        rerender(frameAt('play'));
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+        rerender(frameAt('settings'));
+        await waitFor(() => {
+            expect(shownNow()).toBe('');
+        });
+        rerender(frameAt('history'));
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
         });
     });
 

@@ -1,12 +1,8 @@
 import { GAMES } from '@gametabletally/scoring';
-import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
-import { ThemeSwitch } from '@jasonsdevspace/design-kit/react';
-import { useEffect, useRef } from 'react';
 
 import { listOf } from '../joined-names.js';
 import { Link } from '../navigation.js';
 import { hrefOf } from '../routes.js';
-import { Backup } from './Backup.js';
 import { NOT_AFFILIATED, Website } from './Website.js';
 
 /** The GitHub profile of the app's maker, which the about page links to. */
@@ -27,13 +23,11 @@ const GITHUB_PRIVACY =
 const HISTORY = `${SOURCE}/commits/main/apps/web/src/website/About.tsx`;
 
 /**
- * What the app is, whose games it names and does not own, the games saved on the phone, what is
- * counted and what never leaves the phone, how to delete games and clear what the app keeps, who
- * hosts the site and who to ask, who made it, and the switch for light and dark.
+ * What the app is, whose games it names and does not own, the way to its settings, what is counted
+ * and what never leaves the phone, how to delete games and clear what the app keeps, who hosts the
+ * site and who to ask, and who made it.
  */
 export const About = () => {
-    const theme = useRef<HTMLDivElement>(null);
-    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
     const names = GAMES.map((game) => game.name);
     return (
         <Website current="about">
@@ -70,7 +64,13 @@ export const About = () => {
                         with a connection, it works with none.
                     </p>
                 </section>
-                <Backup />
+                <section aria-labelledby="settings">
+                    <h2 id="settings">Settings</h2>
+                    <p>
+                        Open <Link href={hrefOf('settings')}>Settings</Link> to save your games to a
+                        file or restore them, choose light or dark, or see the app&apos;s version.
+                    </p>
+                </section>
                 <section aria-labelledby="privacy">
                     <h2 id="privacy">Privacy</h2>
                     <p>
@@ -79,9 +79,8 @@ export const About = () => {
                         yourself.
                     </p>
                     <p>
-                        The theme you choose under Light and dark on this page is saved on the phone
-                        too, in the browser&apos;s storage for this site, and is never sent
-                        anywhere.
+                        The theme you choose in Settings is saved on the phone too, in the
+                        browser&apos;s storage for this site, and is never sent anywhere.
                     </p>
                     <p>
                         To delete a finished game, open its recap and press Delete this game. To
@@ -92,8 +91,8 @@ export const About = () => {
                         Clearing the site&apos;s data for gametabletally.com in your browser&apos;s
                         settings removes everything the app keeps on the phone: your games, the
                         counts waiting to be sent, the theme and the pages saved so the app works
-                        with no connection. It cannot be undone, so press Save to a file under Your
-                        games first if you want to keep them.
+                        with no connection. It cannot be undone, so press Save to a file in the
+                        app&apos;s Settings first if you want to keep them.
                     </p>
                     <p>
                         To see how many people use it, the app counts visits with a service called
@@ -140,12 +139,6 @@ export const About = () => {
                         friends and built it so nobody at the table has to keep score on paper. More
                         of his work is on <a href={MAKER}>his GitHub profile</a>.
                     </p>
-                </section>
-                <section aria-labelledby="look">
-                    <h2 id="look">Light and dark</h2>
-                    <div ref={theme}>
-                        <ThemeSwitch noscript="Turn on JavaScript to switch between light and dark." />
-                    </div>
                 </section>
                 <p>
                     <Link href={hrefOf('install')}>Install the app</Link> to keep it on your phone.

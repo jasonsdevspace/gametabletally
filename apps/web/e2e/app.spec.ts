@@ -149,7 +149,7 @@ test('works by keyboard alone, from the game in play to the tabs', async ({ page
         await page.keyboard.press('Tab');
         reached.push(await page.evaluate(() => document.activeElement?.textContent.trim() ?? ''));
     }
-    for (const name of ['About', 'Continue the game', 'Flip 7', 'Skyjo', 'Wizard', 'Players'])
+    for (const name of ['Settings', 'Continue the game', 'Flip 7', 'Skyjo', 'Wizard', 'Players'])
         expect(
             reached.some((text) => text.startsWith(name)),
             name

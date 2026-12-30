@@ -51,6 +51,7 @@ describe("the app's frame", () => {
         expect(currentOf('players', 'player')).toBe('true');
         expect(currentOf('history', 'game')).toBeUndefined();
         expect(currentOf('play', 'about')).toBeUndefined();
+        expect(currentOf('play', 'settings')).toBeUndefined();
         expect(currentOf('play', 'constructor')).toBeUndefined();
     });
 

@@ -29,7 +29,9 @@ const CHANGING = 'Changing round 1';
 
 /** The action each screen draws in its bar, by the screen's title, where it has one. */
 const ACTIONS: Readonly<Record<string, string>> = {
-    Play: 'About',
+    Play: 'Settings',
+    History: 'Settings',
+    Players: 'Settings',
     'Game in play': 'Rules',
     [CHANGING]: 'Rules',
     Player: 'All players',

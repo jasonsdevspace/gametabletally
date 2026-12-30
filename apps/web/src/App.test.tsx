@@ -273,7 +273,7 @@ describe("the website's pages", () => {
     });
 
     it('says beside the backup when Safari might clear the games', () => {
-        at('/about/');
+        at('/settings/');
         expect(screen.getByRole('region', { name: 'Your games' })).toHaveTextContent(
             'Safari, and any browser on an iPhone or iPad, might clear them after you use it for 7 days without using this site. An app on the home screen is exempt.'
         );
@@ -310,8 +310,8 @@ describe("the website's pages", () => {
             expect(privacy).toContain(words);
     });
 
-    it('holds the theme switch on the about page, shown once the page runs', () => {
-        at('/about/');
+    it('holds the theme switch on the settings page, shown once the page runs', () => {
+        at('/settings/');
         const group = screen.getByRole('radiogroup', { name: 'Theme' });
         expect(
             within(group)
@@ -320,6 +320,20 @@ describe("the website's pages", () => {
         ).toEqual(['system', 'light', 'dark']);
         expect(group.closest('[hidden]')).toBeNull();
     });
+
+    it.each(['about', 'install'] as const)(
+        'leads from the %s page to the settings, which hold the backup and the theme',
+        (name) => {
+            at(hrefOf(name));
+            const main = within(screen.getByRole('main'));
+            expect(main.getByRole('link', { name: /^Settings/ })).toHaveAttribute(
+                'href',
+                hrefOf('settings')
+            );
+            expect(main.queryByRole('radiogroup', { name: 'Theme' })).toBeNull();
+            expect(main.queryByRole('region', { name: 'Your games' })).toBeNull();
+        }
+    );
 
     it('draws the not-found page in the website header and footer', () => {
         at('/no-such-page/');

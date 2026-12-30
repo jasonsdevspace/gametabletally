@@ -65,6 +65,7 @@ export const ROUTES = [
     { name: 'history', path: '/history/', title: 'History', byId: false, kind: 'app' },
     { name: 'players', path: '/players/', title: 'Players', byId: false, kind: 'app' },
     { name: 'player', path: '/player/', title: 'Player', byId: true, kind: 'app' },
+    { name: 'settings', path: '/settings/', title: 'Settings', byId: false, kind: 'app' },
 ] as const satisfies readonly Route[];
 
 export type RouteName = (typeof ROUTES)[number]['name'];
@@ -170,7 +171,7 @@ export type Section = 'play' | 'history' | 'players';
 /** The name of each of the app's own screens. */
 export type AppRouteName = Extract<(typeof ROUTES)[number], { kind: 'app' }>['name'];
 
-/** The section each of the app's own screens sits under, which its tab marks. */
+/** The section each of the app's own screens sits under, which its tab marks. Settings has none. */
 export const SECTION_OF: Readonly<Record<string, Section>> = {
     play: 'play',
     new: 'play',
@@ -180,7 +181,7 @@ export const SECTION_OF: Readonly<Record<string, Section>> = {
     history: 'history',
     players: 'players',
     player: 'players',
-} satisfies Record<AppRouteName, Section>;
+} satisfies Record<Exclude<AppRouteName, 'settings'>, Section>;
 
 /** Whether an address is one of the app's, drawn in the app's frame, rather than the website's. */
 export const inApp = (route: Route | null): boolean => route?.kind === 'app';

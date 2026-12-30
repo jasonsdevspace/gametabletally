@@ -97,9 +97,11 @@ const TabBar = ({ screen, search }: { readonly screen: string; readonly search: 
 const actionOf = (screen: string): ReactNode => {
     switch (screen) {
         case 'play':
+        case 'history':
+        case 'players':
             return (
-                <Link className="dk-button dk-button-text" href={hrefOf('about')}>
-                    About
+                <Link className="dk-button dk-button-text" href={hrefOf('settings')}>
+                    Settings
                 </Link>
             );
         case 'player':

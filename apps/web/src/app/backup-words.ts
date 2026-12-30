@@ -1,7 +1,7 @@
 import type { Imported } from '../store/store.js';
 
 /**
- * The words the about page says about the games saved on the phone: the backup file's name, what
+ * The words the settings page says about the games saved on the phone: the backup file's name, what
  * a restore did, whether the browser will keep the games, and what a backup leaves out.
  */
 

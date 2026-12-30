@@ -105,9 +105,10 @@ export const Install = () => {
                         <h2 id="iphone">On an iPhone or iPad</h2>
                         <p>
                             The installed app starts empty, since it keeps its games apart from
-                            Safari&apos;s. To bring yours over, open About in Safari and press Save
-                            to a file. Then open About in the installed app, press Restore from a
-                            file and choose that file.
+                            Safari&apos;s. To bring yours over, open the app&apos;s{' '}
+                            <Link href={hrefOf('settings')}>Settings page</Link> in Safari and press
+                            Save to a file. Then open the Settings page in the installed app, press
+                            Restore from a file and choose that file.
                         </p>
                         <Steps steps={IPHONE} />
                     </section>

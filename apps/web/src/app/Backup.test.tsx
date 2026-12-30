@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { appLine, fireEvent, render, screen, waitFor, within } from '../app/render.testing.js';
-import { filledDatabase, player, savedGame } from '../app/saved-games.testing.js';
 import { FORMAT, FORMAT_VERSION, readFile, type SavedGame } from '../store/format.js';
 import { DATABASE, GAMES, NEWER_DATABASE, type Store } from '../store/store.js';
 import { Backup } from './Backup.js';
+import { appLine, fireEvent, render, screen, waitFor, within } from './render.testing.js';
+import { filledDatabase, player, savedGame } from './saved-games.testing.js';
 
 /*
- * The about page's part on the saved games, over a database in memory, with the browser's answer
+ * The settings page's part on the saved games, over a database in memory, with the browser's answer
  * and its download stood in for. A real download and a real file picker are the browser tests'.
  */
 

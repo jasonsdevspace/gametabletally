@@ -353,8 +353,8 @@ test("gives the about page's Privacy section its host's statement, a contact and
     );
 });
 
-test('switches between light and dark from the about page', async ({ page }) => {
-    await page.goto(hrefOf('about'));
+test('switches between light and dark from the settings page', async ({ page }) => {
+    await page.goto(hrefOf('settings'));
     await page.getByRole('radio', { name: 'Dark' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.goto('/');

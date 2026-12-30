@@ -24,13 +24,13 @@ export type UpdateState =
     'closed' | 'replaced' | 'missing' | 'reload' | 'needed' | 'ready' | 'none';
 
 /** What the page reads of a worker. */
-interface Worker extends EventTarget {
+export interface Worker extends EventTarget {
     readonly state: ServiceWorkerState;
-    readonly postMessage: (message: unknown) => void;
+    readonly postMessage: (message: unknown, options?: StructuredSerializeOptions) => void;
 }
 
 /** What the page reads of the worker's registration. */
-interface Registration extends EventTarget {
+export interface Registration extends EventTarget {
     readonly waiting: Worker | null;
     readonly installing: Worker | null;
     readonly update: () => Promise<unknown>;
@@ -48,11 +48,19 @@ export const page = {
     },
 };
 
-let registration: Registration | null = null;
-let workers: Workers | null = null;
-let waiting: Worker | null = null;
+/*
+ * What the page watches. The settings page reads these as they stand, and is told of a change as
+ * any listener is, so what it does with them is in its own file and not on every page.
+ */
+
+/** The registration the page watches, or null where no worker runs. */
+export let registration: Registration | null = null;
+export let workers: Workers | null = null;
+/** The worker of a newer build that has installed and waits. */
+export let waiting: Worker | null = null;
+/** Whether the visitor has agreed to the waiting build and the page is being handed to it. */
+export let applying = false;
 let needed = false;
-let applying = false;
 /** How the build this page runs was replaced, where it was. */
 let outdated: 'closed' | 'replaced' | 'missing' | null = null;
 const listeners = new Set<() => void>();
@@ -108,7 +116,7 @@ const track = (worker: Worker | null) => {
             // One that was replaced will never take over, so the next can be agreed to. One that
             // is taking over keeps the page waiting to reload.
             if (worker.state === 'redundant') applying = false;
-        } else return;
+        }
         notify();
     };
     worker.addEventListener('statechange', settle);
@@ -145,6 +153,7 @@ export const watchUpdates = (
     track(found.installing);
     found.addEventListener('updatefound', () => {
         track(found.installing);
+        notify();
     });
     notify();
 };
@@ -195,6 +204,7 @@ const ANSWER_WAIT = 10_000;
 export const applyUpdate = (): void => {
     if (!waiting || applying) return;
     applying = true;
+    notify();
     const next = waiting;
     const ask = () => {
         next.postMessage('take over');
