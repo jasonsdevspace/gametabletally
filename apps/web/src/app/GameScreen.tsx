@@ -194,17 +194,18 @@ const Entry = ({
 };
 
 /**
- * Whether the round has just come back to a player's entry from who ended it, read from the part
- * of the round each draw is at, so the player come back to can be told so.
+ * How a player's entry was reached from who ended the round: back in the same round to change a
+ * total, or on to the next round once it was saved. Null where it was reached any other way. Read
+ * from the round and the part of it each draw is at, so the entry can say which it is.
  */
-const useCameBack = (part: string | null): boolean => {
-    const [was, setWas] = useState(part);
-    const [back, setBack] = useState(false);
-    if (was !== part) {
-        setBack(was === 'ender');
-        setWas(part);
+const useArrival = (round: number, part: string | null): 'back' | 'next' | null => {
+    const [was, setWas] = useState({ round, part });
+    const [arrival, setArrival] = useState<'back' | 'next' | null>(null);
+    if (was.part !== part || was.round !== round) {
+        setArrival(was.part !== 'ender' ? null : was.round === round ? 'back' : 'next');
+        setWas({ round, part });
     }
-    return back;
+    return arrival;
 };
 
 /**
@@ -243,7 +244,7 @@ const RoundFor = ({
     const { draft } = game;
     const step = draft.step;
     const parts = { play, game, names, summary, actions };
-    const arrived = useCameBack(step?.part ?? null);
+    const arrival = useArrival(draft.index, step?.part ?? null);
     const player = step?.player ?? null;
     const kind = game.saved.game;
     const screen = screenOf(kind, step);
@@ -255,7 +256,7 @@ const RoundFor = ({
     if (screen === 'ender' || screen === 'skyjo') {
         const { SkyjoEnder, SkyjoRound } = use(ENTRIES.skyjo.load());
         if (screen === 'ender') return <SkyjoEnder {...parts} />;
-        if (player !== null) return <SkyjoRound {...parts} player={player} arrived={arrived} />;
+        if (player !== null) return <SkyjoRound {...parts} player={player} arrival={arrival} />;
     }
     if (screen === 'flip-7' && player !== null) {
         const { Flip7Round } = use(ENTRIES['flip-7'].load());
