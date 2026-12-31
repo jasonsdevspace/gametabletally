@@ -118,9 +118,9 @@ test('shows that a player was added where their row is out of view', async ({ pa
     await field.press('Enter');
     await expect(listed(page).last()).toHaveText('Zoe');
     await expect(listed(page).last()).not.toBeInViewport();
-    const toast = page.locator('.dk-app-toast').getByRole('log');
-    await expect(toast).toHaveText('Zoe added.');
-    await expect(toast).toBeInViewport({ ratio: 1 });
+    // Beside the field, since a phone's keyboard covers the foot of the screen.
+    const words = page.locator('#main').getByText('Zoe added.');
+    await expect(words).toBeInViewport({ ratio: 1 });
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('');
 });

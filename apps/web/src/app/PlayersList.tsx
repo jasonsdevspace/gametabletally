@@ -1,8 +1,10 @@
+import { useStatus } from '@jasonsdevspace/design-kit/react';
+import { useState } from 'react';
+
 import { Link } from '../navigation.js';
 import { hrefOf } from '../routes.js';
 import { openStore, refusalOf, type Store, withStore } from '../store/store.js';
 import { Failure } from './failure.js';
-import { useTell } from './frame-places.js';
 import { AddByName, usePlayersRead } from './player-parts.js';
 import { byName, dayOf, gamesOf, nameRefusal, newPlayerOf, readPlayers } from './players.js';
 
@@ -33,9 +35,13 @@ export const PlayersList = ({
     now = today,
 }: PlayersListProps) => {
     const { read, setRead, unread, tryAgain } = usePlayersRead(open, UNREAD, readPlayers);
-    const tell = useTell();
+    const say = useStatus();
+    // Shown under the field too, since the new row can be far down the list, and a message at the
+    // foot of the screen would be behind a phone's keyboard.
+    const [added, setAdded] = useState('');
 
     const add = async (typed: string): Promise<string | null> => {
+        setAdded('');
         // A name is checked against the saved players, so none is added before they are read.
         if (read === null) return unread || 'Your players are still being read. Try again.';
         const refused = nameRefusal(read.players, typed);
@@ -54,9 +60,9 @@ export const PlayersList = ({
                       players: [...before.players.filter(({ id }) => id !== player.id), player],
                   }
         );
-        // In the toast, since the new row can be far down the list and out of view. The field keeps
-        // the focus, for the next name.
-        tell(`${player.name} added.`);
+        const words = `${player.name} added.`;
+        setAdded(words);
+        say(words);
         return null;
     };
 
@@ -71,6 +77,7 @@ export const PlayersList = ({
         <>
             <Failure words={unread} onTryAgain={tryAgain} />
             <AddByName onAdd={add} />
+            {added === '' ? null : <p className="dk-note">{added}</p>}
             {read === null ? null : listed.length === 0 ? (
                 // The way to add a player is in view over it, so it offers no button of its own.
                 <div className="dk-empty">
