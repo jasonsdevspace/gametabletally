@@ -1,9 +1,8 @@
-import { useStatus } from '@jasonsdevspace/design-kit/react';
-
 import { Link } from '../navigation.js';
 import { hrefOf } from '../routes.js';
 import { openStore, refusalOf, type Store, withStore } from '../store/store.js';
 import { Failure } from './failure.js';
+import { useTell } from './frame-places.js';
 import { AddByName, usePlayersRead } from './player-parts.js';
 import { byName, dayOf, gamesOf, nameRefusal, newPlayerOf, readPlayers } from './players.js';
 
@@ -34,7 +33,7 @@ export const PlayersList = ({
     now = today,
 }: PlayersListProps) => {
     const { read, setRead, unread, tryAgain } = usePlayersRead(open, UNREAD, readPlayers);
-    const say = useStatus();
+    const tell = useTell();
 
     const add = async (typed: string): Promise<string | null> => {
         // A name is checked against the saved players, so none is added before they are read.
@@ -55,7 +54,9 @@ export const PlayersList = ({
                       players: [...before.players.filter(({ id }) => id !== player.id), player],
                   }
         );
-        say(`${player.name} added.`);
+        // In the toast, since the new row can be far down the list and out of view. The field keeps
+        // the focus, for the next name.
+        tell(`${player.name} added.`);
         return null;
     };
 

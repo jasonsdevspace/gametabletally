@@ -107,3 +107,20 @@ for (const theme of ['light', 'dark'] as const)
         await audit(page);
         expect(await smallTargets(page)).toEqual([]);
     });
+
+test('shows that a player was added where their row is out of view', async ({ page }) => {
+    const names = Array.from({ length: 30 }, (_, at) => `Player ${String(at + 10)}`);
+    await openSaved(page, hrefOf('players'), {
+        players: names.map((name) => player(name.toLowerCase().replace(' ', '-'), name)),
+    });
+    const field = page.getByRole('textbox', { name: "A new player's name" });
+    await field.fill('Zoe');
+    await field.press('Enter');
+    await expect(listed(page).last()).toHaveText('Zoe');
+    await expect(listed(page).last()).not.toBeInViewport();
+    const toast = page.locator('.dk-app-toast').getByRole('log');
+    await expect(toast).toHaveText('Zoe added.');
+    await expect(toast).toBeInViewport({ ratio: 1 });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('');
+});

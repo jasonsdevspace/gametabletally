@@ -1,13 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { openPlay } from '../play/play.js';
 import type { SavedPlayer } from '../store/format.js';
 import { BLOCKED_DATABASE } from '../store/store.js';
+import { TellContext } from './frame-places.js';
 import { playersChanged } from './players.js';
 import { PlayersList } from './PlayersList.js';
 import { act, fireEvent, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, player as savedPlayer } from './saved-games.testing.js';
-import { heard, refusedInPlace } from './status.testing.js';
+import { refusedInPlace } from './status.testing.js';
 
 /* The players screen over a database in memory. */
 
@@ -62,11 +63,18 @@ const SAVED = [
 
 const draw = async (players: readonly SavedPlayer[] = SAVED) => {
     const { open, read } = await database(players);
+    const tell = vi.fn(() => true);
     render(
-        <PlayersList open={open} newId={() => 'cat'} now={() => new Date('2026-11-15T09:00:00Z')} />
+        <TellContext value={tell}>
+            <PlayersList
+                open={open}
+                newId={() => 'cat'}
+                now={() => new Date('2026-11-15T09:00:00Z')}
+            />
+        </TellContext>
     );
     await act(() => read);
-    return { open };
+    return { open, tell };
 };
 
 const rows = () =>
@@ -108,9 +116,11 @@ describe('the players screen', () => {
     });
 
     it('adds a player by name, saved and listed at once', async () => {
-        const { open } = await draw();
+        const { open, tell } = await draw();
         addByName(' anton ');
-        await heard(screen.getByRole('log', { hidden: true }), 'anton added.');
+        await waitFor(() => {
+            expect(tell).toHaveBeenCalledExactlyOnceWith('anton added.');
+        });
         expect(rows().map(([name]) => name)).toEqual(['Ann', 'anton', 'Ben']);
         const store = await open();
         expect(await store.players()).toContainEqual(
