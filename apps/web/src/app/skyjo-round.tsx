@@ -368,8 +368,9 @@ export const SkyjoKeys = ({
 }) => {
     const tabs = useRoving<HTMLDivElement>();
     const empty = entryOf(input) === undefined;
-    const ids = [why === '' ? null : 'hand-why', empty ? 'entry-hint' : null].filter(Boolean);
-    const describedBy = ids.length === 0 ? undefined : ids.join(' ');
+    // A reason comes only with an entry, so the line and the reason never show at once.
+    const asks = empty && why === '';
+    const describedBy = asks ? 'entry-hint' : why === '' ? undefined : 'hand-why';
     const set = (next: SkyjoInput) => !off && onChange(next);
     const choose = (mode: SkyjoInput['mode']) => {
         if (!off && mode !== input.mode) onMode(mode);
@@ -412,18 +413,27 @@ export const SkyjoKeys = ({
                 aria-labelledby={`mode-${input.mode}`}
             >
                 {input.mode === 'cards' ? <CardPad {...parts} /> : <NumberPad {...parts} />}
-                {why === '' ? null : (
-                    <div className="dk-field-hint" id="hand-why">
-                        {why}
-                    </div>
-                )}
-                {empty ? (
-                    <div className="dk-field-hint" id="entry-hint">
+                <div className="gtt-keys-note">
+                    {why === '' ? null : (
+                        <div className="dk-field-hint" id="hand-why">
+                            {why}
+                        </div>
+                    )}
+                    {/*
+                     * Once something is entered the line is hidden and not taken out, since the
+                     * keys would move into its room. It gives up its id too, since a button reads
+                     * out a line that describes it even where the line is hidden.
+                     */}
+                    <div
+                        className="dk-field-hint"
+                        id={asks ? 'entry-hint' : undefined}
+                        aria-hidden={asks ? undefined : true}
+                    >
                         {input.mode === 'cards'
                             ? `Tap ${name}'s cards in to go on.`
                             : typeWords(name)}
                     </div>
-                ) : null}
+                </div>
             </div>
         </section>
     );

@@ -105,6 +105,23 @@
     align-self: end;
 }
 
+/*
+ * The line under Skyjo's keys and the reason a hand is refused share one place, as tall as the
+ * taller of them, so the keys stay where they are as one gives way to the other or to neither.
+ */
+.gtt-keys-note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.gtt-keys-note > * {
+    grid-area: 1 / 1;
+}
+
+.gtt-keys-note > [aria-hidden] {
+    visibility: hidden;
+}
+
 .gtt-bust {
     --dk-button-grid-columns: 1;
 }

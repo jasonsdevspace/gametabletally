@@ -256,6 +256,58 @@ for (const kind of ['flip-7', 'skyjo'] as const)
         expect((dock?.y ?? 0) - before.end).toBeLessThan(48 + (row?.height ?? 0));
     });
 
+for (const { width, text } of [
+    { width: 390, text: 1 },
+    { width: 320, text: 1 },
+    { width: 320, text: 2 },
+])
+    test(`keeps the Skyjo keys still as a sum is typed and deleted, ${String(width)} pixels wide at ${String(text)} times the text size`, async ({
+        page,
+    }) => {
+        // Tall enough at each size for the keys to stand at the foot of the round.
+        await page.setViewportSize({ width, height: 1200 * text });
+        await open(page, game('skyjo'));
+        await page.addStyleTag({
+            content: `html { font-size: ${String(text * 100)}% !important; }`,
+        });
+        const hint = page.locator('#entry-hint');
+        await expect(hint).toHaveText("Type what Ann's cards add up to.");
+        await expect(hint).toBeVisible();
+        // Sizes take a moment to land even under reduced motion, and one can set off another.
+        const place = async () => {
+            await page.waitForFunction(() =>
+                document.getAnimations().every(({ playState }) => playState === 'finished')
+            );
+            return key(page, '4').boundingBox();
+        };
+        const before = await place();
+
+        await key(page, '4').click();
+        await expect(hint).toHaveCount(0);
+        await expect(next(page)).toHaveAccessibleDescription('');
+        expect(await place()).toEqual(before);
+
+        await key(page, 'Delete').click();
+        await expect(hint).toBeVisible();
+        await expect(next(page)).toHaveAccessibleDescription("Type what Ann's cards add up to.");
+        expect(await place()).toEqual(before);
+    });
+
+test('keeps the Skyjo keys still as a sum is refused, where the reason fits in one line', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 600, height: 844 });
+    await open(page, game('skyjo'));
+    await expect(page.locator('#entry-hint')).toBeVisible();
+    const before = await key(page, '9').boundingBox();
+    for (const digit of ['9', '9', '9']) await key(page, digit).click();
+    await expect(page.locator('#hand-why')).toHaveText(/^No hand comes to 999\./);
+    await expect(page.locator('#hand-why')).toBeVisible();
+    await expect(page.locator('#entry-hint')).toHaveCount(0);
+    expect(await key(page, '9').boundingBox()).toEqual(before);
+    await expect(next(page)).toHaveAccessibleDescription(/^No hand comes to 999\./);
+});
+
 test('draws the six modifier cards in two even rows of three on the narrowest phone', async ({
     page,
 }) => {
