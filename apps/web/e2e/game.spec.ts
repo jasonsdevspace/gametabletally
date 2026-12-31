@@ -606,8 +606,7 @@ for (const last of ['entered', 'skipped'] as const)
             await page.getByRole('button', { name: 'Bust', exact: true }).click();
             await dock.getByRole('button', { name: next }).click();
         }
-        if (last === 'skipped')
-            await page.getByRole('button', { name: 'Skip Cat this round' }).click();
+        if (last === 'skipped') await page.getByRole('button', { name: /^Skip Cat/ }).click();
         else {
             await page.getByRole('button', { name: 'Bust', exact: true }).click();
             await dock.getByRole('button', { name: 'Save the round' }).click();
