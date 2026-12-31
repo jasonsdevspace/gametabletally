@@ -1341,6 +1341,19 @@ describe('a game open in two tabs', () => {
         expect(older.snapshot().games).toEqual([]);
     });
 
+    it('discards a game where the players cannot be read, and brings it back', async () => {
+        const { store } = await setUp();
+        const play = openPlay(
+            { ...store, players: () => Promise.reject(new Error('not read')) },
+            clock()
+        );
+        await play.start(newGame('flip-7'));
+        await play.discard('g-1');
+        expect(await store.games()).toEqual([]);
+        await play.undo();
+        expect(await store.games()).toHaveLength(1);
+    });
+
     it('puts back a removed player with their game, where another tab let go of them before Undo', async () => {
         const { factory, store, play } = await setUp();
         const added = '2026-11-01T10:00:00Z';

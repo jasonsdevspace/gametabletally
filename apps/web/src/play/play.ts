@@ -827,7 +827,9 @@ export const openPlay = (
             }),
         discard: (id) =>
             change(id, refuse, async (game) => {
-                const removed = (await store.players()).filter(
+                // Only an Undo needs these, so players that cannot be read stop no discard.
+                const players = await store.players().catch(() => []);
+                const removed = players.filter(
                     (one) => one.removed && game.players.includes(one.id)
                 );
                 const standing = await store.removeGame(id, stored.get(id) ?? null);
@@ -866,11 +868,12 @@ export const openPlay = (
                     if (error === undefined) errors.delete(id);
                     else errors.set(id, error);
                 }
+                // Once the game is stored, so no tab lets go of them again. The game is back even
+                // where a name could not be saved, so that is no failure of the Undo.
+                if (!failed && removed.length > 0)
+                    await store.keepPlayers(removed).catch(() => undefined);
                 publish();
                 if (failed) throw new Error(why);
-                // Once the game is back, so no tab lets go of them again. The game is back even
-                // where a name could not be saved, so that is no failure of the Undo.
-                if (removed.length > 0) await store.keepPlayers(removed).catch(() => undefined);
                 return why !== MOVED;
             }),
         dismissUndo: forget,
