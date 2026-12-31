@@ -83,10 +83,12 @@ export const About = () => {
                         browser&apos;s storage for this site, and is never sent anywhere.
                     </p>
                     <p>
-                        The app also keeps a note about updates in the same storage: which version
-                        ran last, and the date you first opened the app, last updated it or last
-                        closed an offer to update. It uses the note so it does not ask you again too
-                        soon, and never sends it anywhere.
+                        The app also keeps a note about updates in the same storage. It holds which
+                        version ran last and one date and time: when you first opened the app, last
+                        updated it or last closed an offer of an ordinary update, whichever was
+                        latest. The app uses the note to wait a week before offering an ordinary
+                        update, while an important one, such as a security fix, is offered at once.
+                        It never sends the note anywhere.
                     </p>
                     <p>
                         To delete a finished game, open its recap and press Delete this game. To

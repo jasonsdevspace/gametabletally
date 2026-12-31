@@ -270,15 +270,18 @@ closed. For a change that should not wait, raise the number in `apps/web/src/imp
 the same pull request, and a phone whose build has a lower number is offered it at once. Raise it
 for:
 
-- a security fix
-- a fix to lost or wrong scores
+- a security fix to what runs on the phone
+- a fix for lost games or players, or for lost or wrong scores
+- a fix for anything the app sends or keeps that the Privacy section does not say
 - a change to the shape games are saved in, since an older build refuses a file saved by the newer
   one
-- whatever mends a fault that stops a game being started, scored or opened, a release taken back
-  included, since the phones that took the fault have only just begun their week
+- a fix for a fault that leaves someone unable to start, score or open a game, with no way around it
+  in the app, including taking back a release that caused one, since the phones that took the fault
+  have only just begun their week
 
-The number only ever goes up. A raise that was forgotten goes in a pull request of its own, and
-taking a change back never lowers the number.
+A new game or a new version of a game's rules is ordinary. The number only ever goes up. Set it to
+one more than main holds when the pull request merges, a revert included, since two that raise it to
+the same number count as one. A raise that was forgotten goes in a pull request of its own.
 [Decision record 8](docs/decisions/0008-a-newer-version-is-offered.md) says why.
 
 Pull requests are squashed, so a pull request's title becomes the commit on main, and CI holds the

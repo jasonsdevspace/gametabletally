@@ -13,7 +13,7 @@ import type { Refused } from '../play/refused.js';
  */
 export const refusedWords = (refused: Refused, gameName: string): string =>
     refused === 'newer'
-        ? `This game of ${gameName} uses rules this version of the app does not have. With a connection, open Settings, check for updates, and press Update if a newer version is ready.`
+        ? `This game of ${gameName} uses rules this version of the app does not have. With a connection, open Settings from Play, press Check for updates, then press Update if a newer version is ready.`
         : `This game of ${gameName} cannot be scored, since it was saved in a way its rules do not allow.`;
 
 /** The same in a few words, where the history says who won. */

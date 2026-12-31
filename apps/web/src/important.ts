@@ -5,9 +5,14 @@
  * so an ordinary one released a day after an important one is offered at once too, to a phone that
  * has neither.
  *
- * Raise it by one for a security fix, for a fix to lost or wrong scores, for a change to the shape
- * games are saved in, since the older build refuses a file the newer one saved, and for whatever
- * mends a fault that stops a game being started, scored or opened, a release taken back included. A
- * raise that was forgotten goes out by itself, and taking a change back never lowers the number.
+ * Raise it for a security fix to what runs on the phone, a fix for lost games or players or for
+ * lost or wrong scores, a fix for anything the app sends or keeps that the Privacy section does not
+ * say, a change to the shape games are saved in, since the older build refuses a file the newer one
+ * saved, or a fix for a fault that leaves someone unable to start, score or open a game, with no
+ * way around it in the app, including taking back a release that caused one. A new game or a new
+ * version of a game's rules is ordinary.
+ *
+ * Set it to one more than main holds when the pull request merges, a revert included, since two
+ * that raise it to the same number count as one. A raise that was forgotten goes out by itself.
  */
 export const IMPORTANT = 0;
