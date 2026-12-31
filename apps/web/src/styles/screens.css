@@ -79,21 +79,27 @@
 }
 
 /*
- * The game in play: the score header on top and the keys a round is entered with at the foot of
+ * The game in play: the score header on top and the keys a round is entered with near the foot of
  * the body, in reach of a thumb, the room between them taking up whatever a tall phone has to
  * spare. Bust stands in a grid of one, so pressed it fills as a held card does.
+ *
+ * The height leaves out the margin design-kit puts under the body's last child for a message of one
+ * row, so on a tall phone such a message moves no key and leaves nothing to scroll.
  */
 .gtt-game {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: var(--dk-space-4);
-    min-height: 100%;
+    min-height: calc(
+        100% - (var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2))
+    );
 }
 
 /*
- * The keys stand at the foot of the body. They and the top of the round's screen, the ways out of
- * the game then the score header, are the kit's stacks at a heading's step.
+ * The keys stand at the foot of the round, above the room left for a message. They and the top of
+ * the round's screen, the ways out of the game then the score header, are design-kit's stacks at a
+ * heading's step.
  */
 .gtt-keys {
     align-self: end;
