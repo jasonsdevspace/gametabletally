@@ -1,6 +1,6 @@
 import { GAMES } from '@gametabletally/scoring';
 
-import { listOf } from '../joined-names.js';
+import { playersInShort } from '../joined-names.js';
 import { type GameInPlay, isChanging } from '../play/play.js';
 import type { Refused } from '../play/refused.js';
 import { knowsGame } from '../play/steps.js';
@@ -79,10 +79,7 @@ export const inPlayOf = (
             game: game.saved.game,
             name: gameNameOf(game.saved.game),
             refused: game.refused,
-            players: listOf(
-                game.saved.players.map((one) => nameIn(names, one)),
-                'and'
-            ),
+            players: playersInShort(game.saved.players.map((one) => nameIn(names, one))),
             // A game the rules refuse has only the round its record holds.
             round: ((game.draft ?? game.saved.draft)?.index ?? game.saved.rounds.length) + 1,
             turn: turnOf(game, names),

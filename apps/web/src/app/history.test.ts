@@ -79,6 +79,18 @@ describe('the finished games', () => {
         expect(listed.map(({ id }) => id)).not.toContain('in-play');
     });
 
+    it('names the first few players of a large game, in their seats, and says how many others', async () => {
+        const games = (await played()).map((game) => ({
+            ...game,
+            saved: { ...game.saved, players: [...SEATS, 'd', 'e', 'f', 'g', 'h', 'i'] },
+        }));
+        const listed = finishedOf(games, NAMES, FORMATS);
+        expect(listed.map(({ players }) => players)).toEqual([
+            'Ann, Ben, Cat and 6 others',
+            'Ann, Ben, Cat and 6 others',
+        ]);
+    });
+
     it('names the winner the rules work out, with the game, its date and its players', async () => {
         expect(finishedOf(await played(), NAMES, FORMATS)).toEqual([
             {

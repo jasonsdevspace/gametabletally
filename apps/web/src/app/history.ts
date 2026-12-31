@@ -1,4 +1,4 @@
-import { listOf } from '../joined-names.js';
+import { listOf, playersInShort } from '../joined-names.js';
 import { type GameInPlay, isFinished } from '../play/play.js';
 import { compareInstants } from '../store/format.js';
 import { gameNameOf } from './in-play.js';
@@ -95,10 +95,7 @@ export const finishedOf = (
                     : refusedInShort(refused),
             game: gameNameOf(saved.game),
             date: shared ? `${day}, ${formats.time.format(started)}` : day,
-            players: listOf(
-                saved.players.map((one) => nameIn(names, one)),
-                'and'
-            ),
+            players: playersInShort(saved.players.map((one) => nameIn(names, one))),
             rules: playedWith(saved),
         };
     });
