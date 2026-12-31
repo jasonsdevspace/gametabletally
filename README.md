@@ -123,9 +123,9 @@ on the phone, up to a limit past which new ones are dropped, and sent once the c
 while one that fails with the browser online, as a blocker makes it, is dropped. Every change to
 that list is one transaction, so two open pages counting at once never undo each other's events. It
 is the only thing counting stores on the phone, and it is deleted where a visit does not count.
-Where Global Privacy Control is turned on while a page is open, counting stops at the next move to
-another screen. The time spent on the page already counted may still be sent once, since Plausible's
-own script sends it as the page is left.
+Where Global Privacy Control is turned on while a page is open, counting stops as the page is next
+shown or at the next move to another screen. The time spent on the page already counted may be sent
+once more as it stops.
 Marking the events as goals in Plausible is done by hand in its dashboard.
 
 </details>

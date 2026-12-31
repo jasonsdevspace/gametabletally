@@ -18,7 +18,7 @@ closed. A security fix to what runs on the phone is offered at once.
 The app runs on the phone with no server and no account. Games and players are kept in the
 browser's own storage on the device and are never sent anywhere. Visits to the live site are counted
 with Plausible, as the Privacy section of its [About page](https://gametabletally.com/about/) says,
-with no name, score or id. Reports about the code are
+with no player's name, no score and no id. Reports about the code are
 welcome, especially anything that lets a crafted backup file do more than restore games and
 players, puts script into a page through a player's name or a saved game, or lets the service worker
 serve something other than the app's own files.
