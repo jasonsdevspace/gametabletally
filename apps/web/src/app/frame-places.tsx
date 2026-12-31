@@ -76,7 +76,9 @@ export const useKeptPlace = (drawn: boolean): void => {
         if (wentBack()) {
             const place = places.get(at) ?? 0;
             // After the frame has made room for the screen's dock, and before anything is painted.
+            // Someone who has scrolled since they came back is left where they are.
             queueMicrotask(() => {
+                if (main.scrollTop > 0) return;
                 main.scrollTop = place;
                 window.scrollTo(0, place);
             });
