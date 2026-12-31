@@ -505,8 +505,10 @@ export const countVisits = async (
                     },
                 });
             });
-        // The setting is changed somewhere else in the browser, so it is asked for on the way back.
+        // The setting is changed somewhere else in the browser, so it is asked for on the way back
+        // from another tab, or from another window beside this one.
         document.addEventListener('visibilitychange', unwanted);
+        window.addEventListener('focus', unwanted);
         window.addEventListener('popstate', countMove);
         window.addEventListener('online', sendKept);
         window.addEventListener('online', changed);
@@ -527,6 +529,7 @@ const stopSending = (): void => {
     send = null;
     last = null;
     document.removeEventListener('visibilitychange', unwanted);
+    window.removeEventListener('focus', unwanted);
     window.removeEventListener('popstate', countMove);
     window.removeEventListener('online', sendKept);
     window.removeEventListener('online', changed);

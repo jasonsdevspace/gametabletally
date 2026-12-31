@@ -475,6 +475,7 @@ describe('the list on the phone', () => {
     it.each([
         ['a move to another screen', 1],
         ['the page being shown again', 0],
+        ['a return from another window', 0],
     ])(
         "stops Plausible's own script at %s once Global Privacy Control is turned on",
         async (how, more) => {
@@ -526,8 +527,12 @@ describe('the list on the phone', () => {
             if (how === 'a move to another screen') {
                 now += 10_000;
                 navigate('/play/');
-            } else document.dispatchEvent(new Event('visibilitychange'));
+            } else if (how === 'the page being shown again')
+                document.dispatchEvent(new Event('visibilitychange'));
+            else window.dispatchEvent(new Event('focus'));
             lookAway();
+            now += 10_000;
+            window.dispatchEvent(new Event('blur'));
             navigate('/history/');
             lookAway();
             // The time in view before a move is sent the once, and nothing after.
