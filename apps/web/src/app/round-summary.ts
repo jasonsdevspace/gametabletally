@@ -1,5 +1,7 @@
 import { FLIP_7_BONUS, type Flip7Entry } from '@gametabletally/scoring';
 
+import { listOf } from '../joined-names.js';
+
 /*
  * What the toast says after a round is saved, or a player's entry in it is in, for every game alike.
  * A game gives the lines of its summary, one for each player, and this piece puts them in words: what
@@ -30,9 +32,20 @@ const lineWords = (line: RoundLine): string => {
     return words === '' ? line.name : `${line.name} ${words}`;
 };
 
-/** The toast's words after a round is saved: the round, then each player's line. */
-export const roundSummary = (index: number, lines: readonly RoundLine[]): string =>
-    [`Round ${String(index + 1)} saved.`, ...lines.map((line) => `${lineWords(line)}.`)].join(' ');
+/**
+ * The toast's words after a round is saved: the round, then each player's line. Where a skip
+ * finished the round and missing it costs a player the win, `noWin` puts everyone out of it in one
+ * line at the end that says so, since the cost is the same for each of them.
+ */
+export const roundSummary = (index: number, lines: readonly RoundLine[], noWin = false): string => {
+    const told = noWin ? lines.filter(({ out }) => out !== true) : lines;
+    const words = told.map((line) => `${lineWords(line)}.`);
+    if (noWin) {
+        const out = lines.filter((line) => line.out === true).map(({ name }) => name);
+        words.push(`${listOf(out, 'and')} out, cannot win.`);
+    }
+    return [`Round ${String(index + 1)} saved.`, ...words].join(' ');
+};
 
 /** The toast's words after one player's entry is in, before the next player's begins. */
 export const entrySummary = (line: RoundLine): string => {

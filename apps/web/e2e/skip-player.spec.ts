@@ -28,7 +28,7 @@ test('skips a player for one round by keyboard, and asks for them in the next', 
     await tabTo(page, page.getByRole('button', { name: 'Skip Ann this round' }));
     await page.keyboard.press('Enter');
     await expect(page.locator('.gtt-score-name')).toHaveText('Ben');
-    await expect(page.getByText('Ann is out, and a round needs two players.')).toBeVisible();
+    await expect(page.getByText('Ann is out and cannot win. Two must play.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Put Ann back' })).toBeFocused();
     await audit(page);
 
@@ -38,18 +38,41 @@ test('skips a player for one round by keyboard, and asks for them in the next', 
     await key(page, '5').click();
     await dock(page).getByRole('button', { name: 'Save the round' }).click();
     await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText(
-        'Ann out of the round'
+        'Ann out of the round.'
     );
 
     // The next round asks for Ann again.
     await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
     await expect(page.getByRole('button', { name: 'Skip Ann this round' })).toBeVisible();
-    await expect(page.getByText('Ann is out of this round.')).toHaveCount(0);
+    await expect(page.getByText(/^Ann is out/)).toHaveCount(0);
 
     // The scores page says Ann missed a round.
     await dock(page).getByRole('link', { name: 'Scores' }).click();
     await expect(page.getByRole('list', { name: 'Standings' })).toContainText(
         'Ann, 3rd place, missed a round, 0 points'
     );
+    await expect(
+        page.getByText(
+            'Players who missed a round rank behind everyone who missed none, whatever their score, until everyone has missed one.'
+        )
+    ).toBeVisible();
     await audit(page);
+});
+
+test('keeps who is out and the way to put them back on one line on the narrowest phone, so the keys stay put', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const game = await buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat', 'dan'] });
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [game],
+        players: playersNamed(['Ann', 'Ben', 'Cat', 'Dan']),
+    });
+    await page.getByRole('button', { name: 'Skip Ann this round' }).click();
+    const words = page.getByText('Ann is out and cannot win.', { exact: true });
+    await expect(words).toBeVisible();
+    // A row of one line is as tall as the button in it.
+    const heightOf = (one: typeof words) =>
+        one.evaluate((element) => Math.round(element.getBoundingClientRect().height));
+    expect(await heightOf(words.locator('..'))).toBe(await heightOf(key(page, 'Put Ann back')));
 });

@@ -7,7 +7,7 @@ import { openStore } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
 import { answered, noWakeLock, wakeLockBrowser } from './awake.testing.js';
 import { leadWords, placeWords, standingsOf } from './game-tables.js';
-import { act, render, screen, waitFor, within } from './render.testing.js';
+import { act, cleanup, render, screen, waitFor, within } from './render.testing.js';
 import { filledDatabase, hand, savedGame } from './saved-games.testing.js';
 import { ScoresScreen } from './ScoresScreen.js';
 
@@ -167,6 +167,34 @@ describe('the scores screen', () => {
             'Ben, 3rd place, 40 points',
         ]);
         expect(screen.getByText('Ann leads with -12, the lowest total.')).toBeTruthy();
+    });
+
+    const RANKED =
+        'Players who missed a round rank behind everyone who missed none, whatever their score, until everyone has missed one.';
+
+    it('says under the standings how a missed round ranks, only where a row says one was missed', async () => {
+        const without = (one: string) => ({
+            entries: Object.fromEntries(
+                ['ann', 'ben', 'cat']
+                    .filter((player) => player !== one)
+                    .map((player) => [player, hand([12])])
+            ),
+            out: [one],
+        });
+        const rowsOf = (rounds: ReturnType<typeof without>[]) =>
+            standingsSaid(saved('flip-7', rounds));
+        expect(await rowsOf([without('ann')])).toContain(
+            'Ann, 3rd place, missed a round, 0 points'
+        );
+        expect(screen.getByText(RANKED)).toBeVisible();
+        cleanup();
+        // Where every player has missed one, none ranks behind another for it.
+        const all = await rowsOf([without('ann'), without('ben'), without('cat')]);
+        expect(all.join(' ')).not.toContain('missed a round');
+        expect(screen.queryByText(RANKED)).toBeNull();
+        cleanup();
+        await rowsOf([]);
+        expect(screen.queryByText(RANKED)).toBeNull();
     });
 
     it('gives no one a place before a round is counted, in seat order', async () => {

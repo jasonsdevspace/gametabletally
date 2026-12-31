@@ -18,7 +18,7 @@ import {
     skyjoRefusalWords,
 } from './skyjo-round.js';
 import { heard } from './status.testing.js';
-import { changeElsewhere, storedNow, toastNow } from './two-tabs.testing.js';
+import { changeElsewhere, heardFromNow, storedNow, toastNow } from './two-tabs.testing.js';
 
 /* A round of Skyjo in the app's frame, over a database in memory, and the words it draws. */
 
@@ -100,7 +100,7 @@ describe('the words and values of a Skyjo entry', () => {
 
     it("words the rules' refusals, and a code it cannot meet by the package's own sentence", () => {
         expect(skyjoRefusalWords(IMPOSSIBLE)).toBe(
-            'No hand comes to 999. A total is from -17 to 142.'
+            'No hand comes to 999. The least is -17 and the most is 142.'
         );
         expect(skyjoRefusalWords(COPIES)).toBe(
             'The deck holds 5 of the -2, so a hand holds no more. Take one out.'
@@ -135,7 +135,11 @@ describe('a round of Skyjo', () => {
         const { open } = await draw(skyjo(at({ part: 'entry', player: 'ann' })));
         const next = await screen.findByRole('button', { name: 'Next: Ben' });
         expect(next).toHaveAttribute('aria-disabled', 'true');
-        expect(next).toHaveAccessibleDescription("Type Ann's total to go on.");
+        expect(next).toHaveAccessibleDescription("Type what Ann's cards add up to.");
+        const keys = screen.getByRole('region', { name: "Ann's cards" });
+        expect(
+            within(keys).getByRole('tablist', { name: "How to enter Ann's cards" })
+        ).toHaveTextContent('Type the sumAdd it up for me');
         fireEvent.click(key('Minus'));
         expect(next).toHaveAttribute('aria-disabled', 'true');
         fireEvent.click(key('5'));
@@ -170,13 +174,13 @@ describe('a round of Skyjo', () => {
         const cards = screen.getByRole('toolbar', { name: 'Cards' });
         for (const card of ['12', 'minus 2', '7'])
             fireEvent.click(within(cards).getByRole('button', { name: card }));
-        const strip = screen.getByRole('toolbar', { name: 'Cards tapped in, 17 in all' });
+        const strip = screen.getByRole('toolbar', { name: 'Cards tapped in, 17 so far' });
         // Each card in the strip is named for what it takes out, in the order it was tapped in.
         for (const name of ['Take out 12', 'Take out minus 2', 'Take out 7'])
             expect(within(strip).getByRole('button', { name })).toBeTruthy();
         expect(within(strip).getAllByRole('button')).toHaveLength(3);
         fireEvent.click(within(strip).getByRole('button', { name: 'Take out 7' }));
-        expect(screen.getByRole('toolbar', { name: 'Cards tapped in, 10 in all' })).toBeTruthy();
+        expect(screen.getByRole('toolbar', { name: 'Cards tapped in, 10 so far' })).toBeTruthy();
         expect(document.querySelector('.gtt-score > .dk-muted')?.textContent).toBe(
             '10 this round.'
         );
@@ -187,7 +191,7 @@ describe('a round of Skyjo', () => {
         await screen.findByRole('button', { name: 'Next: Ben' });
         for (const digit of ['9', '9', '9']) fireEvent.click(key(digit));
         expect(
-            await screen.findByText('No hand comes to 999. A total is from -17 to 142.')
+            await screen.findByText('No hand comes to 999. The least is -17 and the most is 142.')
         ).toBeTruthy();
         expect(dockButton('Next: Ben')).toHaveAttribute('aria-disabled', 'true');
         // The header keeps the last total the rules took, so the refusal is said once.
@@ -241,7 +245,7 @@ describe('a round of Skyjo', () => {
             'aria-selected',
             'true'
         );
-        expect(screen.getByRole('toolbar', { name: 'Cards tapped in, 10 in all' })).toBeTruthy();
+        expect(screen.getByRole('toolbar', { name: 'Cards tapped in, 10 so far' })).toBeTruthy();
         expect(dockButton('Next: Cat')).not.toHaveAttribute('aria-disabled', 'true');
     });
 
@@ -300,7 +304,7 @@ describe('a round of Skyjo', () => {
         fireEvent.click(key('2'));
         fireEvent.click(key('5'));
         fireEvent.click(screen.getByRole('tab', { name: 'Add it up for me' }));
-        fireEvent.click(screen.getByRole('tab', { name: 'Type a total' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Type the sum' }));
         expect(document.querySelector('.gtt-score > .dk-muted')?.textContent).toBe(
             '25 this round.'
         );
@@ -346,6 +350,9 @@ describe('a round of Skyjo', () => {
         );
         const group = await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
         fireEvent.click(within(group).getByRole('radio', { name: /^Ann/ }));
+        expect(within(group).getByRole('radio', { name: /^Ann/ })).toHaveAccessibleName(
+            /cards add up to 12$/
+        );
         const words = "Ann's 12 doubles to 24, since Ben has as little or less.";
         await said(screenLine(), words);
         expect(dockButton('Save the round')).toHaveAccessibleDescription(words);
@@ -364,7 +371,7 @@ describe('a round of Skyjo', () => {
             )
         );
         await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
-        await said(screenLine(), 'Cat is out of this round.');
+        await said(screenLine(), 'Cat is out and cannot win.');
         fireEvent.click(screen.getByRole('button', { name: 'Put Cat back' }));
         expect(await screen.findByRole('toolbar', { name: 'Number pad' })).toBeTruthy();
         expect(document.querySelector('.gtt-score-name')?.textContent).toBe('Cat');
@@ -381,9 +388,9 @@ describe('a round of Skyjo', () => {
                 )
             )
         );
-        fireEvent.click(await screen.findByRole('button', { name: "Change Cat's total" }));
+        fireEvent.click(await screen.findByRole('button', { name: "Change Cat's cards" }));
         await screen.findByRole('toolbar', { name: 'Number pad' });
-        await said(screenLine(), "Change Cat's total. It is 20.");
+        await said(screenLine(), "Change Cat's cards. They add up to 20.");
         expect(document.activeElement?.closest('#skyjo-entry')).toBeTruthy();
     });
 
@@ -408,7 +415,7 @@ describe('a round of Skyjo', () => {
         }).observe(line, { childList: true });
         fireEvent.click(dockButton('Save the round'));
         await screen.findByRole('toolbar', { name: 'Number pad' });
-        await said(line, "Ann is next. Type Ann's total on the pad.");
+        await said(line, "Ann is next. Type what Ann's cards add up to.");
         expect(told.join(' ')).not.toContain('Change');
         expect(document.activeElement?.closest('#skyjo-entry')).toBeTruthy();
     });
@@ -464,15 +471,18 @@ describe('a round of Skyjo', () => {
                 )
             )
         );
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Skip Cat and finish the round' })
-        );
+        const skip = await screen.findByRole('button', { name: 'Skip Cat and finish the round' });
+        const spoken = heardFromNow();
+        fireEvent.click(skip);
         const group = await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
         expect(
             within(group)
                 .getAllByRole('radio')
                 .map((one) => one.getAttribute('value'))
         ).toEqual(['ann', 'ben']);
+        // The question says who is out, so the skip leaves it unsaid.
+        await heard(appLine(), 'Cat is out and cannot win.');
+        expect(spoken.filter((words) => words.includes('Cat is out'))).toHaveLength(1);
     });
 
     it('says the round as it was saved where a skip finishes it, with the player out of it', async () => {
@@ -492,7 +502,7 @@ describe('a round of Skyjo', () => {
         );
         await waitFor(() => {
             expect(toast()?.textContent).toContain(
-                'Round 1 saved. Ann 30, ended the round. Ben 40. Cat out of the round.'
+                'Round 1 saved. Ann 30, ended the round. Ben 40. Cat out, cannot win.'
             );
         });
     });

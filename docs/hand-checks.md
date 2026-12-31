@@ -33,13 +33,13 @@ Walk these on an iPhone in Safari with VoiceOver, and on an Android phone in Chr
 ### Who ended a round of Skyjo
 
 1. Start a game of Skyjo. Press **1** then **2** on the pad for Ann, then **Next: Ben**. Heard: "Ben
-   is next. Type Ben's total on the pad."
+   is next. Type what Ben's cards add up to."
 2. Enter 9 for Ben and 20 for Cat the same way, then press **Next: who ended the round**. Heard:
    "Ann", the first choice, with the reader's cursor on it. "Who ended the round?" may be heard with
    it. If it is not, swipe back from "Ann" to find it.
 3. Choose Ben. Heard: "Ben keeps 9."
 4. Press **Save the round**. Heard: "Round 1 saved. Ann 12. Ben 9, ended the round. Cat 20. Undo is
-   available." and "Ann is next. Type Ann's total on the pad."
+   available." and "Ann is next. Type what Ann's cards add up to."
 
 ### Quick presses in Wizard
 

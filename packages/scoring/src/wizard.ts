@@ -55,33 +55,33 @@ const PER_TRICK = 10;
 const DECK = 60;
 
 /**
- * The published variant Plus or minus one, off by the published rules: the bids of a round may not
- * add up to the cards dealt to each player, so at least one player misses.
+ * The published variant Plus or minus one, off by the published rules: the bids of a round must
+ * not add up to the number of tricks in it, so at least one player misses.
  */
 const PLUS_MINUS_ONE: SwitchOption = {
     kind: 'switch',
     id: 'plus-minus-one',
     name: 'Plus or minus one',
     description:
-        'The bids may not add up to the cards dealt to each player, so somebody misses their bid.',
+        'The bids must not add up to the number of tricks in the round, so somebody misses their bid.',
     default: false,
     excludes: ['canadian'],
 };
 
 /**
  * The Canadian rule, an optional rule of the published game and off by it: the dealer, who bids
- * last, may not bid so the bids add up to the cards dealt while they have the highest score alone,
- * and may always bid nothing. The highest score is the highest total on the score sheet, every
- * seat's, a player who missed a round or is out of this one among them, as the published rule
- * reads. It rules on the same bids as Plus or minus one, more narrowly, so the two are never on
- * together.
+ * last, must not bid so the bids add up to the number of tricks in the round while they have the
+ * highest score alone, and may always bid nothing. The highest score is the highest total on the
+ * score sheet, every seat's, a player who missed a round or is out of this one among them, as the
+ * published rule reads. It rules on the same bids as Plus or minus one, more narrowly, so the two
+ * are never on together.
  */
 const CANADIAN: SwitchOption = {
     kind: 'switch',
     id: 'canadian',
     name: 'Canadian rule',
     description:
-        'While the dealer has the highest score alone, their bid may not make the bids add up to the cards dealt, unless it is 0.',
+        'While the dealer has the highest score alone, their bid must not make the bids add up to the number of tricks in the round, unless it is 0.',
     default: false,
     excludes: ['plus-minus-one'],
 };
@@ -252,7 +252,7 @@ const scoreRound = (round: unknown, context: RoundContext): RoundOutcome => {
                 problemAt(
                     refusal(
                         'bid-total',
-                        `The bids come to ${dealt}, the cards dealt to each player, and the options say they may not.`,
+                        `The bids come to ${dealt}, the number of tricks in the round, and the options say they must not.`,
                         { dealt }
                     ),
                     context.index

@@ -15,12 +15,12 @@ import { isRecord, type SavedGame, toScoreInput } from '../store/format.js';
 import { nameIn } from './player-names.js';
 import {
     canSkip,
+    costsTheWin,
     type GameWithDraft,
     keptOf,
     OutRow,
+    outWords,
     RoundDock,
-    skipWords,
-    totalBefore,
     useRound,
 } from './round.js';
 import type { RoundLine } from './round-summary.js';
@@ -190,8 +190,8 @@ const barredNow = ({
     // sentence gives that reason.
     const why =
         game.saved.options['canadian'] === true
-            ? `${nameOf(dealer)} deals and has the highest score alone, so under the Canadian rule the bids may not add up to ${String(index + 1)}, the cards each player holds, and ${nameOf(dealer)} cannot bid ${String(bid)}.`
-            : `The bids may not add up to ${String(index + 1)}, the cards each player holds, so ${nameOf(dealer)}, bidding last, cannot bid ${String(bid)}.`;
+            ? `${nameOf(dealer)} deals and has the highest score alone, so under the Canadian rule the bids must not add up to ${String(index + 1)}, the number of tricks, and ${nameOf(dealer)} cannot bid ${String(bid)}.`
+            : `The bids must not add up to ${String(index + 1)}, the number of tricks, so ${nameOf(dealer)}, bidding last, cannot bid ${String(bid)}.`;
     return { words: why, blocked: countOf(dealer) === bid };
 };
 
@@ -326,6 +326,7 @@ const Count = ({
 const SkipList = ({
     playing,
     out,
+    noWin,
     names,
     skippable,
     off,
@@ -335,6 +336,8 @@ const SkipList = ({
 }: {
     readonly playing: readonly string[];
     readonly out: readonly string[];
+    /** Whether being out keeps a player from the win, as `costsTheWin` says. */
+    readonly noWin: boolean;
     readonly names: ReadonlyMap<string, string>;
     readonly skippable: boolean;
     readonly off: boolean;
@@ -390,6 +393,7 @@ const SkipList = ({
             {out.length === 0 ? null : (
                 <OutRow
                     out={out.map((one) => ({ player: one, name: nameIn(names, one) }))}
+                    noWin={noWin}
                     floor={!skippable}
                     off={off}
                     onBack={onBack}
@@ -832,16 +836,11 @@ export const WizardRound = ({
             if (out) focusOn(`put-back-${one}`);
             return out;
         }
-        const after = dealerOf(
-            players,
-            { ...draft.round, out: [...draft.round.out, one] },
-            draft.index
-        );
+        const without = [...draft.round.out, one];
+        const after = dealerOf(players, { ...draft.round, out: without }, draft.index);
         const deals = after !== null && after !== dealer ? ` ${nameOf(after)} deals instead.` : '';
-        sayInstead(
-            `${skipWords(nameOf(one), draft.index, totalBefore(game, one, draft.index))}${deals}`,
-            left
-        );
+        const words = outWords([nameOf(one)], costsTheWin(game, without));
+        sayInstead(`${words}${deals}`, left);
         focusOn(`put-back-${one}`);
         return true;
     };
@@ -889,6 +888,7 @@ export const WizardRound = ({
             playing={playing}
             out={draft.round.out}
             names={names}
+            noWin={actionsOf.noWin}
             skippable={canSkip(players, draft.round)}
             off={busy}
             onSkip={skip}

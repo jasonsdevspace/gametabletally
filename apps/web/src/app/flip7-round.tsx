@@ -305,10 +305,11 @@ export const Flip7Round = ({
                 <SkipRows
                     name={name}
                     out={out.map((one) => ({ player: one, name: nameOf(one) }))}
+                    noWin={actionsOf.noWin}
                     skippable={canSkip(game.saved.players, draft.round)}
                     last={finishes}
                     off={busy}
-                    onSkip={() => void actionsOf.skip(player, before, finishes, refusalWords)}
+                    onSkip={() => void actionsOf.skip(player, finishes, refusalWords)}
                     onBack={(who) => void actionsOf.back(player, who)}
                 />
             </div>

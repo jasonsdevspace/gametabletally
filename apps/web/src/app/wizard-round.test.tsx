@@ -198,7 +198,7 @@ describe('a round of Wizard', () => {
             { 'plus-minus-one': true }
         );
     const barredWords = (bid: number) =>
-        `The bids may not add up to 2, the cards each player holds, so Ben, bidding last, cannot bid ${String(bid)}.`;
+        `The bids must not add up to 2, the number of tricks, so Ben, bidding last, cannot bid ${String(bid)}.`;
 
     it('says which bid the dealer cannot make once the others have bid, and holds the bids at it', async () => {
         await draw(plusMinusOne());
@@ -306,7 +306,7 @@ describe('a round of Wizard', () => {
     const canadian = (first: Parameters<typeof saved>[0]) =>
         wizard(at({ part: 'bid', player: 'ann' }, {}, 1), [saved(first)], { canadian: true });
     const canadianWords = (bid: number) =>
-        `Ben deals and has the highest score alone, so under the Canadian rule the bids may not add up to 2, the cards each player holds, and Ben cannot bid ${String(bid)}.`;
+        `Ben deals and has the highest score alone, so under the Canadian rule the bids must not add up to 2, the number of tricks, and Ben cannot bid ${String(bid)}.`;
 
     it('says which bid the dealer cannot make under the Canadian rule while the dealer has the highest score alone', async () => {
         await draw(canadian({ ann: [0, 0], ben: [1, 1], cat: [0, 0] }));
@@ -523,7 +523,7 @@ describe('a round of Wizard', () => {
         await waitFor(() => {
             expect(count('bid-ben')).toBeNull();
         });
-        expect(screen.getByText('Ben is out, and a round needs two players.')).toBeTruthy();
+        expect(screen.getByText('Ben is out and cannot win. Two must play.')).toBeTruthy();
         // The way to put Ben back is live once the skip is done.
         const putBack = screen.getByRole('button', { name: 'Put Ben back' });
         await waitFor(() => {
@@ -543,10 +543,7 @@ describe('a round of Wizard', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
         fireEvent.click(screen.getByRole('button', { name: 'Skip Ben' }));
-        await heard(
-            screenLine(),
-            "Ben is out of round 2, with no score for it. Ben's total stays at 20. Cat deals instead."
-        );
+        await heard(screenLine(), 'Ben is out and cannot win. Cat deals instead.');
         await waitFor(() => {
             expect(screen.getByRole('button', { name: 'Put Ben back' })).toHaveFocus();
         });

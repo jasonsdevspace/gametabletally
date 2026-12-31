@@ -23,6 +23,17 @@ describe('a round in words', () => {
         expect(roundSummary(0, [{ name: 'Ann', out: true }])).toBe(
             'Round 1 saved. Ann out of the round.'
         );
+        const lines = [
+            { name: 'Ann', out: true },
+            { name: 'Ben', score: 20 },
+            { name: 'Cat', out: true },
+        ];
+        expect(roundSummary(0, lines)).toBe(
+            'Round 1 saved. Ann out of the round. Ben 20. Cat out of the round.'
+        );
+        expect(roundSummary(0, lines, true)).toBe(
+            'Round 1 saved. Ben 20. Ann and Cat out, cannot win.'
+        );
     });
 
     it("says one player's entry is in, with what the rules did to it", () => {
