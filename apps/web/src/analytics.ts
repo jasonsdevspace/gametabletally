@@ -307,7 +307,7 @@ let wanted = (): boolean => false;
 
 /**
  * Forgets every event kept, where a visit no longer counts, and stops counting on the page, so
- * nothing counting kept stays on the phone and nothing more is sent from it.
+ * nothing counting kept stays on the phone. The tracker may send the time in view once more.
  */
 const forget = (): void => {
     const tell = count;
@@ -522,7 +522,7 @@ export const countVisits = async (
     }
 };
 
-/** Stops counting on the page, so nothing is sent from it until counting starts again. */
+/** Stops the app's own counting on the page. The tracker's is stopped by `forget`. */
 const stopSending = (): void => {
     wanted = () => false;
     count = null;
