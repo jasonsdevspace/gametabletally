@@ -75,7 +75,8 @@ export const PlayersList = ({
                 <div className="dk-empty">
                     <p>
                         No players yet. A player is saved the first time they sit down to a game,
-                        and each one is listed here. Add one above, or start a game.
+                        and each one is listed here. Enter a new player's name and press Add, or
+                        start a game.
                     </p>
                 </div>
             ) : (
