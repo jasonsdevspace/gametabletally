@@ -14,6 +14,7 @@ import { type GameInPlay, type Play } from '../play/play.js';
 import { hrefOf } from '../routes.js';
 import { openStore, refusalOf, type Store } from '../store/store.js';
 import { Failure } from './failure.js';
+import { useKeptPlace } from './frame-places.js';
 import { GamesContext, useSummaryState } from './games-provider.js';
 import { gameNameOf } from './in-play.js';
 
@@ -131,8 +132,9 @@ const useLent = (
             shown.release?.();
         };
     }, [key, open, now, lend, until]);
-    if (read?.key === key) return read;
-    return read !== null && keep(read) ? read : null;
+    const current = read !== null && (read.key === key || keep(read)) ? read : null;
+    useKeptPlace(current !== null && !('failed' in current.lent));
+    return current;
 };
 
 /**

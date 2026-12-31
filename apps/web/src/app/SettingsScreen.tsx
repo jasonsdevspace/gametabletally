@@ -7,6 +7,7 @@ import { RELEASE } from '../release.js';
 import { hrefOf } from '../routes.js';
 import { applyUpdate, page } from '../update.js';
 import { Backup } from './Backup.js';
+import { useKeptPlace } from './frame-places.js';
 import { useUpdateCheck, useUpdating } from './update-check.js';
 
 /**
@@ -84,24 +85,29 @@ export const Version = () => {
     );
 };
 
-export const SettingsScreen = () => (
-    <div className="dk-sections">
-        <Theme />
-        <Version />
-        <Backup />
-        <ul className="dk-rows" role="list">
-            <li>
-                <Link className="dk-row" href={hrefOf('about')}>
-                    <span className="dk-row-text">
-                        <span className="dk-row-title">About the app</span>
-                        <span className="dk-visually-hidden">,</span>{' '}
-                        <span className="dk-row-detail">How it works, privacy and who made it</span>
-                    </span>
-                    <span className="dk-row-sign" aria-hidden="true">
-                        ›
-                    </span>
-                </Link>
-            </li>
-        </ul>
-    </div>
-);
+export const SettingsScreen = () => {
+    useKeptPlace(true);
+    return (
+        <div className="dk-sections">
+            <Theme />
+            <Version />
+            <Backup />
+            <ul className="dk-rows" role="list">
+                <li>
+                    <Link className="dk-row" href={hrefOf('about')}>
+                        <span className="dk-row-text">
+                            <span className="dk-row-title">About the app</span>
+                            <span className="dk-visually-hidden">,</span>{' '}
+                            <span className="dk-row-detail">
+                                How it works, privacy and who made it
+                            </span>
+                        </span>
+                        <span className="dk-row-sign" aria-hidden="true">
+                            ›
+                        </span>
+                    </Link>
+                </li>
+            </ul>
+        </div>
+    );
+};
