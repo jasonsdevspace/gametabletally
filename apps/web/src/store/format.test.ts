@@ -71,6 +71,13 @@ describe('the saved shape', () => {
         expect(readPlayer(raw)).toBeNull();
     });
 
+    it('reads a game of 100 players, and none of more', () => {
+        const seats = Array.from({ length: 101 }, (_, seat) => `p-${String(seat)}`);
+        const full = { ...game, players: seats.slice(1) };
+        expect(readGame(full)).toEqual(full);
+        expect(readGame({ ...game, players: seats })).toBeNull();
+    });
+
     it.each([
         ['nothing', null],
         ['a game with no id', { ...game, id: undefined }],

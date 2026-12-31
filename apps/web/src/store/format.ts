@@ -17,6 +17,9 @@ export const FORMAT = 'gametabletally';
 /** The version of the saved shape this build writes, and the newest it reads. */
 export const FORMAT_VERSION = 1;
 
+/** The most players one game holds, far more than any table seats. */
+export const MOST_PLAYERS = 100;
+
 /** Someone who plays. */
 export interface SavedPlayer {
     /** The player's id, which games name them by. It never changes. */
@@ -170,6 +173,7 @@ export const readGame = (raw: unknown): SavedGame | null => {
     if (typeof rules !== 'number' || !Number.isSafeInteger(rules) || rules < 1) return null;
     if (!isRecord(options)) return null;
     if (!Array.isArray(players) || !Array.isArray(rounds)) return null;
+    if (players.length > MOST_PLAYERS) return null;
     const ids = players.filter(isText);
     if (ids.length !== players.length) return null;
     const draft = readDraft(raw['draft'], rounds.length);

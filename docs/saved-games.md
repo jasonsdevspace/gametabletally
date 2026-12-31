@@ -76,6 +76,8 @@ Every field is required. A record that breaks one of these is not a player or a 
 - `removed` is true or false.
 - `rules` is a whole number from 1.
 - `options` is an object, never a list.
+- `players` holds 100 ids at most. That is far more than any table seats, and it keeps every game
+  quick to score.
 - `players` and `rounds` are lists, and either may be empty. What a round holds is the game's own
   and is not checked here: the scoring package checks it when the game is scored.
 - `draft` is null or an object. Its `index` is a whole number from 0 to the number of saved
