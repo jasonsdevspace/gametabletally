@@ -530,6 +530,23 @@ describe('the week before an ordinary update is offered', () => {
         expect(note()).toBe(before);
     });
 
+    it('is not offered again as the visitor takes an important update that took its place', async () => {
+        const first = newer();
+        const { registration } = await offeredBy(first);
+        const second = newer('installing', IMPORTANT + 1);
+        act(() => {
+            registration.found(second);
+            second.become('installed');
+            first.become('redundant');
+        });
+        await heard(second);
+        press('Update');
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(shownNow()).toBe('');
+    });
+
     it('asks each waiting worker once, and offers nothing while the answer is awaited', async () => {
         const worker = new StandInWorker('installed');
         watched(worker);

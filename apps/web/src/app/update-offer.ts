@@ -215,6 +215,8 @@ export const useUpdateOffer = ({
     const made = useRef<{ readonly words: string; readonly dismiss: () => void } | null>(null);
     // An offer the visitor closed, and where, until it is made again.
     const held = useRef<Hold | null>(null);
+    // Whether the offer is an ordinary one now, since a newer build can take its place as it shows.
+    const plain = useRef<boolean | null>(null);
     const at = useRef({ place, screen });
     // Whether the page has been shown again since the offer was last weighed.
     const again = useRef(false);
@@ -275,6 +277,7 @@ export const useUpdateOffer = ({
         const showing = busy ? ours : null;
         // Read after a close, which may have started the week again.
         const ordinary = isOrdinary(state, more);
+        plain.current = ordinary;
         const step = stepOf(offer, ordinary, { screen, busy, showing, held: held.current });
         if (step === 'take away') {
             made.current = null;
@@ -286,7 +289,7 @@ export const useUpdateOffer = ({
             // stalls is offered again.
             const take = () => {
                 made.current = null;
-                held.current = { words, place, ordinary: ordinary === true };
+                held.current = { words, place, ordinary: plain.current === true };
             };
             made.current = { words, dismiss: show(words, actionOf(offer, say, take)) };
         }
