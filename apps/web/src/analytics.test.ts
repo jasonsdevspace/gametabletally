@@ -418,6 +418,45 @@ describe('the list on the phone', () => {
         expect(sent).toEqual([]);
     });
 
+    it.each([
+        [
+            'a move to another screen',
+            () => {
+                navigate('/play/');
+            },
+        ],
+        [
+            'the connection coming back',
+            () => {
+                window.dispatchEvent(new Event('online'));
+            },
+        ],
+    ])(
+        'counts nothing at %s once Global Privacy Control is turned on, and keeps nothing',
+        async (_, happens) => {
+            const { sent, load, lose, recover } = network();
+            const browser = { globalPrivacyControl: false };
+            await countVisits(live, browser, load);
+            await settle();
+            const before = [...sent];
+            lose();
+            countEvent('Install', undefined, live, browser);
+            await vi.waitFor(async () => {
+                expect(await kept()).toEqual([['Install']]);
+            });
+            // The first try to send it has failed and put it back before the connection returns.
+            await settle();
+            recover();
+            browser.globalPrivacyControl = true;
+            happens();
+            await vi.waitFor(async () => {
+                expect(await hasDatabase()).toBe(false);
+            });
+            await settle();
+            expect(sent).toEqual(before);
+        }
+    );
+
     it('lets another page delete the database, and opens it again for the next event', async () => {
         const { load, lose } = network();
         await countVisits(live, {}, load);

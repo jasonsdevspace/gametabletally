@@ -10,12 +10,15 @@ rather than in a public issue.
 
 Nothing here is published as a package. The app is built from main, so a fix lands on main and
 reaches phones with the next deploy. A phone that holds an older build fetches the newer one on its
-next visit with a connection, and runs it once the app has been closed.
+next visit with a connection, and runs it once Update is pressed or every page of the app has been
+closed. A security fix to what runs on the phone is offered at once.
 
 ## What is in scope
 
 The app runs on the phone with no server and no account. Games and players are kept in the
-browser's own storage on the device, and nothing is sent anywhere. Reports about the code are
+browser's own storage on the device and are never sent anywhere. Visits to the live site are counted
+with Plausible, as the Privacy section of its [About page](https://gametabletally.com/about/) says,
+with no name, score or id. Reports about the code are
 welcome, especially anything that lets a crafted backup file do more than restore games and
 players, puts script into a page through a player's name or a saved game, or lets the service worker
 serve something other than the app's own files.

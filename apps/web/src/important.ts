@@ -16,4 +16,4 @@
  * same number count as one. A revert that takes back a raise does the same. A raise that was
  * forgotten goes out by itself.
  */
-export const IMPORTANT = 0;
+export const IMPORTANT = 1;
