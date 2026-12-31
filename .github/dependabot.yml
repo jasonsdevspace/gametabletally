@@ -9,6 +9,8 @@
 # house's checks in one of its own.
 # Security fixes arrive separately, as soon as an advisory is published, except for a package
 # that an ignore rule below names without a version or an update type.
+# Each update is assigned to the maintainer as it opens, security fixes included, so none waits
+# unseen.
 # Each update carries the dependencies label alone, so pull requests sort by
 # the kind of work rather than by the package manager. A new version is offered
 # on the first monthly run at least two weeks after its release, so a release
@@ -28,6 +30,7 @@ updates:
               - '@jasonsdevspace/repo-check'
               - '@jasonsdevspace/config'
       labels: ['dependencies']
+      assignees: ['jasonsdevspace']
       groups:
           # The prose check moves in a pull request of its own, since a new rule can fail this
           # repository's own text and should not hold back the other updates.
@@ -75,6 +78,7 @@ updates:
           exclude:
               - 'jasonsdevspace/tooling*'
       labels: ['dependencies']
+      assignees: ['jasonsdevspace']
       groups:
           # The shared message check moves in a pull request of its own, since a new rule can fail
           # this repository's own text and should not hold back the other updates.
