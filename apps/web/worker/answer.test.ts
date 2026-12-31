@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { answerFor, fetchForInstall, installCacheOf, readPrecache } from './answer.js';
+import { answerFor, fetchForInstall, installCacheOf, isOfBuild, readPrecache } from './answer.js';
 
 const FILES = new Set(['/index.html', '/about/index.html', '/404.html', '/assets/app.js']);
 
@@ -91,5 +91,25 @@ describe('a file fetched for the install', () => {
         const response = await fetchForInstall('/index.html', get);
         expect(response.status).toBe(404);
         expect(asked).toEqual(['reload']);
+    });
+});
+
+describe('whether a file is of the build that installs it', () => {
+    const page = (build: string) =>
+        new Response(`<!doctype html><html lang="en" data-build="${build}"><head></head></html>`);
+
+    it('takes a page that says it is, and leaves the page to be read again', async () => {
+        const response = page('abc');
+        expect(await isOfBuild('/play/index.html', response, 'abc')).toBe(true);
+        expect(await response.text()).toContain('data-build="abc"');
+    });
+
+    it('refuses a page of another build, or one that says none', async () => {
+        expect(await isOfBuild('/play/index.html', page('old'), 'abc')).toBe(false);
+        expect(await isOfBuild('/404.html', new Response('Not here'), 'abc')).toBe(false);
+    });
+
+    it('takes any other file, which names no build', async () => {
+        expect(await isOfBuild('/favicon.svg', new Response('<svg/>'), 'abc')).toBe(true);
     });
 });

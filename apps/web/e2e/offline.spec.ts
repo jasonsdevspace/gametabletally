@@ -92,6 +92,36 @@ test('an install that finds a file missing keeps nothing, and the next visit ins
     expect(kept.sort()).toEqual([...FILES].sort());
 });
 
+test('an install given a page of another build keeps nothing, and a later visit installs its own', async ({
+    page,
+    context,
+}) => {
+    // A page the visit itself never opens, as the host would give it from before a release.
+    const stale = '/history/index.html';
+    expect(FILES).toContain(stale);
+    let given = 0;
+    await context.route(`**${stale}`, async (route) => {
+        given += 1;
+        const response = await route.fetch();
+        const body = (await response.text()).replace(/ data-build="[^"]*"/, ' data-build="older"');
+        await route.fulfill({ response, body });
+    });
+    await page.goto('/');
+    await expect.poll(() => given).toBeGreaterThan(0);
+    await expect
+        .poll(() =>
+            page.evaluate(
+                async () => (await navigator.serviceWorker.getRegistration()) === undefined
+            )
+        )
+        .toBe(true);
+    expect(await page.evaluate(() => caches.keys())).toEqual([]);
+
+    await context.unroute(`**${stale}`);
+    await visitOnce(page);
+    expect(await page.evaluate((name) => caches.has(name), CACHE)).toBe(true);
+});
+
 test("after one visit, a move to a screen not yet opened draws it from the worker's cache", async ({
     page,
     context,

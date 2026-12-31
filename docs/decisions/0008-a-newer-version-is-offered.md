@@ -53,6 +53,11 @@ visitor presses it.**
   there, and still offers a reload.
 - **The page looks for a newer build** each time it is shown again, so a phone picked up the next
   day finds one. A first visit is offered nothing, since it has no older build to replace.
+- **A new build installs whole or not at all.** Each page says which build it is of, and the install
+  refuses one from another build, as it refuses a missing file. The host can go on giving out the
+  pages of the build before for some minutes after a release, and a page saved that way would ask for
+  scripts the phone no longer has and look empty. A refused install keeps nothing, the phone stays on
+  the build it has, and the browser tries again later.
 - **The old worker answers first.** On Update the page asks for a small file the old worker holds,
   and asks the new worker to take over once that request ends. A worker that has just answered is
   running, so it is not held part started. Where no answer has come after ten seconds, the page asks
@@ -162,6 +167,9 @@ source, the fix does not cover a worker held part started.
   tells a second tab and reloads it once it is hidden, and updates at once where the old worker had
   stopped and a link was pressed. It also takes a newer build by closing every page, finds the next
   ordinary one not offered, and an important one offered at once.
+- `apps/web/worker/answer.test.ts` holds the install to refusing a page of another build, or one that
+  names none. `apps/web/e2e/offline.spec.ts` gives an install such a page, finds nothing kept, and
+  finds the whole build kept on a later visit.
 - `apps/web/src/app/SettingsScreen.test.tsx` holds what the settings page shows and says of each
   state of an update, and `apps/web/e2e/settings.spec.ts` finds a newer build there, names it and
   takes it, in Chromium.

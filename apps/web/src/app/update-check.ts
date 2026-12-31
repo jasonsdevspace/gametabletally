@@ -115,7 +115,7 @@ const wordsOf = (status: Status, release: string | null): string | null => {
         case 'newest':
             return 'You have the newest version.';
         case 'failed':
-            return 'The app could not get a newer version. Check your connection and try again.';
+            return 'The app could not get a newer version. Check your connection, or try again in a few minutes.';
         case null:
             return null;
     }

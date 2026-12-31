@@ -1,6 +1,6 @@
 /**
- * Which cached file answers a navigation, and how the install fetches each file, worked out from
- * the path alone, so the service worker's choices are plain functions a unit test holds.
+ * Which cached file answers a navigation, how the install fetches each file and whether a file is
+ * this build's, apart from the worker itself, so its choices are plain functions a unit test holds.
  *
  * It answers as GitHub Pages does: a path ending in a slash is its folder's `index.html`, a file
  * is itself, a folder asked for without its slash is sent to the path with it, and anything else
@@ -52,6 +52,19 @@ export const fetchForInstall = async (
     const response = await get(file, cache);
     return response.ok || cache === 'reload' ? response : get(file, 'reload');
 };
+
+/**
+ * Whether a file fetched for the install is this build's. A page says which build it is of, and the
+ * host can go on giving out the page of the build before for some minutes after a release, whose
+ * scripts would then be missing. A hashed file is known by its name, and the few others hold nothing
+ * that ties them to a build.
+ */
+export const isOfBuild = async (
+    file: string,
+    response: Response,
+    version: string
+): Promise<boolean> =>
+    !file.endsWith('.html') || (await response.clone().text()).includes(` data-build="${version}"`);
 
 /** The list of files a build's worker caches, and the version that names its cache. */
 export interface Precache {
