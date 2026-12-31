@@ -71,9 +71,9 @@ finished one are saved alike, and whether it is over is worked out from its roun
 - **A removed player who has played is kept and marked,** so a finished game still says who
   played it. A game names its players by id, and a name is looked up when it is shown. Once no game
   names them, an exported file leaves them out, and the app deletes them as it next opens the games.
-  Deleting them with their last game would leave Undo with no name to put back. That can still
-  happen where a second tab is opened while the first offers the Undo, and it is left alone, since
-  it takes two tabs within a few seconds.
+  Deleting them with their last game would leave Undo with no name to show. A second tab opened
+  while the first still offers that Undo deletes them too, so Undo puts back the ones that have
+  gone.
 - **The app asks the browser to keep its storage once a started game is saved,** since a browser
   may clear a site's data when the phone runs low and passes over a site it has agreed to keep. A
   browser that has agreed already is not asked again, and the settings page reads its answer without

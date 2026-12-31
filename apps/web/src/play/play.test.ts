@@ -1341,6 +1341,30 @@ describe('a game open in two tabs', () => {
         expect(older.snapshot().games).toEqual([]);
     });
 
+    it('puts back a removed player with their game, where another tab let go of them before Undo', async () => {
+        const { factory, store, play } = await setUp();
+        const added = '2026-11-01T10:00:00Z';
+        const [ann, ben] = ['ann', 'ben'].map((id) => ({ id, name: id, added, removed: false }));
+        if (!ann || !ben) throw new Error('no players');
+        await store.savePlayer(ann);
+        await store.savePlayer(ben);
+        await play.start(newGame('flip-7'));
+        await store.removePlayer('ann');
+        await play.discard('g-1');
+
+        const other = await openStore(factory, 'play');
+        await other.forgetPlayers();
+        // One renamed in the meantime is left as they are.
+        await other.savePlayer({ ...ben, name: 'Benny' });
+        expect(await other.players()).toEqual([{ ...ben, name: 'Benny' }]);
+
+        await play.undo();
+        expect(await other.players()).toEqual([
+            { ...ann, removed: true },
+            { ...ben, name: 'Benny' },
+        ]);
+    });
+
     it('does not replace a game restored since by undoing its discard', async () => {
         const { older, newer, stored, store } = await twoTabs();
         const file = await store.exportFile('2026-11-14T11:00:00Z');

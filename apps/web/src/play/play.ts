@@ -5,6 +5,7 @@ import {
     compareInstants,
     type SavedDraft,
     type SavedGame,
+    type SavedPlayer,
     type SavedStep,
     toScoreInput,
 } from '../store/format.js';
@@ -399,6 +400,11 @@ interface Last {
     readonly kind: UndoKind;
     readonly game: string;
     readonly before: SavedGame;
+    /**
+     * The removed players a discarded game names. Another tab lets go of one no game names, so Undo
+     * puts back any that have gone.
+     */
+    readonly removed?: readonly SavedPlayer[];
 }
 
 /**
@@ -821,19 +827,22 @@ export const openPlay = (
             }),
         discard: (id) =>
             change(id, refuse, async (game) => {
+                const removed = (await store.players()).filter(
+                    (one) => one.removed && game.players.includes(one.id)
+                );
                 const standing = await store.removeGame(id, stored.get(id) ?? null);
                 if (standing !== null) giveWay(id, standing.stored);
                 games.delete(id);
                 stored.delete(id);
                 errors.delete(id);
-                last = { kind: 'discard', game: id, before: game };
+                last = { kind: 'discard', game: id, before: game, removed };
                 publish();
             }),
         undo: () =>
             inOrder(async () => {
                 if (last === null) return false;
                 const undone = last;
-                const { kind, before } = undone;
+                const { kind, before, removed = [] } = undone;
                 last = null;
                 // Saved at the time it is put back, so a backup taken before the undo, holding
                 // the change, does not win a later merge over it. A discard changed nothing in the
@@ -859,6 +868,9 @@ export const openPlay = (
                 }
                 publish();
                 if (failed) throw new Error(why);
+                // Once the game is back, so no tab lets go of them again. The game is back even
+                // where a name could not be saved, so that is no failure of the Undo.
+                if (removed.length > 0) await store.keepPlayers(removed).catch(() => undefined);
                 return why !== MOVED;
             }),
         dismissUndo: forget,

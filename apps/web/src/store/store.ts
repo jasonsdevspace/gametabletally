@@ -193,6 +193,8 @@ export interface Store {
      * say who played. One who never played is deleted.
      */
     readonly removePlayer: (id: string) => Promise<void>;
+    /** Saves those of the players given who are not here, and leaves any who are as they are. */
+    readonly keepPlayers: (players: readonly SavedPlayer[]) => Promise<void>;
     /**
      * Deletes every removed player no game names any longer, since a name is kept only so a game can
      * say who played. It runs as the app opens the games and not as a game is deleted, since Undo
@@ -264,6 +266,13 @@ const storeOver = (database: IDBDatabase): Store => {
                 const played = (await rows(transaction, GAMES)).some((game) => names(game, id));
                 if (played && player) await settled(records.put({ ...player, removed: true }));
                 else if (!played) await settled(records.delete(id));
+            }),
+        keepPlayers: (players) =>
+            within(database, [PLAYERS], 'readwrite', async (transaction) => {
+                const records = transaction.objectStore(PLAYERS);
+                for (const player of players)
+                    if ((await settled<unknown>(records.get(player.id))) === undefined)
+                        await settled(records.put(player));
             }),
         forgetPlayers: () =>
             within(database, [PLAYERS, GAMES], 'readwrite', async (transaction) => {
