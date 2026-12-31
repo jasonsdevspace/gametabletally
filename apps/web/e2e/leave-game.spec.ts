@@ -104,6 +104,11 @@ test("keeps a removed player's name through Undo of their last game, and lets it
     await discard.click();
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(inPlay(page)).toContainText("Ben's score is next.");
+
+    // Opening the app again keeps the name while the game is there.
+    await page.reload();
+    await ready(page);
+    await expect(inPlay(page)).toContainText("Ben's score is next.");
     await discard.click();
     await expect(inPlay(page)).toHaveCount(0);
     expect(await playersKept(page)).toEqual(['ann', 'ben', 'cat']);
