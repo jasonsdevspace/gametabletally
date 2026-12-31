@@ -1,5 +1,4 @@
 import { compareInstants, type SavedGame, type SavedPlayer } from '../store/format.js';
-import { byAdded } from '../store/store.js';
 
 /**
  * The saved players as a new game offers them: the ones of late first, so the usual table is a few
@@ -23,24 +22,24 @@ export interface Offered {
 /**
  * Puts the players in order by the later of when they last started a game and when they were added,
  * so one just added is not buried. Those level on it are in their seats' order in that game, so the
- * last table can be tapped in from first to last.
+ * last table can be tapped in from first to last, and otherwise in the order given.
  */
 export const offeredOf = (
     players: readonly SavedPlayer[],
     games: readonly SavedGame[]
 ): Offered => {
-    const late = new Map(players.map(({ id, added }) => [id, { at: added, seat: 0 }]));
-    for (const { players: seats, started } of games)
-        for (const [seat, id] of seats.entries()) {
-            const before = late.get(id);
-            if (before && compareInstants(started, before.at) >= 0)
-                late.set(id, { at: started, seat });
-        }
-    const inOrder = [...players].sort((first, second) => {
-        const [one, other] = [late.get(first.id), late.get(second.id)];
-        if (!one || !other) return 0;
-        return compareInstants(other.at, one.at) || one.seat - other.seat || byAdded(first, second);
-    });
+    const inOrder = players
+        .map((player) => {
+            let [at, seat] = [player.added, 0];
+            for (const game of games) {
+                const taken = game.players.indexOf(player.id);
+                if (taken >= 0 && compareInstants(game.started, at) >= 0)
+                    [at, seat] = [game.started, taken];
+            }
+            return { player, at, seat };
+        })
+        .sort((one, other) => compareInstants(other.at, one.at) || one.seat - other.seat)
+        .map(({ player }) => player);
     const rest = inOrder.filter(({ removed }) => !removed).slice(OF_LATE);
     return { players: inOrder, rest: new Set(rest.map(({ id }) => id)) };
 };
