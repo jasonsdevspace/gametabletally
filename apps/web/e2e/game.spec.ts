@@ -218,19 +218,43 @@ test('keeps focus on the button for the next player as the turn moves on, and sa
     await expect(page.getByRole('button', { name: 'Next: Ben' })).toBeFocused();
 });
 
-test('sets the keys at the foot of the body on a tall phone, in reach of a thumb', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
-    const modifiers = await page.getByRole('toolbar', { name: 'Modifier cards' }).boundingBox();
-    const dock = await page.getByRole('region', { name: 'Actions' }).boundingBox();
-    // The last row of keys ends a step or two above the dock, with the spare room above the keys.
-    const gap = (dock?.y ?? 0) - ((modifiers?.y ?? 0) + (modifiers?.height ?? 0));
-    expect(gap).toBeLessThan(48);
-    // Keys behind the dock would end below its top.
-    expect(gap).toBeGreaterThanOrEqual(0);
-});
+for (const kind of ['flip-7', 'skyjo'] as const)
+    test(`keeps the keys of ${kind} still and in view as a message shows on a tall phone, in reach of a thumb`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, game(kind));
+        const main = page.getByRole('main');
+        const over = () => main.evaluate((body) => body.scrollHeight - body.clientHeight);
+        const keys = main.locator('.gtt-keys').first();
+        const place = async () => {
+            const box = await keys.boundingBox();
+            return { ...box, end: (box?.y ?? 0) + (box?.height ?? 0) };
+        };
+        await expect(key(page, '5')).toBeVisible();
+        const before = await place();
+        expect(await over()).toBe(0);
+        await key(page, '5').click();
+        await next(page).click();
+        // The mark gives the message its room, and sizes take a moment to land even under reduced
+        // motion.
+        await expect(page.locator('.dk-app')).toHaveAttribute('data-toast-rows', '1');
+        await page.evaluate(() =>
+            Promise.all(document.getAnimations().map(({ finished }) => finished))
+        );
+        // Nothing to scroll to, and the keys where the last player had them.
+        expect(await over()).toBe(0);
+        expect(await place()).toEqual(before);
+        // The keys end a step or two above the message, and not behind it.
+        const message = await page.locator('.dk-app-toast').boundingBox();
+        const dock = await page.getByRole('region', { name: 'Actions' }).boundingBox();
+        const gap = (message?.y ?? 0) - before.end;
+        expect(gap).toBeGreaterThanOrEqual(0);
+        expect(gap).toBeLessThan(48);
+        // The room between the keys and the dock is at most a message of one row and a step or two.
+        const row = await page.locator('.dk-toast').boundingBox();
+        expect((dock?.y ?? 0) - before.end).toBeLessThan(48 + (row?.height ?? 0));
+    });
 
 test('draws the six modifier cards in two even rows of three on the narrowest phone', async ({
     page,
