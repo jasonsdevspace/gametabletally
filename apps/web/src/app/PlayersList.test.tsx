@@ -11,7 +11,7 @@ import { heard, refusedInPlace } from './status.testing.js';
 
 /* The players screen over a database in memory. */
 
-/** A saved player by when they were added, which the list is in the order of. */
+/** A saved player by when they were added, which the list is not in the order of. */
 const player = (id: string, name: string, added: string, removed = false): SavedPlayer =>
     savedPlayer(id, name, { added, removed });
 
@@ -24,7 +24,11 @@ const database = async (players: readonly SavedPlayer[]) => {
         players,
         fill: async (store) => {
             if (players.some(({ id }) => id === 'ann'))
-                await openPlay(store, undefined, () => Promise.resolve()).start({
+                await openPlay(
+                    store,
+                    () => '2026-11-14T19:00:00Z',
+                    () => Promise.resolve()
+                ).start({
                     id: 'g-1',
                     game: 'skyjo',
                     rules: 1,
@@ -51,8 +55,8 @@ const database = async (players: readonly SavedPlayer[]) => {
 };
 
 const SAVED = [
-    player('ben', 'Ben', '2026-11-01T10:01:00Z'),
-    player('ann', 'Ann', '2026-11-01T10:00:00Z'),
+    player('ben', 'Ben', '2026-11-01T10:00:00Z'),
+    player('ann', 'Ann', '2026-11-01T10:01:00Z'),
     player('old', 'Old', '2026-11-01T10:02:00Z', true),
 ];
 
@@ -81,13 +85,18 @@ const addByName = (name: string) => {
 };
 
 describe('the players screen', () => {
-    it('lists every player not removed, in the order they were added, each leading to their page', async () => {
+    it('lists every player not removed, A to Z, each leading to their page, under the field', async () => {
         await draw();
         expect(rows()).toEqual([
             ['Ann', '/player/?id=ann'],
             ['Ben', '/player/?id=ben'],
         ]);
-        expect(screen.getByRole('link', { name: /^Ann, ?1 game$/ })).toBeVisible();
+        expect(
+            screen.getByRole('link', { name: /^Ann, ?1 game, last played November 14$/ })
+        ).toBeVisible();
+        const field = screen.getByRole('textbox', { name: "A new player's name" });
+        const after = field.compareDocumentPosition(screen.getByRole('list', { name: 'Players' }));
+        expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('says what will appear and how to add a player when there is none', async () => {
@@ -100,12 +109,12 @@ describe('the players screen', () => {
 
     it('adds a player by name, saved and listed at once', async () => {
         const { open } = await draw();
-        addByName(' Cat ');
-        await heard(screen.getByRole('log', { hidden: true }), 'Cat added.');
-        expect(rows().map(([name]) => name)).toEqual(['Ann', 'Ben', 'Cat']);
+        addByName(' anton ');
+        await heard(screen.getByRole('log', { hidden: true }), 'anton added.');
+        expect(rows().map(([name]) => name)).toEqual(['Ann', 'anton', 'Ben']);
         const store = await open();
         expect(await store.players()).toContainEqual(
-            player('cat', 'Cat', '2026-11-15T09:00:00.000Z')
+            player('cat', 'anton', '2026-11-15T09:00:00.000Z')
         );
         store.close();
     });
@@ -164,7 +173,7 @@ describe('the players screen', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it('lists a removed player brought back by name in their place, by the day they were added', async () => {
+    it('lists a removed player brought back by name in their place, A to Z', async () => {
         await draw([
             player('ann', 'Ann', '2026-11-01T10:00:00Z', true),
             player('ben', 'Ben', '2026-11-01T10:01:00Z'),

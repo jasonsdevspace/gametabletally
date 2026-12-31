@@ -1,7 +1,7 @@
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf } from '../src/routes.js';
-import { openSaved, player } from './games.js';
+import { openSaved, player, savedGame } from './games.js';
 import { audit, expect, type Page, smallTargets, test } from './support.js';
 
 /*
@@ -56,6 +56,29 @@ test('adds a player, renames them on their page and removes them, with Undo', as
     // The name was saved on the phone, so it holds after a reload.
     await page.reload();
     await expect(listed(page)).toHaveText(['Ann', 'Ben', 'Catherine']);
+});
+
+test('lists the players A to Z under the field for a new one, with the day each last played', async ({
+    page,
+}) => {
+    const seats = { game: 'skyjo', players: ['zoe', 'ann'] };
+    await openSaved(page, hrefOf('players'), {
+        players: [player('zoe', 'Zoe'), player('ben', 'ben'), player('ann', 'Ann')],
+        games: [
+            savedGame({ ...seats, id: 'g-1', started: '2024-03-09T12:00:00Z' }),
+            savedGame({ ...seats, id: 'g-2', started: '2024-05-04T12:00:00Z' }),
+        ],
+    });
+    await expect(listed(page)).toHaveText(['Ann', 'ben', 'Zoe']);
+    await expect(page.getByRole('link', { name: /^Ann/ })).toHaveAccessibleName(
+        /^Ann ?, 2 games, last played May 4, 2024/
+    );
+    await expect(page.getByRole('link', { name: /^ben/ })).toHaveAccessibleName(
+        /^ben ?, No games yet/
+    );
+    const field = await page.getByRole('textbox', { name: "A new player's name" }).boundingBox();
+    const first = await listed(page).first().boundingBox();
+    expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThan(first?.y ?? 0);
 });
 
 test('says what will appear and how to add a player when there is none', async ({ page }) => {

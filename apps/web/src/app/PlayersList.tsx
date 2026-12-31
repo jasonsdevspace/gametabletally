@@ -2,15 +2,16 @@ import { useStatus } from '@jasonsdevspace/design-kit/react';
 
 import { Link } from '../navigation.js';
 import { hrefOf } from '../routes.js';
-import { byAdded, openStore, refusalOf, type Store, withStore } from '../store/store.js';
+import { openStore, refusalOf, type Store, withStore } from '../store/store.js';
 import { Failure } from './failure.js';
 import { AddByName, usePlayersRead } from './player-parts.js';
-import { gamesOf, nameRefusal, newPlayerOf, readPlayers } from './players.js';
+import { byName, dayOf, gamesOf, nameRefusal, newPlayerOf, readPlayers } from './players.js';
 
 /**
- * The players screen: every player still offered for a new game, in the order they were added,
- * each a row that leads to their own page, and the field to add one. A player is renamed and
- * removed on their own page. The players are read once the screen is running, never in the
+ * The players screen: the field to add a player, then every player still offered for a new game, A
+ * to Z, each a row that leads to their own page and says when they last played. The field is first
+ * so a long list never stands between the visitor and it. A player is renamed and removed on their
+ * own page. The players are read once the screen is running, never in the
  * prerender, and again when a removed player is put back from the toast.
  */
 
@@ -46,32 +47,35 @@ export const PlayersList = ({
         } catch (error) {
             return refusalOf(error) ?? 'The player could not be saved. Try again.';
         }
-        // A removed player brought back keeps the day they were added, and so their place.
         setRead((before) =>
             before === null
                 ? before
                 : {
                       ...before,
-                      players: [
-                          ...before.players.filter(({ id }) => id !== player.id),
-                          player,
-                      ].sort(byAdded),
+                      players: [...before.players.filter(({ id }) => id !== player.id), player],
                   }
         );
         say(`${player.name} added.`);
         return null;
     };
 
-    const listed = read?.players.filter(({ removed }) => !removed) ?? [];
+    const listed = read?.players.filter(({ removed }) => !removed).sort(byName) ?? [];
+    /** How many games a player has, and when the last of them was started. */
+    const detailOf = (id: string): string => {
+        const games = gamesOf(read?.played.get(id) ?? 0);
+        const last = read?.last.get(id);
+        return last === undefined ? games : `${games}, last played ${dayOf(last, now())}`;
+    };
     return (
         <>
             <Failure words={unread} onTryAgain={tryAgain} />
+            <AddByName onAdd={add} />
             {read === null ? null : listed.length === 0 ? (
-                // The way to add a player is in view under it, so it offers no button of its own.
+                // The way to add a player is in view over it, so it offers no button of its own.
                 <div className="dk-empty">
                     <p>
                         No players yet. A player is saved the first time they sit down to a game,
-                        and each one is listed here. Add one below, or start a game.
+                        and each one is listed here. Add one above, or start a game.
                     </p>
                 </div>
             ) : (
@@ -82,9 +86,7 @@ export const PlayersList = ({
                                 <span className="dk-row-text">
                                     <span className="dk-row-title">{player.name}</span>
                                     <span className="dk-visually-hidden">,</span>{' '}
-                                    <span className="dk-row-detail">
-                                        {gamesOf(read.played.get(player.id) ?? 0)}
-                                    </span>
+                                    <span className="dk-row-detail">{detailOf(player.id)}</span>
                                 </span>
                                 <span className="dk-row-sign" aria-hidden="true">
                                     ›
@@ -94,7 +96,6 @@ export const PlayersList = ({
                     ))}
                 </ul>
             )}
-            <AddByName onAdd={add} />
         </>
     );
 };

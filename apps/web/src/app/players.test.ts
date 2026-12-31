@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SavedGame, SavedPlayer } from '../store/format.js';
-import { gamesOf, nameRefusal, newPlayerOf, playedOf } from './players.js';
+import {
+    byName,
+    dayOf,
+    gamesOf,
+    lastPlayedOf,
+    nameRefusal,
+    newPlayerOf,
+    playedOf,
+} from './players.js';
 
 const player = (id: string, name: string, removed = false): SavedPlayer => ({
     id,
@@ -28,6 +36,34 @@ describe('the players', () => {
         expect(played.get('ann')).toBe(2);
         expect(played.get('ben')).toBe(1);
         expect(played.get('cat')).toBeUndefined();
+    });
+
+    it('says when each last started a game, whatever order the games are in', () => {
+        const last = lastPlayedOf([
+            { ...game('a', ['ann', 'ben']), started: '2026-11-02T10:00:00Z' },
+            { ...game('b', ['ann']), started: '2026-11-09T10:00:00Z' },
+            { ...game('c', ['ann', 'ben']), started: '2026-11-01T10:00:00Z' },
+        ]);
+        expect([...last]).toEqual([
+            ['ann', '2026-11-09T10:00:00Z'],
+            ['ben', '2026-11-02T10:00:00Z'],
+        ]);
+    });
+
+    it('writes a day with its year only where it is not this one', () => {
+        const now = new Date('2027-01-15T12:00:00Z');
+        expect(dayOf('2027-01-02T12:00:00Z', now, 'en-US')).toBe('January 2');
+        expect(dayOf('2026-12-27T12:00:00Z', now, 'en-US')).toBe('December 27, 2026');
+    });
+
+    it('orders names A to Z whatever their case and accents', () => {
+        const names = ['Zoe', 'Émile', 'anton', 'Eva', 'Ann', 'Emma'];
+        expect(
+            names
+                .map((name) => player(name, name))
+                .sort(byName)
+                .map(({ name }) => name)
+        ).toEqual(['Ann', 'anton', 'Émile', 'Emma', 'Eva', 'Zoe']);
     });
 
     it('says how many games in words', () => {

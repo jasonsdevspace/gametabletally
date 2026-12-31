@@ -1,4 +1,4 @@
-import type { SavedGame, SavedPlayer } from '../store/format.js';
+import { compareInstants, type SavedGame, type SavedPlayer } from '../store/format.js';
 import { type Store, withStore } from '../store/store.js';
 import { playerNamed, sameName } from './seats.js';
 
@@ -12,6 +12,8 @@ export interface PlayersRead {
     /** Every player, the removed ones among them, in the order they were added. */
     readonly players: readonly SavedPlayer[];
     readonly played: ReadonlyMap<string, number>;
+    /** When each player last started a game, by id. */
+    readonly last: ReadonlyMap<string, string>;
     /** Every saved game, in play or finished, which a player's record is worked out from. */
     readonly games: readonly SavedGame[];
 }
@@ -24,11 +26,22 @@ export const playedOf = (games: readonly SavedGame[]): ReadonlyMap<string, numbe
     return played;
 };
 
+/** When each player last started a game, by id. */
+export const lastPlayedOf = (games: readonly SavedGame[]): ReadonlyMap<string, string> => {
+    const last = new Map<string, string>();
+    for (const { players, started } of games)
+        for (const id of players) {
+            const before = last.get(id);
+            if (before === undefined || compareInstants(started, before) > 0) last.set(id, started);
+        }
+    return last;
+};
+
 /** Reads the players and their games from the phone's database, and lets the database go. */
 export const readPlayers = (open: () => Promise<Store>): Promise<PlayersRead> =>
     withStore(open, async (store) => {
         const [players, games] = await Promise.all([store.players(), store.games()]);
-        return { players, played: playedOf(games), games };
+        return { players, played: playedOf(games), last: lastPlayedOf(games), games };
     });
 
 /** How many games a player has played, in words. */
@@ -36,6 +49,23 @@ export const gamesOf = (count: number): string => {
     if (count === 0) return 'No games yet';
     return count === 1 ? '1 game' : `${String(count)} games`;
 };
+
+/**
+ * The day a player last played, as "December 27" in the visitor's own form, with the year where it
+ * is not this one.
+ */
+export const dayOf = (instant: string, now: Date, locale?: string): string => {
+    const day = new Date(instant);
+    return day.toLocaleDateString(locale, {
+        month: 'long',
+        day: 'numeric',
+        ...(day.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+    });
+};
+
+/** The order names are looked for in: A to Z as the visitor's language has it. */
+export const byName = (first: SavedPlayer, second: SavedPlayer): number =>
+    first.name.localeCompare(second.name);
 
 /**
  * Why a name cannot be a player's, or null when it can: one that is empty, or one another player
