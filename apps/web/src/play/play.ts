@@ -3,6 +3,7 @@ import { type Problem, score, type ScoreResult } from '@gametabletally/scoring';
 import { type Counted, countEvent } from '../analytics.js';
 import {
     compareInstants,
+    MOST_ROUNDS,
     type SavedDraft,
     type SavedGame,
     type SavedStep,
@@ -359,6 +360,17 @@ const view = (game: SavedGame, error: string | null, taken: number): GameInPlay 
         error,
         taken,
     };
+};
+
+/**
+ * What keeps a round from being saved: the rules' problems with one that is not whole, or none
+ * named where the game holds as many rounds as it can, since with one more it would not be read as
+ * a game again. Null when it can be saved.
+ */
+const stoppedBy = (draft: NonNullable<GameInPlay['draft']>): readonly Problem[] | null => {
+    if (!draft.ready)
+        return draft.preview.problems.filter((problem) => problem.round === draft.index);
+    return draft.index >= MOST_ROUNDS ? [] : null;
 };
 
 const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
@@ -763,14 +775,8 @@ export const openPlay = (
                 const game = out === undefined ? given : withPlayersOut(given, out);
                 const draft = viewOf(game).draft;
                 if (draft === null) throw new Error('The game has no round being entered.');
-                if (!draft.ready)
-                    return {
-                        saved: false,
-                        problems: draft.preview.problems.filter(
-                            (problem) => problem.round === draft.index
-                        ),
-                        error: null,
-                    };
+                const stopped = stoppedBy(draft);
+                if (stopped !== null) return { saved: false, problems: stopped, error: null };
                 const before = scored(game);
                 // The round is saved as it was judged, so what is saved scores as it was previewed.
                 const rounds = withRound(game.rounds, draft.index, draft.round);

@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame } from '../src/store/format.js';
-import { openSaved, playersNamed, savedGame } from './games.js';
+import { buildGame, openSaved, playersNamed, savedGame } from './games.js';
 import {
     audit,
     expect,
@@ -576,4 +576,42 @@ test('keeps the cards that Bust turns off in the grid, one stop as before, and p
     await expect(card('1')).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Tab');
     await expect(card('+2')).toBeFocused();
+});
+
+test('says why a round past the most a game holds is not saved, and keeps the others', async ({
+    page,
+}) => {
+    const bust = { numbers: [], modifiers: [], bust: true };
+    const game = await buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] });
+    const rounds = Array.from({ length: 200 }, () => ({
+        entries: { ann: bust, ben: bust, cat: bust },
+    }));
+    await openSaved(page, hrefOf('game', 'g-1'), {
+        games: [
+            {
+                ...game,
+                rounds,
+                draft: {
+                    index: 200,
+                    round: { entries: {} },
+                    step: { part: 'entry', player: 'ann' },
+                },
+            },
+        ],
+        players: playersNamed(['Ann', 'Ben', 'Cat']),
+    });
+    const dock = page.getByRole('region', { name: 'Actions' });
+    for (const next of ['Next: Ben', 'Next: Cat', 'Save the round']) {
+        await page.getByRole('button', { name: 'Bust', exact: true }).click();
+        await dock.getByRole('button', { name: next }).click();
+    }
+    const toast = page.locator('.dk-app-toast').getByRole('log');
+    await expect(toast).toHaveText(
+        'This game has 200 rounds, the most one can hold, so this round was not saved.'
+    );
+    await expect(toast).toBeInViewport({ ratio: 1 });
+
+    await page.goto(hrefOf('scores', 'g-1'));
+    await expect(page.getByRole('button', { name: 'Change Round 200' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Change Round 201' })).toHaveCount(0);
 });

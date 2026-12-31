@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SavedGame } from '../store/format.js';
+import { MOST_ROUNDS, type SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
 import { type GameInPlay, isMoved, type NewGame, NOT_SAVED, openPlay, type Play } from './play.js';
 import playSource from './play.ts?raw';
@@ -89,6 +89,36 @@ const flipRound = async (play: Play, id: string, hands: readonly unknown[]) => {
     for (const entry of hands) await play.enter(id, entry);
     return play.saveRound(id);
 };
+
+it('saves no round past the most a game holds, and still changes a saved one', async () => {
+    const { factory, store, play } = await setUp();
+    await play.start(newGame('flip-7'));
+    const bust = { numbers: [], modifiers: [], bust: true };
+    const round = { entries: { ann: bust, ben: bust, cat: bust } };
+    const started = shown(play, 'g-1').saved;
+    const rounds = Array.from({ length: MOST_ROUNDS - 1 }, () => round);
+    await store.saveGame(
+        {
+            ...started,
+            rounds,
+            draft: {
+                index: rounds.length,
+                round: { entries: {} },
+                step: started.draft?.step ?? null,
+            },
+        },
+        started.changed
+    );
+    const full = await reopenFrom(factory);
+    expect(await flipRound(full, 'g-1', [bust, bust, bust])).toMatchObject({ saved: true });
+    const kept = [bust, bust, bust];
+    expect(await flipRound(full, 'g-1', kept)).toEqual({ saved: false, problems: [], error: null });
+    expect(shown(await reopenFrom(factory), 'g-1').saved.rounds).toHaveLength(MOST_ROUNDS);
+
+    await full.dropDraft('g-1');
+    await full.reopen('g-1', 0);
+    expect(await flipRound(full, 'g-1', [hand([1]), bust, bust])).toMatchObject({ saved: true });
+});
 
 describe('a game of each kind, played through the module alone', () => {
     it('plays Flip 7 to its end, scoring each saved round and nothing half entered', async () => {
