@@ -280,8 +280,9 @@ for:
   have only just begun their week
 
 A new game or a new version of a game's rules is ordinary. The number only ever goes up. Set it to
-one more than main holds when the pull request merges, a revert included, since two that raise it to
-the same number count as one. A raise that was forgotten goes in a pull request of its own.
+one more than main holds when the pull request merges, since two that raise it to the same number
+count as one. A revert that takes back a raise does the same. A raise that was forgotten goes in a
+pull request of its own.
 [Decision record 8](docs/decisions/0008-a-newer-version-is-offered.md) says why.
 
 Pull requests are squashed, so a pull request's title becomes the commit on main, and CI holds the

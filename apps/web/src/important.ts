@@ -12,7 +12,8 @@
  * way around it in the app, including taking back a release that caused one. A new game or a new
  * version of a game's rules is ordinary.
  *
- * Set it to one more than main holds when the pull request merges, a revert included, since two
- * that raise it to the same number count as one. A raise that was forgotten goes out by itself.
+ * Set it to one more than main holds when the pull request merges, since two that raise it to the
+ * same number count as one. A revert that takes back a raise does the same. A raise that was
+ * forgotten goes out by itself.
  */
 export const IMPORTANT = 0;
