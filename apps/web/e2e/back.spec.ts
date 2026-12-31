@@ -149,3 +149,27 @@ for (const [screen, address, last, away] of [
         await expect(foot).toBeInViewport({ ratio: 1 });
         await expect.poll(() => down(page)).toBe(left);
     });
+
+test('returns to the same place each time where the frame and the page both scroll', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openSaved(page, hrefOf('recap', 'g-1'), { games: await finished(), players: PLAYERS });
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight))
+        .toBeGreaterThan(0);
+    await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        document.getElementById('main')?.scrollTo(0, 150);
+    });
+    const left = await down(page);
+    expect(left).toBeGreaterThan(150);
+    for (let trip = 0; trip < 2; trip += 1) {
+        await page.getByRole('link', { name: 'Players', exact: true }).click();
+        await expect(list(page, 'Players').first()).toBeVisible();
+        await page.goBack();
+        await expect(page.getByRole('button', { name: /^Delete/ })).toBeAttached();
+        await expect.poll(() => down(page)).toBe(left);
+    }
+});

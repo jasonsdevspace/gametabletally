@@ -60,9 +60,9 @@ const places = new Map<string, number>();
  * Puts a screen reached by Back or Forward where it was left, once what it lists is drawn, and
  * remembers how far down it is from then on. The browser does so only for a page that scrolls as a
  * whole, and only as the move is made, before a list is read from the phone. The frame's body
- * scrolls in its place, except in a window too short for that, where the page does, so both are set
- * and whichever does not scroll stays where it is. A list that is shorter than it was ends at its
- * last row.
+ * scrolls in its place, except in a window too short for that, where the page does, so the body is
+ * set first and the page takes what is left. A list that is shorter than it was ends at its last
+ * row.
  */
 export const useKeptPlace = (drawn: boolean): void => {
     const { path, search } = usePlace();
@@ -80,7 +80,7 @@ export const useKeptPlace = (drawn: boolean): void => {
             queueMicrotask(() => {
                 if (main.scrollTop > 0) return;
                 main.scrollTop = place;
-                window.scrollTo(0, place);
+                window.scrollTo(0, place - main.scrollTop);
             });
         } else remember();
         // Heard on the way down, since a scroll inside the page does not bubble.
