@@ -417,7 +417,12 @@ export const NewGame = ({
         // The seats may have changed while the player was saved.
         const seatedNow = latest.current.seats;
         if (seatedNow.includes(player.id)) return `${player.name} has a seat already.`;
-        setPlayers((before) => [...before.filter(({ id }) => id !== player.id), player]);
+        // Someone new goes first, and a name already saved keeps its place, for a seat taken back.
+        setPlayers((before) =>
+            before.some(({ id }) => id === player.id)
+                ? before.map((one) => (one.id === player.id ? player : one))
+                : [player, ...before]
+        );
         seat(player, seatedNow.length);
         setRefused('');
         return null;

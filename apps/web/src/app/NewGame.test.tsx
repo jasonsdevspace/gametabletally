@@ -151,6 +151,27 @@ describe('the new game screen', () => {
         expect(offered('Everyone else, A to Z')).toEqual(['Add amy', 'Add Moe']);
     });
 
+    it('keeps the place of a player typed and taken off, and puts someone new first', async () => {
+        await draw();
+        const offered = () =>
+            within(screen.getByRole('group', { name: 'Saved players' }))
+                .getAllByRole('button')
+                .map((button) => button.textContent);
+        const before = offered();
+        const first = before[0]?.replace('Add ', '') ?? '';
+        for (const [name, after] of [
+            [first, before],
+            ['Zoe', ['Add Zoe', ...before]],
+        ] as const) {
+            addByName(name);
+            await waitFor(() => {
+                expect(seated()).toEqual([name]);
+            });
+            fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }));
+            expect(offered()).toEqual(after);
+        }
+    });
+
     it('offers every player where the games cannot be read', async () => {
         const { open } = await database([player('ann', 'Ann'), player('ben', 'Ben')]);
         render(
