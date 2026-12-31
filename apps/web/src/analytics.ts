@@ -10,7 +10,7 @@ import { NOT_FOUND_FILE, routeAt } from './routes.js';
  * Global Privacy Control is not counted at all.
  *
  * A page is sent by its address alone, with no query and no fragment, so the id of a game or a
- * player never leaves the phone, and a path that is no address of the app is sent as the not-found
+ * player never reaches Plausible, and a path that is no address of the app is sent as the not-found
  * page, so nothing typed into one is sent either. The page the visitor came from is sent as its
  * site alone, since the rest of an address elsewhere can hold a name. The first page is counted
  * once the page has loaded, and every move after it is counted by the app's own move between
@@ -302,18 +302,35 @@ const toMemory = async (events: readonly Kept[]): Promise<List> => {
     return fallback;
 };
 
+/** Whether a visit still counts, as the browser says now, once counting has started. */
+let wanted = (): boolean => false;
+
 /**
  * Forgets every event kept, where a visit no longer counts, and stops counting on the page, so
- * nothing counting kept stays on the phone and nothing more is sent from it.
+ * nothing counting kept stays on the phone. The tracker may send the time in view once more.
  */
 const forget = (): void => {
+    const tell = count;
     stopSending();
+    // The tracker goes on sending how long its page was in view each time the page is hidden. A
+    // page view it is refused is the one thing that stops it, once it has sent what it holds.
+    tell?.();
     letGo();
     try {
         indexedDB.deleteDatabase(DATABASE);
     } catch {
         // The browser keeps no database.
     }
+};
+
+/**
+ * Whether counting has to stop, as where Global Privacy Control is turned on while the page is
+ * open, and forgets everything kept where it does.
+ */
+const unwanted = (): boolean => {
+    if (wanted()) return false;
+    forget();
+    return true;
 };
 
 /** Whether a send reached Plausible, or was let go by the tracker, rather than lost on the way. */
@@ -366,7 +383,7 @@ let again = false;
  * can never be sent.
  */
 const sendKept = (): void => {
-    if (send === null || typeof window.fetch !== 'function') return;
+    if (send === null || typeof window.fetch !== 'function' || unwanted()) return;
     if (sending) {
         again = true;
         return;
@@ -376,6 +393,7 @@ const sendKept = (): void => {
     const round = async () => {
         let waiting = await theList();
         for (;;) {
+            if (unwanted()) return;
             const taken = await waiting.take().catch(async () => {
                 // The database failed under the page, so the rest of its life keeps them in memory.
                 waiting = await toMemory([]);
@@ -433,7 +451,7 @@ let last: string | null = null;
 
 /** Counts the page the app has just moved to, where counting has started. */
 export const countMove = (): void => {
-    if (count === null) return;
+    if (count === null || unwanted()) return;
     const page = sentAs(location.href);
     if (page === last) return;
     last = page;
@@ -455,7 +473,7 @@ export const countVisits = async (
         const { init, track } = await load();
         init({
             domain: DOMAIN,
-            transformRequest: pathsOnly,
+            transformRequest: (payload) => (wanted() ? pathsOnly(payload) : null),
             // The app counts its own moves, those that replace the address among them, which the
             // tracker's own count of pushed addresses would miss.
             autoCapturePageviews: false,
@@ -463,6 +481,7 @@ export const countVisits = async (
             bindToWindow: false,
             logging: false,
         });
+        wanted = () => counts(where, browser);
         // A page view that gets through says the connection is back, where the browser never
         // said it was gone.
         count = () => {
@@ -486,6 +505,10 @@ export const countVisits = async (
                     },
                 });
             });
+        // The setting is changed somewhere else in the browser, so it is asked for on the way back
+        // from another tab, or from another window beside this one.
+        document.addEventListener('visibilitychange', unwanted);
+        window.addEventListener('focus', unwanted);
         window.addEventListener('popstate', countMove);
         window.addEventListener('online', sendKept);
         window.addEventListener('online', changed);
@@ -499,11 +522,14 @@ export const countVisits = async (
     }
 };
 
-/** Stops counting on the page, so nothing is sent from it until counting starts again. */
+/** Stops the app's own counting on the page. The tracker's is stopped by `forget`. */
 const stopSending = (): void => {
+    wanted = () => false;
     count = null;
     send = null;
     last = null;
+    document.removeEventListener('visibilitychange', unwanted);
+    window.removeEventListener('focus', unwanted);
     window.removeEventListener('popstate', countMove);
     window.removeEventListener('online', sendKept);
     window.removeEventListener('online', changed);

@@ -1,4 +1,4 @@
-import type { PlausibleEventOptions } from '@plausible-analytics/tracker';
+import type { PlausibleConfig, PlausibleEventOptions } from '@plausible-analytics/tracker';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +24,7 @@ const live = { hostname: DOMAIN };
 
 /** A tracker that records what it was started with and each page view it was asked to send. */
 const tracker = () => {
-    const init = vi.fn();
+    const init = vi.fn<(config: PlausibleConfig) => void>();
     const track = vi.fn<(name: string, options: PlausibleEventOptions) => void>();
     return { init, track, load: () => Promise.resolve({ init, track }) };
 };
@@ -89,6 +89,9 @@ const network = () => {
         },
     };
 };
+
+/** Whether Plausible's own script has started, which it refuses to do twice. */
+let scriptStarted = false;
 
 /** Whether the phone holds the database the events wait in. */
 const hasDatabase = async (): Promise<boolean> =>
@@ -174,7 +177,7 @@ describe('starting the count', () => {
         expect(await countVisits(live, {}, load)).toBe(true);
         expect(init).toHaveBeenCalledWith({
             domain: 'gametabletally.com',
-            transformRequest: pathsOnly,
+            transformRequest: init.mock.calls[0]?.[0].transformRequest,
             autoCapturePageviews: false,
             bindToWindow: false,
             logging: false,
@@ -182,6 +185,18 @@ describe('starting the count', () => {
         expect(track.mock.calls.map(([name, options]) => [name, Object.keys(options)])).toEqual([
             ['pageview', ['callback']],
         ]);
+        // What it sends has its address cut to the path while the visit counts, and is refused after.
+        const { transformRequest } = init.mock.calls[0]?.[0] ?? {};
+        const payload = {
+            n: 'pageview',
+            u: `https://${DOMAIN}/game/?id=g-1`,
+            d: DOMAIN,
+            r: null,
+            v: 37,
+        };
+        expect(transformRequest?.(payload)).toEqual(pathsOnly(payload));
+        stopCounting();
+        expect(transformRequest?.(payload)).toBeNull();
     });
 
     it('never loads the tracker where a visit does not count', async () => {
@@ -417,6 +432,113 @@ describe('the list on the phone', () => {
         expect(await hasDatabase()).toBe(false);
         expect(sent).toEqual([]);
     });
+
+    it.each([
+        [
+            'a move to another screen',
+            () => {
+                navigate('/play/');
+            },
+        ],
+        [
+            'the connection coming back',
+            () => {
+                window.dispatchEvent(new Event('online'));
+            },
+        ],
+    ])(
+        'counts nothing at %s once Global Privacy Control is turned on, and keeps nothing',
+        async (_, happens) => {
+            const { sent, load, lose, recover } = network();
+            const browser = { globalPrivacyControl: false };
+            await countVisits(live, browser, load);
+            await settle();
+            const before = [...sent];
+            lose();
+            countEvent('Install', undefined, live, browser);
+            await vi.waitFor(async () => {
+                expect(await kept()).toEqual([['Install']]);
+            });
+            // The first try to send it has failed and put it back before the connection returns.
+            await settle();
+            recover();
+            browser.globalPrivacyControl = true;
+            happens();
+            await vi.waitFor(async () => {
+                expect(await hasDatabase()).toBe(false);
+            });
+            await settle();
+            expect(sent).toEqual(before);
+        }
+    );
+
+    it.each([
+        ['a move to another screen', 1],
+        ['the page being shown again', 0],
+        ['a return from another window', 0],
+    ])(
+        "stops Plausible's own script at %s once Global Privacy Control is turned on",
+        async (how, more) => {
+            let now = Date.parse('2026-11-14T19:00:00Z');
+            let visible = true;
+            vi.spyOn(Date, 'now').mockImplementation(() => now);
+            vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() =>
+                visible ? 'visible' : 'hidden'
+            );
+            vi.spyOn(document, 'hasFocus').mockImplementation(() => visible);
+            const post = vi.fn((_: string, _init: { readonly body: string }) =>
+                Promise.resolve({ status: 202 })
+            );
+            vi.stubGlobal('fetch', post);
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    observe = () => undefined;
+                }
+            );
+            /** The page in view for 10 seconds, then out of it, and in view again. */
+            const lookAway = () => {
+                now += 10_000;
+                for (const next of [false, true]) {
+                    visible = next;
+                    document.dispatchEvent(new Event('visibilitychange'));
+                }
+            };
+            const browser = { globalPrivacyControl: false };
+            // The real script, which takes a test's address for one it never counts unless told,
+            // and starts once for the life of a page.
+            const script = await import('@plausible-analytics/tracker');
+            await countVisits(live, browser, () =>
+                Promise.resolve({
+                    track: script.track,
+                    init: (config) => {
+                        if (!scriptStarted) script.init({ ...config, captureOnLocalhost: true });
+                        scriptStarted = true;
+                    },
+                })
+            );
+            lookAway();
+            expect(post.mock.calls.map(([, { body }]) => /"n":"(\w+)"/.exec(body)?.[1])).toEqual([
+                'pageview',
+                'engagement',
+            ]);
+
+            browser.globalPrivacyControl = true;
+            if (how === 'a move to another screen') {
+                now += 10_000;
+                navigate('/play/');
+            } else if (how === 'the page being shown again')
+                document.dispatchEvent(new Event('visibilitychange'));
+            else window.dispatchEvent(new Event('focus'));
+            lookAway();
+            now += 10_000;
+            window.dispatchEvent(new Event('blur'));
+            navigate('/history/');
+            lookAway();
+            // The time in view before a move is sent the once, and nothing after.
+            expect(post).toHaveBeenCalledTimes(2 + more);
+        }
+    );
 
     it('lets another page delete the database, and opens it again for the next event', async () => {
         const { load, lose } = network();

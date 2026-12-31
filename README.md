@@ -73,8 +73,8 @@ The games it scores:
 
 The live address counts page views with [Plausible](https://plausible.io/), with no cookie and no
 count for a browser that sends Global Privacy Control. A page is sent by its path alone, so the id
-of a game or a player never leaves the phone, and no other address, a local build or a test among
-them, is counted. Beside page views it counts a game started and a game finished, each with the
+of a game or a player never reaches Plausible. No other address, a local build or a test among them,
+is counted. Beside page views it counts a game started and a game finished, each with the
 game's name, and an install where the browser reports one. Each count also holds the page open
 when it is sent and the site the visitor came from, and never which page of that site.
 
@@ -122,8 +122,10 @@ sent, so it is never sent twice. One made with no connection is kept in a small 
 on the phone, up to a limit past which new ones are dropped, and sent once the connection returns,
 while one that fails with the browser online, as a blocker makes it, is dropped. Every change to
 that list is one transaction, so two open pages counting at once never undo each other's events. It
-is the only thing counting stores on the phone, and it is deleted where a visit does not count,
-which also stops counting on a page where Global Privacy Control is turned on while it is open.
+is the only thing counting stores on the phone, and it is deleted where a visit does not count.
+Where Global Privacy Control is turned on while a page is open, counting stops at the next return to
+the page, or before anything more is counted. As it stops, Plausible's script may send once more how
+long the page it had already counted was open.
 Marking the events as goals in Plausible is done by hand in its dashboard.
 
 </details>
