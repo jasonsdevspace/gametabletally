@@ -2,7 +2,6 @@ import { type ReactNode, use } from 'react';
 
 import type { AppFrame } from './app/AppFrame.js';
 import { type Loader, loader } from './loader.js';
-import { FRAME_FILE, NOT_FOUND_SCREEN_FILE, SCREEN_FILES } from './own-files.js';
 import { hrefOf, inApp, NOT_FOUND_TITLE, type Route, type RouteName, ROUTES } from './routes.js';
 import { Website } from './website/Website.js';
 
@@ -18,81 +17,49 @@ import { Website } from './website/Website.js';
  * sends only the shell and the screen it shows. The app's frame is loaded with the app's first
  * screen, so the website's pages send none of the app. Every screen is imported here by `import()`
  * alone, which a test holds. The prerender has each page fetch its own code beside the shell, from
- * the files `filesAt` names. Once the service worker serves the page, every screen's code is loaded
- * from the phone, so a move to a screen not yet opened draws at once, with no connection too.
+ * the files `own-files.ts` names, a list no visitor is sent. Once the service worker serves the
+ * page, every screen's code is loaded from the phone, so a move to a screen not yet opened draws at
+ * once, with no connection too.
  */
-
-/**
- * A screen's code: the source file the build names it by, and its loader, which gives what draws
- * the screen. It draws by calling it, so the screen's component is the module's own, the same on
- * every draw.
- */
-interface ScreenCode<T = () => ReactNode> {
-    readonly file: string;
-    readonly code: Loader<T>;
-}
 
 /** What the app's frame takes. */
 type FrameProps = Parameters<typeof AppFrame>[0];
 
-const screen = <T = () => ReactNode,>(file: string, load: () => Promise<T>): ScreenCode<T> => ({
-    file,
-    code: loader(load),
-});
+/**
+ * A screen's code, by its loader, which gives what draws the screen. It draws by calling it, so the
+ * screen's component is the module's own, the same on every draw.
+ */
+type ScreenCode<T = () => ReactNode> = Loader<T>;
 
 /** The app's frame, around every screen for keeping score. */
-export const FRAME = screen(FRAME_FILE, () =>
+export const FRAME = loader(() =>
     import('./app/AppFrame.js').then((m) => (props: FrameProps) => <m.AppFrame {...props} />)
 );
 
 /** The screen for each address, by the route's name. */
 export const SCREENS: Readonly<Record<RouteName, ScreenCode>> = {
-    start: screen(SCREEN_FILES.start, () =>
-        import('./website/Start.js').then((m) => () => <m.Start />)
-    ),
-    about: screen(SCREEN_FILES.about, () =>
-        import('./website/About.js').then((m) => () => <m.About />)
-    ),
-    install: screen(SCREEN_FILES.install, () =>
-        import('./website/Install.js').then((m) => () => <m.Install />)
-    ),
-    rules: screen(SCREEN_FILES.rules, () =>
-        import('./website/RulesList.js').then((m) => () => <m.RulesList />)
-    ),
-    'rules-flip-7': screen(SCREEN_FILES['rules-flip-7'], () =>
+    start: loader(() => import('./website/Start.js').then((m) => () => <m.Start />)),
+    about: loader(() => import('./website/About.js').then((m) => () => <m.About />)),
+    install: loader(() => import('./website/Install.js').then((m) => () => <m.Install />)),
+    rules: loader(() => import('./website/RulesList.js').then((m) => () => <m.RulesList />)),
+    'rules-flip-7': loader(() =>
         import('./website/Flip7Rules.js').then((m) => () => <m.Flip7Rules />)
     ),
-    'rules-skyjo': screen(SCREEN_FILES['rules-skyjo'], () =>
+    'rules-skyjo': loader(() =>
         import('./website/SkyjoRules.js').then((m) => () => <m.SkyjoRules />)
     ),
-    'rules-wizard': screen(SCREEN_FILES['rules-wizard'], () =>
+    'rules-wizard': loader(() =>
         import('./website/WizardRules.js').then((m) => () => <m.WizardRules />)
     ),
-    play: screen(SCREEN_FILES.play, () =>
-        import('./app/PlayStart.js').then((m) => () => <m.PlayStart />)
-    ),
-    new: screen(SCREEN_FILES.new, () =>
-        import('./app/NewGame.js').then((m) => () => <m.NewGame />)
-    ),
-    game: screen(SCREEN_FILES.game, () =>
-        import('./app/GameScreen.js').then((m) => () => <m.GameScreen />)
-    ),
-    scores: screen(SCREEN_FILES.scores, () =>
-        import('./app/ScoresScreen.js').then((m) => () => <m.ScoresScreen />)
-    ),
-    recap: screen(SCREEN_FILES.recap, () =>
-        import('./app/RecapScreen.js').then((m) => () => <m.RecapScreen />)
-    ),
-    history: screen(SCREEN_FILES.history, () =>
-        import('./app/HistoryScreen.js').then((m) => () => <m.HistoryScreen />)
-    ),
-    players: screen(SCREEN_FILES.players, () =>
-        import('./app/PlayersList.js').then((m) => () => <m.PlayersList />)
-    ),
-    player: screen(SCREEN_FILES.player, () =>
-        import('./app/PlayerPage.js').then((m) => () => <m.PlayerPage />)
-    ),
-    settings: screen(SCREEN_FILES.settings, () =>
+    play: loader(() => import('./app/PlayStart.js').then((m) => () => <m.PlayStart />)),
+    new: loader(() => import('./app/NewGame.js').then((m) => () => <m.NewGame />)),
+    game: loader(() => import('./app/GameScreen.js').then((m) => () => <m.GameScreen />)),
+    scores: loader(() => import('./app/ScoresScreen.js').then((m) => () => <m.ScoresScreen />)),
+    recap: loader(() => import('./app/RecapScreen.js').then((m) => () => <m.RecapScreen />)),
+    history: loader(() => import('./app/HistoryScreen.js').then((m) => () => <m.HistoryScreen />)),
+    players: loader(() => import('./app/PlayersList.js').then((m) => () => <m.PlayersList />)),
+    player: loader(() => import('./app/PlayerPage.js').then((m) => () => <m.PlayerPage />)),
+    settings: loader(() =>
         import('./app/SettingsScreen.js').then((m) => () => <m.SettingsScreen />)
     ),
 };
@@ -104,9 +71,7 @@ const APP_SCREENS: readonly RouteName[] = ROUTES.filter(inApp).map(({ name }) =>
 const isRouteName = (name: string): name is RouteName => Object.hasOwn(SCREENS, name);
 
 /** The page for an address that is not one, which no other page loads. */
-const NOT_FOUND = screen(NOT_FOUND_SCREEN_FILE, () =>
-    import('./website/NotFound.js').then((m) => () => <m.NotFound />)
-);
+const NOT_FOUND = loader(() => import('./website/NotFound.js').then((m) => () => <m.NotFound />));
 
 /**
  * The code an address draws from: the app's frame for a screen of the app, and its screen, or the
@@ -120,12 +85,9 @@ const codeAt = (route: Route | null): readonly ScreenCode<unknown>[] =>
               ...(isRouteName(route.name) ? [SCREENS[route.name]] : []),
           ];
 
-/** The source files an address draws from. */
-export const filesAt = (route: Route | null): string[] => codeAt(route).map(({ file }) => file);
-
 /** Loads the code an address draws, so the page's first draw finds it in place. */
 export const loadScreen = async (route: Route | null): Promise<void> => {
-    await Promise.all(codeAt(route).map(({ code }) => code.load()));
+    await Promise.all(codeAt(route).map((code) => code.load()));
 };
 
 /** The code of every page and screen, with the app's frame. */
@@ -133,12 +95,12 @@ const EVERY: readonly ScreenCode<unknown>[] = [FRAME, NOT_FOUND, ...Object.value
 
 /** Loads every screen's code and the app's frame, as the prerender and the tests draw them all. */
 export const loadEveryScreen = async (): Promise<void> => {
-    await Promise.all(EVERY.map(({ code }) => code.load()));
+    await Promise.all(EVERY.map((code) => code.load()));
 };
 
 /** Fetches the code a place draws, the frame's and the screen's together, as a move starts. */
 export const fetchAt = (route: Route | null): void => {
-    for (const { code } of codeAt(route)) code.prefetch();
+    for (const code of codeAt(route)) code.prefetch();
 };
 
 /**
@@ -146,19 +108,19 @@ export const fetchAt = (route: Route | null): void => {
  * phone, so a move to a screen not yet opened draws at once rather than holding its loading line.
  */
 export const warmScreens = (): void => {
-    for (const { code } of EVERY) code.prefetch();
+    for (const code of EVERY) code.prefetch();
 };
 
 /** Fetches a screen's code now, as a screen that leads to it is opened. */
 export const fetchScreen = (name: RouteName): void => {
-    SCREENS[name].code.prefetch();
+    SCREENS[name].prefetch();
 };
 
 /** The app's frame once its code is in, which the boundary around it waits for. */
-export const Frame = (props: FrameProps) => use(FRAME.code.load())(props);
+export const Frame = (props: FrameProps) => use(FRAME.load())(props);
 
 /** Draws a screen once its code is in, which the boundary around it waits for. */
-const Loaded = ({ name }: { readonly name: RouteName }) => use(SCREENS[name].code.load())();
+const Loaded = ({ name }: { readonly name: RouteName }) => use(SCREENS[name].load())();
 
 /**
  * What a screen for keeping score holds, inside the app's frame, which the app draws around it,
@@ -177,7 +139,7 @@ export const AppScreenLoading = () => (
 );
 
 /** The not-found page once its code is in. */
-const NotFound = () => use(NOT_FOUND.code.load())();
+const NotFound = () => use(NOT_FOUND.load())();
 
 /** The website's page at a route, or the not-found page at none, each drawing its own frame. */
 export const Screen = ({ route }: { readonly route: Route | null }) => {
