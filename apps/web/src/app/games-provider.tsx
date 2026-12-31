@@ -152,6 +152,8 @@ const lenderOf =
     (shared: Shared, summary: SummaryState, tell: Tell): Lend =>
     async (open, now) => {
         const held = (shared.current ??= open().then((store) => {
+            // Nothing waits on it, and one that fails is tried again as the app next opens.
+            void store.forgetPlayers().catch(() => undefined);
             const play = playOver(store, now);
             let told = 0;
             play.subscribe(() => {

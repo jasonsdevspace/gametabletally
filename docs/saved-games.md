@@ -15,12 +15,12 @@ whenever they are shown. No total is saved anywhere.
 
 ### A player
 
-| Field     | Holds                                                                                                                                                                                  |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`      | The player's id, which games name them by. It never changes                                                                                                                            |
-| `name`    | What they are called, which can change                                                                                                                                                 |
-| `added`   | When they were added, as an ISO 8601 date and time                                                                                                                                     |
-| `removed` | Whether they were removed. A removed player is offered for no new game, and is kept so the games they played still say who played. A player removed before playing any game is deleted |
+| Field     | Holds                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`      | The player's id, which games name them by. It never changes                                                                                                                                            |
+| `name`    | What they are called, which can change                                                                                                                                                                 |
+| `added`   | When they were added, as an ISO 8601 date and time                                                                                                                                                     |
+| `removed` | Whether they were removed. A removed player is offered for no new game, and is kept so the games they played still say who played. One no game names is deleted, as [On the phone](#on-the-phone) says |
 
 ### A game
 
@@ -95,7 +95,8 @@ order.
 
 ## An exported file
 
-One JSON object holding everything saved. The settings page saves it as
+One JSON object holding every player and game saved, but for those
+[On the phone](#on-the-phone) says are left out. The settings page saves it as
 `game-table-tally-2026-11-04.json`, named for the day on the phone's own calendar, and restores
 from one by merging it as below.
 
@@ -174,6 +175,9 @@ new version runs. Decision record 2 says why.
 - A record already there that is not a player or a game is passed over when the records are read, is
   left out of an exported file, and is counted, so the settings page says a file saved now will
   leave it out. A player such a record names is still kept when they are removed.
+- A player removed before playing any game is deleted at once. A removed player whose last game is
+  deleted is left out of an exported file from then on, and deleted as the app next opens the games.
+  Undo of the deleted game puts them back where another tab has let them go.
 - A database a newer version of the app has upgraded is not opened by an older one, which says to
   update the app. An open tab lets go of the database when a newer version asks to upgrade it.
 

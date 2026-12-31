@@ -77,7 +77,11 @@ finished one are saved alike, and whether it is over is worked out from its roun
   is a database a newer build has already upgraded. An open tab lets go of the database when a
   newer build asks to upgrade it, so the upgrade is not kept waiting.
 - **A removed player who has played is kept and marked,** so a finished game still says who
-  played it. A game names its players by id, and a name is looked up when it is shown.
+  played it. A game names its players by id, and a name is looked up when it is shown. Once no game
+  names them, an exported file leaves them out, and the app deletes them as it next opens the games.
+  They are not deleted with their last game, so an Undo of that finds the name still there. A second
+  tab opened while the first still offers that Undo deletes them, so Undo puts back any that have
+  gone.
 - **The app asks the browser to keep its storage once a started game is saved,** since a browser
   may clear a site's data when the phone runs low and passes over a site it has agreed to keep. A
   browser that has agreed already is not asked again, and the settings page reads its answer without
@@ -112,7 +116,8 @@ finished one are saved alike, and whether it is over is worked out from its roun
   database upgraded by a newer build is refused with the sentence a page shows, an open store lets
   go when a newer build asks, and a connection that does not is reported. The answer to asking the
   browser to keep its storage is passed on, a browser that has agreed already is not asked again,
-  and whether it has agreed is read without asking it.
+  and whether it has agreed is read without asking it. A removed player no game names is left out of
+  a file and then deleted, and no one else is.
 - `apps/web/src/store/format.test.ts` holds the readers to each rule a field has, a draft's
   included, holds the scoring input to the saved rounds and never the draft, and holds the file's
   reader to refusing a newer file, a record twice and anything that is not a file of saved games.
@@ -121,7 +126,8 @@ finished one are saved alike, and whether it is over is worked out from its roun
   and ending no game. A game opens again at the same round, player and entry, a Wizard round is
   saved between its bids and its tricks, and a reopened round left without saving changes no saved
   round. A started game asks the browser to keep the games once it is saved, and one the store
-  refused does not ask.
+  refused does not ask. A removed player another tab has let go of comes back with the game an Undo
+  puts back.
 - `apps/web/src/app/Backup.test.tsx` saves every game to a file named for the day that the reader
   takes back, restores only what the phone does not hold, says why a refused file was not read with
   nothing changed, and says a file saved now will leave out a record that cannot be read.
