@@ -107,11 +107,16 @@
 
 /*
  * The line under Skyjo's keys and the reason a hand is refused share one place, as tall as the
- * taller of them, so the keys stay where they are as one gives way to the other or to neither.
+ * taller of them, so the number keys stay where they are as one gives way to the other or to
+ * neither. With nothing in it, the place takes no room.
  */
 .gtt-keys-note {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+}
+
+.gtt-keys-note:empty {
+    display: none;
 }
 
 .gtt-keys-note > * {

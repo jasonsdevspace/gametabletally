@@ -308,6 +308,27 @@ test('keeps the Skyjo keys still as a sum is refused, where the reason fits in o
     await expect(next(page)).toHaveAccessibleDescription(/^No hand comes to 999\./);
 });
 
+test('leaves the Skyjo card values under the finger as the cards tapped in take a second row', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, game('skyjo'));
+    await page.getByRole('tab', { name: 'Add it up for me' }).click();
+    const pad = page.getByRole('toolbar', { name: 'Cards', exact: true });
+    const value = (name: string) => pad.getByRole('button', { name, exact: true });
+    for (const card of ['1', '2', '3', '4', '5', '6']) await value(card).click();
+    const strip = page.locator('.gtt-strip');
+    const rowBefore = await strip.boundingBox();
+    const before = await value('7').boundingBox();
+    await value('7').click();
+    // The strip has taken its second row, and a second tap in the same place is still on the key.
+    await expect
+        .poll(async () => (await strip.boundingBox())?.height ?? 0)
+        .toBeGreaterThan((rowBefore?.height ?? 0) * 1.5);
+    const after = await value('7').boundingBox();
+    expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan((before?.height ?? 0) / 2);
+});
+
 test('draws the six modifier cards in two even rows of three on the narrowest phone', async ({
     page,
 }) => {

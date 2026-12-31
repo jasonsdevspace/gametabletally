@@ -420,19 +420,22 @@ export const SkyjoKeys = ({
                         </div>
                     )}
                     {/*
-                     * Once something is entered the line is hidden and not taken out, since the
-                     * keys would move into its room. It gives up its id too, since a button reads
-                     * out a line that describes it even where the line is hidden.
+                     * Once a sum is typed the line is hidden and not taken out, since the keys
+                     * would move into its room. It gives up its id too, since a button reads out a
+                     * line that describes it even where the line is hidden. Cards tapped in take
+                     * the line out, since the strip above their pad grows into its room.
                      */}
-                    <div
-                        className="dk-field-hint"
-                        id={asks ? 'entry-hint' : undefined}
-                        aria-hidden={asks ? undefined : true}
-                    >
-                        {input.mode === 'cards'
-                            ? `Tap ${name}'s cards in to go on.`
-                            : typeWords(name)}
-                    </div>
+                    {asks || input.mode === 'total' ? (
+                        <div
+                            className="dk-field-hint"
+                            id={asks ? 'entry-hint' : undefined}
+                            aria-hidden={asks ? undefined : true}
+                        >
+                            {input.mode === 'cards'
+                                ? `Tap ${name}'s cards in to go on.`
+                                : typeWords(name)}
+                        </div>
+                    ) : null}
                 </div>
             </div>
         </section>
