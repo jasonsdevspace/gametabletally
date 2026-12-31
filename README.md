@@ -265,6 +265,26 @@ served over HTTP/2 as GitHub Pages serves them, with a certificate made for the 
 A merge to main is built and deployed to GitHub Pages at gametabletally.com once every check has
 passed, and a merge that fails one is not deployed.
 
+A phone is offered an ordinary update no sooner than a week after its last update or the last offer
+closed. For a change that should not wait, raise the number in `apps/web/src/important.ts` by one in
+the same pull request, and a phone whose build has a lower number is offered it at once. Raise it
+for:
+
+- a security fix to what runs on the phone
+- a fix for lost games or players, or for lost or wrong scores
+- a fix for anything the app sends or keeps that the Privacy section does not say
+- a change to the shape games are saved in, since an older build refuses a file saved by the newer
+  one
+- a fix for a fault that leaves someone unable to start, score or open a game, with no way around it
+  in the app, including taking back a release that caused one, since the phones that took the fault
+  have only just begun their week
+
+A new game or a new version of a game's rules is ordinary. The number only ever goes up. Set it to
+one more than main holds when the pull request merges, since two that raise it to the same number
+count as one. A revert that takes back a raise does the same. A raise that was forgotten goes in a
+pull request of its own.
+[Decision record 8](docs/decisions/0008-a-newer-version-is-offered.md) says why.
+
 Pull requests are squashed, so a pull request's title becomes the commit on main, and CI holds the
 title and the body to the same check the commit hook runs.
 

@@ -3,13 +3,16 @@ import { IDBFactory } from 'fake-indexeddb';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { IMPORTANT } from '../important.js';
 import { FORMAT_VERSION } from '../store/format.js';
 import { NEWER_DATABASE, openStore } from '../store/store.js';
-import { applyUpdate, page, screenFound, screenMissing } from '../update.js';
+import { applyUpdate, askBuild, page, screenFound, screenMissing } from '../update.js';
 import { AppFrame } from './AppFrame.js';
 import { noWakeLock, setShown } from './awake.testing.js';
 import { useToast } from './frame-places.js';
 import { act, appLine, render, screen, waitFor } from './render.testing.js';
+import { ANSWER_WAIT } from './update-offer.js';
+import { KEPT_UNDER, WAIT } from './update-wait.js';
 import { StandInWorker, watched } from './workers.testing.js';
 
 /*
@@ -43,6 +46,28 @@ const press = (name: string) => {
     });
 };
 
+/** A worker of a newer build, which says how important it is as a page asks. */
+const newer = (state: ServiceWorkerState = 'installed', important = 0) =>
+    new StandInWorker(state, { release: '2026.1.3', important });
+
+/** Waits until the page has heard how important a build is, so an offer it allows has been made. */
+const heard = (worker: StandInWorker) =>
+    act(async () => {
+        await askBuild(worker);
+    });
+
+/** How often the page has asked a worker to take over. */
+const asksToTakeOver = (worker: StandInWorker): number =>
+    worker.postMessage.mock.calls.filter(([message]) => message === 'take over').length;
+
+/** The build the page is of, as the build writes it into the page. */
+const BUILD = 'a1b2c3';
+
+/** Has the wait begun some time ago, in the build given, or the page's own. */
+const beganAgo = (ago: number, build = BUILD) => {
+    localStorage.setItem(KEPT_UNDER, `${build} ${String(Date.now() - ago)}`);
+};
+
 /** A screen's button that shows a message in the frame's toast, with an action or none. */
 const Saver = ({ words, action }: { readonly words: string; readonly action?: ToastAction }) => {
     const show = useToast();
@@ -72,6 +97,9 @@ const upgradeIn = (factory: IDBFactory) =>
 let reload: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+    // The week is over, so an ordinary update is offered as it is found.
+    document.documentElement.dataset['build'] = BUILD;
+    beganAgo(WAIT);
     reload = vi.spyOn(page, 'reload').mockImplementation(() => undefined);
 });
 
@@ -79,20 +107,22 @@ afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     noWakeLock();
+    localStorage.clear();
+    delete document.documentElement.dataset['build'];
 });
 
 describe('offering a new version', () => {
     it('offers a waiting version in the toast, and applies it only when the visitor agrees', async () => {
-        const worker = new StandInWorker('installed');
+        const worker = newer('installed');
         const { workers } = watched(worker);
         render(frameAt('play'));
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent(OFFERED);
         });
-        expect(worker.postMessage).not.toHaveBeenCalled();
+        expect(asksToTakeOver(worker)).toBe(0);
         press('Update');
         await waitFor(() => {
-            expect(worker.postMessage).toHaveBeenCalledTimes(1);
+            expect(asksToTakeOver(worker)).toBe(1);
         });
         await waitFor(() => {
             expect(appLine()).toHaveTextContent('Updating the app.');
@@ -111,11 +141,11 @@ describe('offering a new version', () => {
                 answer = resolve;
             })
         );
-        const worker = new StandInWorker('installed');
+        const worker = newer('installed');
         watched(worker);
         applyUpdate();
         await Promise.resolve();
-        expect(worker.postMessage).not.toHaveBeenCalled();
+        expect(asksToTakeOver(worker)).toBe(0);
         answer(new Response());
         await waitFor(() => {
             expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith('take over');
@@ -133,11 +163,11 @@ describe('offering a new version', () => {
                     });
                 })
         );
-        const worker = new StandInWorker('installed');
+        const worker = newer('installed');
         watched(worker);
         applyUpdate();
         await Promise.resolve();
-        expect(worker.postMessage).not.toHaveBeenCalled();
+        expect(asksToTakeOver(worker)).toBe(0);
         limit.abort();
         await waitFor(() => {
             expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith('take over');
@@ -145,7 +175,7 @@ describe('offering a new version', () => {
     });
 
     it('offers nothing on a first install, which has no older version to replace', () => {
-        const { workers } = watched(new StandInWorker('installed'), null);
+        const { workers } = watched(newer('installed'), null);
         render(frameAt('play'));
         expect(shownNow()).toBe('');
         // The first worker taking charge of the page is no update from another tab either.
@@ -157,8 +187,10 @@ describe('offering a new version', () => {
     });
 
     it("waits while a round is entered, and offers once the visitor leaves the round's screen", async () => {
-        watched();
+        const worker = newer();
+        watched(worker);
         const { rerender } = render(frameAt('game', '?id=g-1'));
+        await heard(worker);
         expect(shownNow()).toBe('');
         rerender(frameAt('game', '?id=g-1&round=2'));
         expect(shownNow()).toBe('');
@@ -172,11 +204,12 @@ describe('offering a new version', () => {
         const { registration } = watched(null);
         const { rerender } = render(frameAt('recap', '?id=g-1'));
         rerender(frameAt('game', '?id=g-2'));
-        const worker = new StandInWorker('installing');
+        const worker = newer('installing');
         act(() => {
             registration.found(worker);
             worker.become('installed');
         });
+        await heard(worker);
         expect(shownNow()).toBe('');
         rerender(frameAt('play'));
         await waitFor(() => {
@@ -194,11 +227,12 @@ describe('offering a new version', () => {
     it('makes no offer on the settings screen, which has an Update of its own, and makes it again after', async () => {
         const { registration } = watched(null);
         const { rerender } = render(frameAt('settings'));
+        const worker = newer('installing');
         act(() => {
-            const worker = new StandInWorker('installing');
             registration.found(worker);
             worker.become('installed');
         });
+        await heard(worker);
         expect(shownNow()).toBe('');
         rerender(frameAt('play'));
         await waitFor(() => {
@@ -215,7 +249,8 @@ describe('offering a new version', () => {
     });
 
     it("holds an offer the visitor closed until the page is shown again or a round's screen is left", async () => {
-        watched();
+        // An ordinary offer that was closed waits a week, so this one is important.
+        watched(newer('installed', IMPORTANT + 1));
         const { rerender } = render(frameAt('play'));
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent(OFFERED);
@@ -243,7 +278,7 @@ describe('offering a new version', () => {
     });
 
     it('keeps one offer shown as the visitor moves between screens that allow it', async () => {
-        watched();
+        watched(newer());
         const { rerender } = render(frameAt('play'));
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent(OFFERED);
@@ -255,7 +290,7 @@ describe('offering a new version', () => {
     });
 
     it('makes the offer again once a message that took its place goes', async () => {
-        watched();
+        watched(newer());
         render(frameAt('players', '', <Saver words="Ann is added." />));
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent(OFFERED);
@@ -276,7 +311,7 @@ describe('offering a new version', () => {
             frameAt('game', '?id=g-1', <Saver words="Round 3 saved." action={undo} />)
         );
         press('Save');
-        const worker = new StandInWorker('installing');
+        const worker = newer('installing');
         const { registration } = watched(null);
         act(() => {
             registration.found(worker);
@@ -286,6 +321,7 @@ describe('offering a new version', () => {
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent('Round 3 saved. Undo is available.');
         });
+        await heard(worker);
         expect(screen.queryByRole('button', { name: 'Update' })).toBeNull();
         press('Close');
         await waitFor(() => {
@@ -294,14 +330,14 @@ describe('offering a new version', () => {
     });
 
     it('makes the offer again for a newer worker once the one agreed to was replaced', async () => {
-        const first = new StandInWorker('installed');
+        const first = newer('installed');
         const { registration, workers } = watched(first);
         render(frameAt('play'));
         await waitFor(() => {
             expect(toastLine()).toHaveTextContent(OFFERED);
         });
         press('Update');
-        const second = new StandInWorker('installing');
+        const second = newer('installing');
         act(() => {
             first.become('redundant');
             registration.found(second);
@@ -314,10 +350,270 @@ describe('offering a new version', () => {
         });
         press('Update');
         await waitFor(() => {
-            expect(second.postMessage).toHaveBeenCalledTimes(1);
+            expect(asksToTakeOver(second)).toBe(1);
         });
         workers.handOver();
         expect(reload).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the week before an ordinary update is offered', () => {
+    const DAY = WAIT / 7;
+    const note = () => localStorage.getItem(KEPT_UNDER);
+
+    /** The offer made on Play, by a worker that has said how important it is. */
+    const offeredBy = async (worker: StandInWorker) => {
+        const view = watched(worker);
+        const { rerender } = render(frameAt('play'));
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+        return { ...view, rerender };
+    };
+
+    /** Closes the offer, and lets the page see that it has gone. */
+    const close = async () => {
+        press('Close');
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(shownNow()).toBe('');
+    };
+
+    /** The page put away and picked up again. */
+    const showAgain = () => {
+        act(() => {
+            setShown(false);
+        });
+        act(() => {
+            setShown(true);
+        });
+    };
+
+    it('offers nothing until it is over, and the update once it is', async () => {
+        beganAgo(WAIT - DAY);
+        const worker = newer();
+        watched(worker);
+        render(frameAt('play'));
+        await heard(worker);
+        showAgain();
+        expect(shownNow()).toBe('');
+        beganAgo(WAIT);
+        showAgain();
+        expect(shownNow()).toBe(OFFER);
+    });
+
+    it('starts as a build other than the last one opens, however it was taken on', async () => {
+        beganAgo(WAIT, 'd4e5f6');
+        const worker = newer();
+        watched(worker);
+        render(frameAt('play'));
+        await heard(worker);
+        showAgain();
+        expect(shownNow()).toBe('');
+        expect(note()).toMatch(new RegExp(`^${BUILD} `));
+    });
+
+    it('starts again as the visitor closes the offer, on every screen', async () => {
+        const { rerender } = await offeredBy(newer());
+        await close();
+        showAgain();
+        expect(shownNow()).toBe('');
+        rerender(frameAt('game', '?id=g-1'));
+        rerender(frameAt('scores', '?id=g-1'));
+        expect(shownNow()).toBe('');
+        beganAgo(WAIT);
+        showAgain();
+        expect(shownNow()).toBe(OFFER);
+    });
+
+    it('starts again for nothing but a close: not Update, a round, Settings or another message', async () => {
+        const worker = newer();
+        watched(worker);
+        const { rerender } = render(frameAt('play', '', <Saver words="Ann is added." />));
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+        const before = note();
+        rerender(frameAt('game', '?id=g-1'));
+        rerender(frameAt('settings'));
+        rerender(frameAt('play', '', <Saver words="Ann is added." />));
+        expect(shownNow()).toBe(OFFER);
+        press('Save');
+        press('Close');
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+        press('Update');
+        await waitFor(() => {
+            expect(asksToTakeOver(worker)).toBe(1);
+        });
+        expect(note()).toBe(before);
+        // One that stalls is offered again as the page is shown again.
+        expect(shownNow()).toBe('');
+        showAgain();
+        expect(shownNow()).toBe(OFFER);
+    });
+
+    it('does not hold back a more important update, whose close starts no week', async () => {
+        beganAgo(0);
+        const before = note();
+        await offeredBy(newer('installed', IMPORTANT + 1));
+        await close();
+        expect(note()).toBe(before);
+        showAgain();
+        expect(shownNow()).toBe(OFFER);
+    });
+
+    it('offers an important update that comes after an ordinary one was closed', async () => {
+        const first = newer();
+        const { registration } = await offeredBy(first);
+        await close();
+        const second = newer('installing', IMPORTANT + 1);
+        act(() => {
+            first.become('redundant');
+            registration.found(second);
+            second.become('installed');
+        });
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+    });
+
+    it.each([
+        [
+            'closed where the browser keeps no date',
+            async () => {
+                vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                    throw new Error('refused');
+                });
+                await close();
+            },
+        ],
+        [
+            'agreed to and not yet taken',
+            async () => {
+                press('Update');
+                await waitFor(() => {
+                    expect(shownNow()).toBe('');
+                });
+            },
+        ],
+    ])('offers an important update that comes after an ordinary one was %s', async (_, leave) => {
+        const first = newer();
+        const { registration } = await offeredBy(first);
+        await leave();
+        const second = newer('installing', IMPORTANT + 1);
+        act(() => {
+            first.become('redundant');
+            registration.found(second);
+            second.become('installed');
+        });
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+    });
+
+    it('has the offer on the screen stand for an important update that takes its place', async () => {
+        const first = newer();
+        const { registration } = await offeredBy(first);
+        const before = note();
+        const second = newer('installing', IMPORTANT + 1);
+        act(() => {
+            registration.found(second);
+            second.become('installed');
+            first.become('redundant');
+        });
+        await heard(second);
+        expect(shownNow()).toBe(OFFER);
+        await close();
+        expect(note()).toBe(before);
+    });
+
+    it('is not offered again as the visitor takes an important update that took its place', async () => {
+        const first = newer();
+        const { registration } = await offeredBy(first);
+        const second = newer('installing', IMPORTANT + 1);
+        act(() => {
+            registration.found(second);
+            second.become('installed');
+            first.become('redundant');
+        });
+        await heard(second);
+        press('Update');
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(shownNow()).toBe('');
+    });
+
+    it('asks each waiting worker once, and offers nothing while the answer is awaited', async () => {
+        const worker = new StandInWorker('installed');
+        watched(worker);
+        const { rerender } = render(frameAt('play'));
+        showAgain();
+        rerender(frameAt('history'));
+        expect(shownNow()).toBe('');
+        expect(worker.postMessage.mock.calls.map(([message]) => message)).toEqual(['version']);
+        worker.answer({ release: '2026.1.3', important: IMPORTANT });
+        await waitFor(() => {
+            expect(shownNow()).toBe(OFFER);
+        });
+    });
+
+    it('offers an update whose worker never answers, and takes an answer that comes late', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        beganAgo(0);
+        const worker = new StandInWorker('installed');
+        watched(worker);
+        const { rerender } = render(frameAt('play'));
+        act(() => {
+            vi.advanceTimersByTime(ANSWER_WAIT - 1);
+        });
+        expect(shownNow()).toBe('');
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+        expect(shownNow()).toBe(OFFER);
+        worker.answer({ release: '2026.1.3', important: IMPORTANT });
+        await heard(worker);
+        // An offer already made stays, and one taken away waits out its week.
+        expect(shownNow()).toBe(OFFER);
+        rerender(frameAt('game', '?id=g-1'));
+        rerender(frameAt('scores', '?id=g-1'));
+        expect(shownNow()).toBe('');
+    });
+
+    it.each([
+        ['nothing', null, true],
+        ['a word', 'version', true],
+        ['a number below zero', { important: -1 }, true],
+        ['no number that can be read', { important: 'very' }, true],
+        ['no number, as an older build does', { release: '2026.1.1' }, false],
+    ])(
+        'reads a worker that says %s so a fault never hides an update',
+        async (_what, said, offers) => {
+            beganAgo(0);
+            const worker = new StandInWorker('installed', said);
+            watched(worker);
+            render(frameAt('play'));
+            await heard(worker);
+            expect(shownNow()).toBe(offers ? OFFER : '');
+        }
+    );
+
+    it('is left out where the browser keeps nothing, and a closed offer is held until the page is shown again', async () => {
+        const refuse = () => {
+            throw new DOMException('No storage.', 'SecurityError');
+        };
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+        const { rerender } = await offeredBy(newer());
+        press('Close');
+        rerender(frameAt('history'));
+        expect(shownNow()).toBe('');
+        showAgain();
+        expect(shownNow()).toBe(OFFER);
     });
 });
 
@@ -332,8 +628,12 @@ describe('a page a newer database refuses', () => {
     };
 
     it("offers the update on any screen, the round's too", async () => {
-        const { registration } = watched();
+        // Its week has only begun, which a page that can open no game does not wait for.
+        beganAgo(0);
+        const worker = newer();
+        const { registration } = watched(worker);
         render(frameAt('game', '?id=g-1'));
+        await heard(worker);
         expect(shownNow()).toBe('');
         await refuse();
         await waitFor(() => {
@@ -355,7 +655,7 @@ describe('a page a newer database refuses', () => {
     });
 
     it('offers a reload where no worker is in charge of the page', async () => {
-        watched(new StandInWorker('installed'), null);
+        watched(newer('installed'), null);
         render(frameAt('play'));
         await refuse();
         await waitFor(() => {

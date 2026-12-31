@@ -1,11 +1,14 @@
+import { IMPORTANT } from '../src/important.js';
 import { hrefOf } from '../src/routes.js';
 import { buildGame, hand, playersNamed, saveOnPhone } from './games.js';
+import { endTheWait, releasing } from './releasing.js';
 import { expect, type Page, test } from './support.js';
 
 /*
  * A new version as the deployed app meets one, in Chromium: a newer worker installs and waits, the
  * round's screen never offers it, the scores page does, and agreeing hands the page to it with one
- * reload and the game as it was.
+ * reload and the game as it was. The tests of the offer have its week be over. The last one has the
+ * week begin, and an important update pass it.
  */
 
 test.use({ serviceWorkers: 'allow' });
@@ -54,6 +57,7 @@ test("offers a waiting version off the round's screen, and takes it once agreed,
     await page.waitForLoadState('load');
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
     expect(await inCharge(page)).toMatch(/\/sw\.js$/);
+    await endTheWait(page);
     await installNewer(page);
 
     const toast = page.locator('.dk-app-toast');
@@ -64,7 +68,7 @@ test("offers a waiting version off the round's screen, and takes it once agreed,
     // Followed by keyboard. Chrome wakes the worker in charge 200 milliseconds after a pointer
     // reaches a link, even one that has left the page, and the test can press Update at that very
     // moment. A worker woken as it stops holds the new one back until it has been idle for half a
-    // minute, as decision record 8 sets out, and Playwright keeps it from going idle. The last test
+    // minute, as decision record 8 sets out, and Playwright keeps it from going idle. The third test
     // here follows its link with a pointer.
     await page
         .getByRole('region', { name: 'Actions' })
@@ -112,6 +116,7 @@ test('tells a second tab the app was updated in the first, and reloads it only o
         await expect(tab.locator('html')).toHaveAttribute('data-ready', 'true');
         expect(await inCharge(tab)).toMatch(/\/sw\.js$/);
     }
+    await endTheWait(page);
     await installNewer(page);
     await second.evaluate(() => {
         Object.assign(window, { stayed: true });
@@ -150,6 +155,7 @@ test('takes a waiting version at once where the worker in charge had stopped and
     await page.goto(hrefOf('play'));
     await page.waitForLoadState('load');
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await endTheWait(page);
     await installNewer(page);
 
     // Chrome stops a worker left idle for half a minute, so the test stops it rather than waits.
@@ -177,4 +183,86 @@ test('takes a waiting version at once where the worker in charge had stopped and
     await update.click();
     await reloaded;
     expect(await inCharge(page)).toMatch(/\/sw\.js\?build=2$/);
+});
+
+/** Has the browser look for a newer build, and waits until its worker has said what it holds. */
+const findNewer = (page: Page): Promise<unknown> =>
+    page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        const before = registration.waiting;
+        await registration.update();
+        const installed = async (): Promise<ServiceWorker> => {
+            const { waiting } = registration;
+            if (waiting && waiting !== before) return waiting;
+            await new Promise((next) => setTimeout(next, 50));
+            return installed();
+        };
+        const worker = await installed();
+        // The page asked before this, so by this answer it has had its own.
+        return new Promise((resolve) => {
+            const { port1, port2 } = new MessageChannel();
+            port1.onmessage = ({ data }) => {
+                resolve(data);
+            };
+            worker.postMessage('version', [port2]);
+        });
+    });
+
+test('waits a week after an update taken by closing every page, and offers an important one at once', async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    const site = await releasing(baseURL ?? '');
+    try {
+        const play = `${site.origin}${hrefOf('play')}`;
+        const buildOf = (at: Page) => at.locator('html').getAttribute('data-build');
+        const offer = (at: Page) => at.locator('.dk-toast[data-shown] .dk-toast-message');
+        await page.goto(play);
+        await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+        await page.goto(play);
+        await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+        const first = await buildOf(page);
+        if (!first) throw new Error('The page names no build.');
+        /** Releases a build as the last one was but for its version and how important it is. */
+        const release = (from: string, to: string, important = IMPORTANT) => {
+            site.release(
+                (worker) => {
+                    const changed = worker
+                        .replaceAll(from, to)
+                        .replace(/important: ?\d+/, `important:${String(important)}`);
+                    expect(changed).toContain(to);
+                    return changed;
+                },
+                (html) => html.replaceAll(from, to)
+            );
+        };
+
+        await endTheWait(page);
+        release(first, 'bbbbbbbbbbbb');
+        expect(await findNewer(page)).toMatchObject({ important: IMPORTANT });
+        await expect(offer(page)).toHaveText('A new version of the app is ready.');
+
+        // Closed with the app, the older build gives way to the newer one, whose week begins.
+        await page.close();
+        const second = await context.newPage();
+        await expect
+            .poll(async () => {
+                await second.goto(play);
+                return buildOf(second);
+            })
+            .toBe('bbbbbbbbbbbb');
+        await expect(second.locator('html')).toHaveAttribute('data-ready', 'true');
+        release('bbbbbbbbbbbb', 'cccccccccccc');
+        await findNewer(second);
+        await second.getByRole('link', { name: 'History', exact: true }).press('Enter');
+        await expect(second.getByRole('heading', { level: 1 })).toHaveText('History');
+        await expect(offer(second)).toHaveCount(0);
+
+        release('cccccccccccc', 'dddddddddddd', IMPORTANT + 1);
+        expect(await findNewer(second)).toMatchObject({ important: IMPORTANT + 1 });
+        await expect(offer(second)).toHaveText('A new version of the app is ready.');
+    } finally {
+        site.close();
+    }
 });

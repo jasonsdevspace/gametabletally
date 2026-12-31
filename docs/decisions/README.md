@@ -23,7 +23,8 @@ choice costs, and the test behind it. Each is written when the decision is made.
 7. [A game's rules open over the round](0007-a-games-rules-open-over-the-round.md): a panel keeps
    the round on the page behind it, and says the numbers the game was started with.
 8. [A newer version is offered, and never forced](0008-a-newer-version-is-offered.md): it takes over
-   when the visitor presses Update, and a rare wait that Chrome can cause is left alone.
+   when the visitor presses Update, an ordinary one waits a week to be offered and an important one
+   does not, and a rare wait that Chrome can cause is left alone.
 9. [A tab replaces only the copy of a game it read](0009-a-tab-replaces-only-the-copy-it-read.md): a
    save over a newer copy writes nothing, and the older tab takes that copy and says its entry was
    not kept.

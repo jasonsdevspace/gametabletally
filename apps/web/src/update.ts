@@ -186,6 +186,30 @@ export const screenFound = (): void => {
     notify();
 };
 
+/** What each waiting worker has been asked, so one is asked once whoever reads its answer. */
+const asked = new WeakMap<Worker, Promise<unknown>>();
+
+/**
+ * What a waiting worker says of the build it holds, its version and how important it is, over a
+ * channel, which needs no connection. A worker that never answers is for whoever asked to give up
+ * on. The worker in charge is never asked, since a message starts its half a minute of idle time
+ * again, as decision record 8 sets out.
+ */
+export const askBuild = (worker: Worker): Promise<unknown> => {
+    const before = asked.get(worker);
+    if (before) return before;
+    const answer = new Promise<unknown>((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = ({ data }: MessageEvent<unknown>) => {
+            port1.close();
+            resolve(data);
+        };
+        worker.postMessage('version', { transfer: [port2] });
+    });
+    asked.set(worker, answer);
+    return answer;
+};
+
 /**
  * The longest the worker in charge has to answer before the waiting one is asked anyway, in
  * milliseconds. Well past what a slow phone takes to start a worker, since asking while it still

@@ -46,17 +46,8 @@ const listening = () => {
 };
 
 /** A worker that answers a page's question with the version given. */
-const workerOf = (state: ServiceWorkerState, release?: unknown) => {
-    const worker = new StandInWorker(state);
-    if (release !== undefined)
-        worker.postMessage.mockImplementation(
-            (_message: unknown, options?: StructuredSerializeOptions) => {
-                const [port] = options?.transfer ?? [];
-                if (port instanceof MessagePort) port.postMessage({ release });
-            }
-        );
-    return worker;
-};
+const workerOf = (state: ServiceWorkerState, release?: unknown) =>
+    new StandInWorker(state, release === undefined ? undefined : { release });
 
 /** A channel that carries a message in the same turn, so a test on a set clock need not wait. */
 class Port extends EventTarget {

@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import { watchUpdates } from '../update.js';
+import { watchUpdates, type Worker } from '../update.js';
 
 /*
  * Stand-ins for the service worker's registration and the workers it holds, so a test says when a
@@ -9,10 +9,31 @@ import { watchUpdates } from '../update.js';
 
 /** A worker of a newer build, at the state it has reached, and what the page sends it. */
 export class StandInWorker extends EventTarget {
-    readonly postMessage = vi.fn();
+    readonly postMessage = vi.fn<Worker['postMessage']>();
 
-    constructor(public state: ServiceWorkerState) {
+    /** A worker given nothing to say never answers a page that asks about its build. */
+    constructor(
+        public state: ServiceWorkerState,
+        says?: unknown
+    ) {
         super();
+        if (says !== undefined)
+            this.postMessage.mockImplementation(
+                (_message: unknown, options?: StructuredSerializeOptions) => {
+                    this.answer(says, options);
+                }
+            );
+    }
+
+    /** Answers a page that asked, on the port it sent with its question. */
+    answer(says: unknown, options: StructuredSerializeOptions | undefined = this.asked()): void {
+        const [port] = options?.transfer ?? [];
+        if (port instanceof MessagePort) port.postMessage(says);
+    }
+
+    /** What came with the page's question, where it has asked one. */
+    private asked(): StructuredSerializeOptions | undefined {
+        return this.postMessage.mock.calls.find(([message]) => message === 'version')?.[1];
     }
 
     /** Moves on to a later state, as the browser moves a worker through its install. */
