@@ -218,6 +218,10 @@ const Others = ({ players, onSeat }: Omit<ComponentProps<typeof Saved>, 'label'>
                     }}
                 >
                     {EVERYONE_ELSE}
+                    {/* So the button reads as one that opens, and not as one more player. */}
+                    <Icon>
+                        <path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
+                    </Icon>
                 </Button>
             </div>
             {open ? <Saved label={EVERYONE_ELSE} players={players} onSeat={onSeat} /> : null}
