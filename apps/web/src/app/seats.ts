@@ -1,6 +1,6 @@
 import type { Game } from '@gametabletally/scoring';
 
-import type { SavedPlayer } from '../store/format.js';
+import { MOST_PLAYERS, type SavedPlayer } from '../store/format.js';
 
 /**
  * The seats of a new game, as player ids in the order the phone goes around the table, and what
@@ -40,17 +40,18 @@ export const playerNamed = (
 
 /**
  * Why the game cannot start with this many seated, in words, or null when it can: no game chosen,
- * or fewer or more players than the game takes, with how many to add or take off.
+ * or fewer or more players than the game takes, with how many to add or take off. A game with no
+ * limit of its own takes as many as a saved game holds.
  */
 export const seatsProblem = (
     game: Pick<Game, 'name' | 'minPlayers' | 'maxPlayers'> | undefined,
     seated: number
 ): string | null => {
     if (!game) return 'Choose a game, then add its players.';
-    const { name, minPlayers, maxPlayers } = game;
+    const { name, minPlayers } = game;
+    const most = game.maxPlayers ?? MOST_PLAYERS;
     if (seated < minPlayers)
         return `${name} takes ${minPlayers} players or more. Add ${minPlayers - seated} more.`;
-    if (maxPlayers !== null && seated > maxPlayers)
-        return `${name} takes ${maxPlayers} players or fewer. Remove ${seated - maxPlayers}.`;
+    if (seated > most) return `${name} takes ${most} players or fewer. Remove ${seated - most}.`;
     return null;
 };

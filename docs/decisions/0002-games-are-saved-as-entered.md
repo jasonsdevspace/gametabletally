@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+**Amended when a game was given a size.** A saved game now holds 100 players and 200 rounds at most.
+The part of the decision on a game's size is new.
+
 ## Context
 
 A game has to outlast a closed tab, a locked phone and an update of the app, with no account and
@@ -62,6 +65,11 @@ finished one are saved alike, and whether it is over is worked out from its roun
   saved, so nothing is written that could not be read back. A record already in the database that
   is not one is passed over when the records are read, and counted, so a page can say a backup is
   not whole. A file with such a record is refused.
+- **A game holds 100 players and 200 rounds at most,** no more than a table could play. A limit of
+  1,000 rounds was weighed. The table of rounds has a button for each, so by keyboard it took 1,000
+  presses of Tab to pass, and 200 is still many times a long game. The cost is that a game which
+  reaches the limit takes no further round. The app says so and keeps what is saved. How many
+  players and games are kept has no limit.
 - **Dates and times are saved in one form and compared as moments,** UTC and ending in Z, so a
   merge keeps the later of two copies however finely each wrote its time.
 - **The saved shape has a version,** which is the database's version and a field of the file. A

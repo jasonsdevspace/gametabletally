@@ -6,12 +6,19 @@ import { createPortal } from 'react-dom';
 
 import { listOf } from '../joined-names.js';
 import { Link, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, isChanging, type Play, stepAfter, type StepValue } from '../play/play.js';
+import {
+    type GameInPlay,
+    isChanging,
+    type Play,
+    type SavedRound,
+    stepAfter,
+    type StepValue,
+} from '../play/play.js';
 import { type DraftRound, playingIn, read, stepsOf, toDraftRound, withOut } from '../play/steps.js';
 import { atRound, changedFrom, hrefOf } from '../routes.js';
-import type { SavedStep } from '../store/format.js';
+import { MOST_ROUNDS, type SavedStep } from '../store/format.js';
 import { refusalOf } from '../store/store.js';
-import { BarContext, Dock } from './frame-places.js';
+import { BarContext, Dock, useTell } from './frame-places.js';
 import { nameIn } from './player-names.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
 import { type Summary, useLetGo } from './summary.js';
@@ -23,6 +30,13 @@ import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
  * frame's toast and the status line say of it, and the dock and the rows under the header that
  * hold them. A game draws its own keys and gives its own words for each player's part of a round.
  */
+
+/** What is said where a game already holds as many rounds as it can. */
+const FULL = `This game has ${String(MOST_ROUNDS)} rounds, the most one can hold, so this round was not saved.`;
+
+/** Whether a save has nothing more to ask of the round, which went in, was refused or was let go. */
+const settled = (saved: SavedRound): boolean =>
+    saved.saved || saved.error !== null || saved.full === true;
 
 /** A game whose round is being entered. */
 export type GameWithDraft = GameInPlay & { readonly draft: NonNullable<GameInPlay['draft']> };
@@ -374,6 +388,7 @@ export const useRound = ({
     // action the dock's busy words name, apart from a skip, a put back or a change let go.
     const [moving, setMoving] = useState(false);
     const say = useStatus();
+    const tell = useTell();
     const letGo = useLetGo(play);
 
     // A saved round opened again from the scores, which its address and so the bar name, and
@@ -428,6 +443,20 @@ export const useRound = ({
     };
 
     /**
+     * Says why the round was not saved: in the toast where the game is full, since nothing on the
+     * screen shows how many rounds it can hold, and otherwise in the words for what the rules
+     * refuse.
+     */
+    const notSaved = (
+        { problems, full }: Extract<SavedRound, { saved: false }>,
+        refusal: (problem: Problem) => string,
+        quiet: boolean
+    ) => {
+        if (full) tell(FULL);
+        else if (!quiet) say(problems[0] ? refusal(problems[0]) : 'The round could not be saved.');
+    };
+
+    /**
      * Saves the round, with the players named first taken out of it, and says what each scored,
      * or what keeps it from being saved. `refusal` words what the rules refuse, and `noWin` says
      * that who is out of it cannot win.
@@ -463,8 +492,7 @@ export const useRound = ({
             if (changing) backToScores(ended);
             else if (ended) navigate(hrefOf('recap', id), { replace: true });
         } else if (saved.error !== null) unsaved();
-        else if (!quiet)
-            say(saved.problems[0] ? refusal(saved.problems[0]) : 'The round could not be saved.');
+        else notSaved(saved, refusal, quiet);
         return saved;
     };
 
@@ -542,7 +570,7 @@ export const useRound = ({
             const noWin = costsTheWin(game, without);
             if (finishes) {
                 const saved = await saveRound(refusal, without, { quiet: true, noWin });
-                if (saved.saved || saved.error !== null) return;
+                if (settled(saved)) return;
                 // The round is not whole without them, as where the player taken out had ended
                 // it, so they are taken out and the round asks for what it still needs.
             }

@@ -57,10 +57,11 @@ describe('what the screen says about the seats', () => {
 
     it('says how many the game takes and how many to remove', () => {
         expect(seatsProblem(skyjo, 9)).toBe('Skyjo takes 8 players or fewer. Remove 1.');
+        expect(seatsProblem(flip7, 102)).toBe('Flip 7 takes 100 players or fewer. Remove 2.');
     });
 
     it('says nothing once the game takes the players seated', () => {
         expect(seatsProblem(skyjo, 2)).toBeNull();
-        expect(seatsProblem(flip7, 12)).toBeNull();
+        expect(seatsProblem(flip7, 100)).toBeNull();
     });
 });

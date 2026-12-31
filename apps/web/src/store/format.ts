@@ -17,6 +17,12 @@ export const FORMAT = 'gametabletally';
 /** The version of the saved shape this build writes, and the newest it reads. */
 export const FORMAT_VERSION = 1;
 
+/** The most players one game holds, far more than any table seats. */
+export const MOST_PLAYERS = 100;
+
+/** The most rounds one game holds, far more than a table plays. */
+export const MOST_ROUNDS = 200;
+
 /** Someone who plays. */
 export interface SavedPlayer {
     /** The player's id, which games name them by. It never changes. */
@@ -162,6 +168,10 @@ const readDraft = (raw: unknown, saved: number): SavedDraft | null | undefined =
     return { index, round, step };
 };
 
+/** Whether a value is a list that holds no more than a game may. */
+const isListOf = (value: unknown, most: number): value is readonly unknown[] =>
+    Array.isArray(value) && value.length <= most;
+
 /** Reads a game as saved, or null when what is there is not a game. */
 export const readGame = (raw: unknown): SavedGame | null => {
     if (!isRecord(raw)) return null;
@@ -169,7 +179,7 @@ export const readGame = (raw: unknown): SavedGame | null => {
     if (!isText(id) || !isText(game) || !isInstant(started) || !isInstant(changed)) return null;
     if (typeof rules !== 'number' || !Number.isSafeInteger(rules) || rules < 1) return null;
     if (!isRecord(options)) return null;
-    if (!Array.isArray(players) || !Array.isArray(rounds)) return null;
+    if (!isListOf(players, MOST_PLAYERS) || !isListOf(rounds, MOST_ROUNDS)) return null;
     const ids = players.filter(isText);
     if (ids.length !== players.length) return null;
     const draft = readDraft(raw['draft'], rounds.length);
