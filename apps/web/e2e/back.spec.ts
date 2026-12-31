@@ -163,13 +163,30 @@ test('returns to the same place each time where the frame and the page both scro
         window.scrollTo(0, document.documentElement.scrollHeight);
         document.getElementById('main')?.scrollTo(0, 150);
     });
-    const left = await down(page);
-    expect(left).toBeGreaterThan(150);
+    // Each by itself, since the browser may put the page back after the app has put back both.
+    const both = () =>
+        page.evaluate(() => [
+            Math.round(document.getElementById('main')?.scrollTop ?? 0),
+            Math.round(window.scrollY),
+        ]);
+    const left = await both();
+    expect(Math.min(...left)).toBeGreaterThan(0);
     for (let trip = 0; trip < 2; trip += 1) {
         await page.getByRole('link', { name: 'Players', exact: true }).click();
         await expect(list(page, 'Players').first()).toBeVisible();
         await page.goBack();
         await expect(page.getByRole('button', { name: /^Delete/ })).toBeAttached();
-        await expect.poll(() => down(page)).toBe(left);
+        await expect.poll(both).toEqual(left);
     }
+});
+
+test('returns to the same place in a window made very short since', async ({ page }) => {
+    await openSaved(page, hrefOf('history'), { games: await finished(), players: PLAYERS });
+    const left = await scrollTo(page, 'Finished games', 14);
+    await list(page, 'Finished games').nth(14).click();
+    await expect(list(page, 'Finished games')).toHaveCount(0);
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 340 });
+    await page.goBack();
+    await expect(list(page, 'Finished games').first()).toBeAttached();
+    await expect.poll(() => down(page)).toBe(left);
 });
