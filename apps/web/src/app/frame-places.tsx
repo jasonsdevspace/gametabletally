@@ -70,14 +70,17 @@ export const useKeptPlace = (drawn: boolean): void => {
     useLayoutEffect(() => {
         const main = document.getElementById('main');
         if (!drawn || !main) return undefined;
-        if (wentBack()) {
-            const place = places.get(at) ?? 0;
-            main.scrollTop = place;
-            window.scrollTo(0, place);
-        }
         const remember = () => {
             places.set(at, main.scrollTop + window.scrollY);
         };
+        if (wentBack()) {
+            const place = places.get(at) ?? 0;
+            // After the frame has made room for the screen's dock, and before anything is painted.
+            queueMicrotask(() => {
+                main.scrollTop = place;
+                window.scrollTo(0, place);
+            });
+        } else remember();
         // Heard on the way down, since a scroll inside the page does not bubble.
         window.addEventListener('scroll', remember, true);
         return () => {

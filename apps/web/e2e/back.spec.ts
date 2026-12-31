@@ -111,3 +111,41 @@ test('opens a screen at its top from a link, whatever the one before was scrolle
     await expect(list(page, 'Finished games').first()).toBeInViewport();
     expect(await down(page)).toBe(0);
 });
+
+test('returns to the top of a list opened by link since it was left further down', async ({
+    page,
+}) => {
+    await openSaved(page, hrefOf('history'), { games: await finished(), players: PLAYERS });
+    await scrollTo(page, 'Finished games', 14);
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    await page.getByRole('link', { name: 'History', exact: true }).click();
+    await list(page, 'Finished games').first().click();
+    await expect(list(page, 'Finished games')).toHaveCount(0);
+    await page.goBack();
+    await expect(list(page, 'Finished games').first()).toBeInViewport();
+    expect(await down(page)).toBe(0);
+});
+
+for (const [screen, address, last, away] of [
+    ['the settings', hrefOf('settings'), /^About the app/, /^About the app/],
+    ['a recap over its dock', hrefOf('recap', 'g-1'), /^Delete/, 'Players'],
+] as const)
+    test(`returns to the foot of ${screen} on Back`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openSaved(page, address, { games: await finished(), players: PLAYERS });
+        const foot = main(page)
+            .getByRole('link', { name: last })
+            .or(main(page).getByRole('button', { name: last }));
+        await expect(foot).toBeVisible();
+        await main(page).evaluate((body) => {
+            body.scrollTop = body.scrollHeight;
+        });
+        await expect.poll(() => down(page)).toBeGreaterThan(0);
+        const left = await down(page);
+        await page.getByRole('link', { name: away }).click();
+        await expect(foot).toHaveCount(0);
+
+        await page.goBack();
+        await expect(foot).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => down(page)).toBe(left);
+    });
