@@ -94,7 +94,8 @@ order.
 
 ## An exported file
 
-One JSON object holding everything saved. The settings page saves it as
+One JSON object holding every player and game saved, but for those
+[On the phone](#on-the-phone) says are left out. The settings page saves it as
 `game-table-tally-2026-11-04.json`, named for the day on the phone's own calendar, and restores
 from one by merging it as below.
 
