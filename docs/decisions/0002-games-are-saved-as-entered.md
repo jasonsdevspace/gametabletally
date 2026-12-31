@@ -69,7 +69,11 @@ finished one are saved alike, and whether it is over is worked out from its roun
   is a database a newer build has already upgraded. An open tab lets go of the database when a
   newer build asks to upgrade it, so the upgrade is not kept waiting.
 - **A removed player who has played is kept and marked,** so a finished game still says who
-  played it. A game names its players by id, and a name is looked up when it is shown.
+  played it. A game names its players by id, and a name is looked up when it is shown. Once no game
+  names them, an exported file leaves them out, and the app deletes them as it next opens the games.
+  Deleting them with their last game would leave Undo with no name to put back. That can still
+  happen where a second tab is opened while the first offers the Undo, and it is left alone, since
+  it takes two tabs within a few seconds.
 - **The app asks the browser to keep its storage once a started game is saved,** since a browser
   may clear a site's data when the phone runs low and passes over a site it has agreed to keep. A
   browser that has agreed already is not asked again, and the settings page reads its answer without

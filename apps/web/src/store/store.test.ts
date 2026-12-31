@@ -92,6 +92,23 @@ describe('players', () => {
         expect((await store.game('g-1'))?.players).toContain('p-ann');
     });
 
+    it('lets go of a removed player once no game names them, and of no one else', async () => {
+        const store = await openStore(new IDBFactory());
+        for (const each of [ANN, BEN, CAT]) await store.savePlayer(each);
+        const played = game('g-1', [FIRST], '2026-11-01T10:20:00Z');
+        await store.saveGame(played, null);
+        await store.removePlayer('p-ann');
+        await store.forgetPlayers();
+        expect(await store.players()).toEqual([{ ...ANN, removed: true }, BEN, CAT]);
+
+        await store.removeGame('g-1', played.changed);
+        // Undo puts the game back while the name is still there, and a file already leaves it out.
+        expect(await store.players()).toEqual([{ ...ANN, removed: true }, BEN, CAT]);
+        expect((await store.exportFile('2026-11-04T09:00:00Z')).players).toEqual([BEN, CAT]);
+        await store.forgetPlayers();
+        expect(await store.players()).toEqual([BEN, CAT]);
+    });
+
     it('does nothing when asked to remove a player it does not hold', async () => {
         const store = await openStore(new IDBFactory());
         await store.savePlayer(ANN);

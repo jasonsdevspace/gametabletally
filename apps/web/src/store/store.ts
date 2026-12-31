@@ -142,6 +142,10 @@ const names = (row: unknown, id: string): boolean =>
     Array.isArray(row.players) &&
     row.players.includes(id);
 
+/** Whether a player was removed and no record in the games' store names them any longer. */
+const forgotten = ({ id, removed }: SavedPlayer, games: readonly unknown[]): boolean =>
+    removed && !games.some((game) => names(game, id));
+
 /** The order players are listed in: the order they were added. */
 export const byAdded = (first: SavedPlayer, second: SavedPlayer): number =>
     compareInstants(first.added, second.added);
@@ -189,6 +193,12 @@ export interface Store {
      * say who played. One who never played is deleted.
      */
     readonly removePlayer: (id: string) => Promise<void>;
+    /**
+     * Deletes every removed player no game names any longer, since a name is kept only so a game can
+     * say who played. It runs as the app opens the games and not as a game is deleted, since Undo
+     * puts the game back and needs the name.
+     */
+    readonly forgetPlayers: () => Promise<void>;
     /** Every game, the last changed first. */
     readonly games: () => Promise<readonly SavedGame[]>;
     /** One game, or null when there is none with the id. */
@@ -207,7 +217,10 @@ export interface Store {
      * left out of an exported file. Above zero, a page should say a backup is not whole.
      */
     readonly damaged: () => Promise<number>;
-    /** Everything saved that can be read, as one file, taken at one moment. */
+    /**
+     * Everything saved that can be read, as one file, taken at one moment, without the removed
+     * players no game names.
+     */
     readonly exportFile: (exported: string) => Promise<SavedFile>;
     /**
      * Merges a file into what is saved, whole or not at all. A player or a game that is not
@@ -252,6 +265,15 @@ const storeOver = (database: IDBDatabase): Store => {
                 if (played && player) await settled(records.put({ ...player, removed: true }));
                 else if (!played) await settled(records.delete(id));
             }),
+        forgetPlayers: () =>
+            within(database, [PLAYERS, GAMES], 'readwrite', async (transaction) => {
+                const records = transaction.objectStore(PLAYERS);
+                const { saved } = readRows(await rows(transaction, PLAYERS), readPlayer);
+                if (!saved.some(({ removed }) => removed)) return;
+                const games = await rows(transaction, GAMES);
+                for (const player of saved)
+                    if (forgotten(player, games)) await settled(records.delete(player.id));
+            }),
         game: (id) =>
             within(database, [GAMES], 'readonly', async (transaction) => {
                 const row: unknown = await settled<unknown>(transaction.objectStore(GAMES).get(id));
@@ -275,15 +297,17 @@ const storeOver = (database: IDBDatabase): Store => {
                 return players.damaged + games.damaged;
             }),
         exportFile: (exported) =>
-            within(database, [PLAYERS, GAMES], 'readonly', async (transaction) => ({
-                format: FORMAT,
-                version: FORMAT_VERSION,
-                exported,
-                players: readRows(await rows(transaction, PLAYERS), readPlayer).saved.sort(byAdded),
-                games: readRows(await rows(transaction, GAMES), readGame).saved.sort(
-                    lastChangedFirst
-                ),
-            })),
+            within(database, [PLAYERS, GAMES], 'readonly', async (transaction) => {
+                const players = readRows(await rows(transaction, PLAYERS), readPlayer).saved;
+                const games = await rows(transaction, GAMES);
+                return {
+                    format: FORMAT,
+                    version: FORMAT_VERSION,
+                    exported,
+                    players: players.filter((one) => !forgotten(one, games)).sort(byAdded),
+                    games: readRows(games, readGame).saved.sort(lastChangedFirst),
+                };
+            }),
         importFile: (file) =>
             // What is here is read in the transaction that writes, so an entry saved while a file is
             // being merged is weighed against the file's copy and never lost under it.

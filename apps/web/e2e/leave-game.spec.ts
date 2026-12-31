@@ -1,6 +1,7 @@
 import { hrefOf } from '../src/routes.js';
 import type { SavedGame } from '../src/store/format.js';
-import { buildGame, hand, openSaved, playersNamed } from './games.js';
+import { DATABASE, PLAYERS as KEPT_PLAYERS } from '../src/store/store.js';
+import { buildGame, hand, openSaved, playersNamed, ready } from './games.js';
 import { audit, expect, type Page, test } from './support.js';
 
 /*
@@ -67,6 +68,49 @@ test('leaves a game, continues it where it was, discards it and puts it back wit
         'aria-pressed',
         'true'
     );
+});
+
+/** The ids of the players the phone holds, the removed ones among them. */
+const playersKept = (page: Page): Promise<string[]> =>
+    page.evaluate(
+        ({ name, players }) =>
+            new Promise<string[]>((resolve, reject) => {
+                const opening = indexedDB.open(name);
+                opening.onerror = () => {
+                    reject(opening.error ?? new Error('not opened'));
+                };
+                opening.onsuccess = () => {
+                    const request = opening.result
+                        .transaction(players)
+                        .objectStore(players)
+                        .getAllKeys();
+                    request.onsuccess = () => {
+                        opening.result.close();
+                        resolve(request.result.map(String));
+                    };
+                };
+            }),
+        { name: DATABASE, players: KEPT_PLAYERS }
+    );
+
+test("keeps a removed player's name through Undo of their last game, and lets it go once the app opens again", async ({
+    page,
+}) => {
+    await openSaved(page, hrefOf('play'), {
+        games: [await flip7()],
+        players: PLAYERS.map((one) => (one.id === 'ben' ? { ...one, removed: true } : one)),
+    });
+    const discard = inPlay(page).getByRole('button', { name: /^Discard/ });
+    await discard.click();
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(inPlay(page)).toContainText("Ben's score is next.");
+    await discard.click();
+    await expect(inPlay(page)).toHaveCount(0);
+    expect(await playersKept(page)).toEqual(['ann', 'ben', 'cat']);
+
+    await page.reload();
+    await ready(page);
+    await expect.poll(() => playersKept(page)).toEqual(['ann', 'cat']);
 });
 
 test('lists two games in play by name and whose turn it is, each to continue or discard', async ({
