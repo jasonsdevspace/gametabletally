@@ -3,7 +3,6 @@ import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'rea
 
 import { refusalOf, type Store } from '../store/store.js';
 import { useKeptPlace } from './frame-places.js';
-import { PLAYERS_CHANGED } from './players.js';
 import { cleanName } from './seats.js';
 
 /*
@@ -13,6 +12,9 @@ import { cleanName } from './seats.js';
 
 /** The longest name a player can be given, which fits a seat's row and a table of scores. */
 export const NAME_LENGTH = 30;
+
+/** What a screen that lists players listens for, so one put back from a toast is listed again. */
+export const PLAYERS_CHANGED = 'gtt-players-changed';
 
 /**
  * The saved players as `readWith` reads them, such as with how many games each has played, read

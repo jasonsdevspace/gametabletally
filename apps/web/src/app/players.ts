@@ -1,10 +1,12 @@
 import { compareInstants, type SavedGame, type SavedPlayer } from '../store/format.js';
 import { type Store, withStore } from '../store/store.js';
+import { PLAYERS_CHANGED } from './player-parts.js';
 import { playerNamed, sameName } from './seats.js';
 
 /**
  * The players screen and a player's own page: who is saved, how many games each has played, and
- * the words for a name the app refuses.
+ * the words for a name the app refuses. Nothing the New game screen loads imports this file, so its
+ * code stays off that page, which is close to its limit.
  */
 
 /** The players as the two screens read them, with how many games each has played. */
@@ -98,9 +100,6 @@ export const newPlayerOf = (
         ? { ...known, removed: false }
         : { id, name, added: added.toISOString(), removed: false };
 };
-
-/** What the players list listens for, so a player put back from a toast is listed again. */
-export const PLAYERS_CHANGED = 'gtt-players-changed';
 
 /** Says the saved players changed outside the screen showing them. */
 export const playersChanged = (): void => {

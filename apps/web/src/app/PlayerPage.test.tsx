@@ -4,8 +4,8 @@ import { openPlay } from '../play/play.js';
 import type { SavedGame } from '../store/format.js';
 import { openStore, type Store } from '../store/store.js';
 import { AppFrame } from './AppFrame.js';
+import { PLAYERS_CHANGED } from './player-parts.js';
 import { PlayerPage } from './PlayerPage.js';
-import { PLAYERS_CHANGED } from './players.js';
 import {
     act,
     appLine,

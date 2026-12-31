@@ -1,9 +1,9 @@
 /**
  * The source files that load on demand: every screen, by its route's name, each game's round entry,
- * the panel of a game's rules and the app's frame. The screens' loaders name them, the prerender
- * has each page fetch its own, and the tests hold each screen and entry to a file of its own, which
- * the bundler gives each one loaded by `import()`. Paths are from the app's folder, as the build
- * names its files.
+ * the panel of a game's rules and the app's frame. The prerender has each page fetch
+ * its own, and the tests hold the loaders to this list and each screen and entry to a file of its
+ * own, which the bundler gives each one loaded by `import()`. Paths are from the app's folder, as
+ * the build names its files. Only the build and the tests read it, so no visitor is sent it.
  */
 export const SCREEN_FILES = {
     start: 'src/website/Start.tsx',
