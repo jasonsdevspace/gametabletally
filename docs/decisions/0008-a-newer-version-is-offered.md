@@ -167,6 +167,9 @@ source, the fix does not cover a worker held part started.
   tells a second tab and reloads it once it is hidden, and updates at once where the old worker had
   stopped and a link was pressed. It also takes a newer build by closing every page, finds the next
   ordinary one not offered, and an important one offered at once.
+- `apps/web/worker/answer.test.ts` holds the install to refusing a page of another build, or one that
+  names none. `apps/web/e2e/offline.spec.ts` gives an install such a page, finds nothing kept, and
+  finds the whole build kept on a later visit.
 - `apps/web/src/app/SettingsScreen.test.tsx` holds what the settings page shows and says of each
   state of an update, and `apps/web/e2e/settings.spec.ts` finds a newer build there, names it and
   takes it, in Chromium.

@@ -1,6 +1,6 @@
 /**
- * Which cached file answers a navigation, and how the install fetches each file, worked out from
- * the path alone, so the service worker's choices are plain functions a unit test holds.
+ * Which cached file answers a navigation, how the install fetches each file and whether a file is
+ * this build's, apart from the worker itself, so its choices are plain functions a unit test holds.
  *
  * It answers as GitHub Pages does: a path ending in a slash is its folder's `index.html`, a file
  * is itself, a folder asked for without its slash is sent to the path with it, and anything else
