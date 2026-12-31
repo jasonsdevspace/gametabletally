@@ -9,7 +9,10 @@ import { byAdded } from '../store/store.js';
 /** How many players are offered before the rest are put apart: a full table and some guests. */
 const OF_LATE = 12;
 
-/** What the screen offers, set once as it opens, so no name moves under a finger. */
+/**
+ * What the screen offers, set as the players are read and not as they are seated, so no name moves
+ * from one group to the other under a finger.
+ */
 export interface Offered {
     /** Every player, the removed ones among them, the ones of late first. */
     readonly players: readonly SavedPlayer[];
