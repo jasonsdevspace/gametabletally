@@ -142,7 +142,7 @@ const names = (row: unknown, id: string): boolean =>
     Array.isArray(row.players) &&
     row.players.includes(id);
 
-/** The order players are read and exported in: the order they were added. */
+/** The order players are listed in: the order they were added. */
 export const byAdded = (first: SavedPlayer, second: SavedPlayer): number =>
     compareInstants(first.added, second.added);
 
