@@ -235,7 +235,7 @@ export const PlayerPage = ({ open = openStore, go = goInPlace }: PlayerPageProps
             <p className="dk-note">
                 {played === 0
                     ? 'Removing a player who has played no game deletes them.'
-                    : 'Removing a player keeps them in the games they played, but no longer offers them for a new game.'}
+                    : 'Removing a player keeps them in the games they played, but no longer offers them for a new game. Add the same name to bring them back.'}
             </p>
         </>
     );
