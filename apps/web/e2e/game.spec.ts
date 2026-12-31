@@ -578,40 +578,50 @@ test('keeps the cards that Bust turns off in the grid, one stop as before, and p
     await expect(card('+2')).toBeFocused();
 });
 
-test('says why a round past the most a game holds is not saved, and keeps the others', async ({
-    page,
-}) => {
-    const bust = { numbers: [], modifiers: [], bust: true };
-    const game = await buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] });
-    const rounds = Array.from({ length: 200 }, () => ({
-        entries: { ann: bust, ben: bust, cat: bust },
-    }));
-    await openSaved(page, hrefOf('game', 'g-1'), {
-        games: [
-            {
-                ...game,
-                rounds,
-                draft: {
-                    index: 200,
-                    round: { entries: {} },
-                    step: { part: 'entry', player: 'ann' },
+for (const last of ['entered', 'skipped'] as const)
+    test(`says why a round past the most a game holds is not saved, with its last player ${last}`, async ({
+        page,
+    }) => {
+        const bust = { numbers: [], modifiers: [], bust: true };
+        const game = await buildGame({ game: 'flip-7', players: ['ann', 'ben', 'cat'] });
+        const rounds = Array.from({ length: 200 }, () => ({
+            entries: { ann: bust, ben: bust, cat: bust },
+        }));
+        await openSaved(page, hrefOf('game', 'g-1'), {
+            games: [
+                {
+                    ...game,
+                    rounds,
+                    draft: {
+                        index: 200,
+                        round: { entries: {} },
+                        step: { part: 'entry', player: 'ann' },
+                    },
                 },
-            },
-        ],
-        players: playersNamed(['Ann', 'Ben', 'Cat']),
-    });
-    const dock = page.getByRole('region', { name: 'Actions' });
-    for (const next of ['Next: Ben', 'Next: Cat', 'Save the round']) {
-        await page.getByRole('button', { name: 'Bust', exact: true }).click();
-        await dock.getByRole('button', { name: next }).click();
-    }
-    const toast = page.locator('.dk-app-toast').getByRole('log');
-    await expect(toast).toHaveText(
-        'This game has 200 rounds, the most one can hold, so this round was not saved.'
-    );
-    await expect(toast).toBeInViewport({ ratio: 1 });
+            ],
+            players: playersNamed(['Ann', 'Ben', 'Cat']),
+        });
+        const dock = page.getByRole('region', { name: 'Actions' });
+        for (const next of ['Next: Ben', 'Next: Cat']) {
+            await page.getByRole('button', { name: 'Bust', exact: true }).click();
+            await dock.getByRole('button', { name: next }).click();
+        }
+        if (last === 'skipped')
+            await page.getByRole('button', { name: 'Skip Cat this round' }).click();
+        else {
+            await page.getByRole('button', { name: 'Bust', exact: true }).click();
+            await dock.getByRole('button', { name: 'Save the round' }).click();
+        }
+        const toast = page.locator('.dk-app-toast').getByRole('log');
+        await expect(toast).toHaveText(
+            'This game has 200 rounds, the most one can hold, so this round was not saved.'
+        );
+        await expect(toast).toBeInViewport({ ratio: 1 });
 
-    await page.goto(hrefOf('scores', 'g-1'));
-    await expect(page.getByRole('button', { name: 'Change Round 200' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Change Round 201' })).toHaveCount(0);
-});
+        // The round is let go, so an earlier one can still be corrected.
+        await expect(page.locator('.gtt-score-name')).toHaveText('Ann');
+        await dock.getByRole('link', { name: 'Scores' }).click();
+        await expect(page.getByRole('button', { name: 'Change Round 201' })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Change Round 200' }).click();
+        await expect(dock.getByRole('button', { name: /^Cancel/ })).toBeVisible();
+    });

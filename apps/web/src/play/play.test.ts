@@ -112,10 +112,15 @@ it('saves no round past the most a game holds, and still changes a saved one', a
     const full = await reopenFrom(factory);
     expect(await flipRound(full, 'g-1', [bust, bust, bust])).toMatchObject({ saved: true });
     const kept = [bust, bust, bust];
-    expect(await flipRound(full, 'g-1', kept)).toEqual({ saved: false, problems: [], error: null });
+    expect(await flipRound(full, 'g-1', kept)).toEqual({
+        saved: false,
+        problems: [],
+        error: null,
+        full: true,
+    });
     expect(shown(await reopenFrom(factory), 'g-1').saved.rounds).toHaveLength(MOST_ROUNDS);
 
-    await full.dropDraft('g-1');
+    // The round was let go, so a saved one opens.
     await full.reopen('g-1', 0);
     expect(await flipRound(full, 'g-1', [hand([1]), bust, bust])).toMatchObject({ saved: true });
 });

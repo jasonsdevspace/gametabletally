@@ -118,6 +118,8 @@ export type SavedRound =
            * changed the game it is `MOVED`, and the round is let go for the copy stored.
            */
           readonly error: string | null;
+          /** Set where the game holds as many rounds as it can, and this one was let go. */
+          readonly full?: true;
       };
 
 /** A new game, as a screen starts one. */
@@ -362,15 +364,10 @@ const view = (game: SavedGame, error: string | null, taken: number): GameInPlay 
     };
 };
 
-/**
- * What keeps a round from being saved: the rules' problems with one that is not whole, or none
- * named where the game holds as many rounds as it can, since with one more it would not be read as
- * a game again. Null when it can be saved.
- */
-const stoppedBy = (draft: NonNullable<GameInPlay['draft']>): readonly Problem[] | null => {
-    if (!draft.ready)
-        return draft.preview.problems.filter((problem) => problem.round === draft.index);
-    return draft.index >= MOST_ROUNDS ? [] : null;
+/** What saving a round did to the game, from its scores before and after. */
+const outcomeOf = (before: ScoreResult, after: ScoreResult): 'ended' | 'resumed' | null => {
+    if (after.state !== 'over') return before.state === 'over' ? 'resumed' : null;
+    return before.state !== 'over' || scoredTo(before) !== scoredTo(after) ? 'ended' : null;
 };
 
 const lastChangedFirst = (first: GameInPlay, second: GameInPlay): number =>
@@ -775,8 +772,20 @@ export const openPlay = (
                 const game = out === undefined ? given : withPlayersOut(given, out);
                 const draft = viewOf(game).draft;
                 if (draft === null) throw new Error('The game has no round being entered.');
-                const stopped = stoppedBy(draft);
-                if (stopped !== null) return { saved: false, problems: stopped, error: null };
+                if (!draft.ready)
+                    return {
+                        saved: false,
+                        problems: draft.preview.problems.filter(
+                            (problem) => problem.round === draft.index
+                        ),
+                        error: null,
+                    };
+                // One more round would not be read as a game again. It is let go, since a saved
+                // round opens to be changed only while the one being entered is empty.
+                if (draft.index >= MOST_ROUNDS) {
+                    const why = await keep({ ...kept, draft: followingDraft(kept) }, null);
+                    return { saved: false, problems: [], error: why, full: true };
+                }
                 const before = scored(game);
                 // The round is saved as it was judged, so what is saved scores as it was previewed.
                 const rounds = withRound(game.rounds, draft.index, draft.round);
@@ -796,11 +805,7 @@ export const openPlay = (
                     }
                 );
                 if (why !== null) return { saved: false, problems: [], error: why };
-                const ended =
-                    after.state === 'over' &&
-                    (before.state !== 'over' || scoredTo(before) !== scoredTo(after));
-                const resumed = before.state === 'over' && after.state !== 'over';
-                return { saved: true, outcome: ended ? 'ended' : resumed ? 'resumed' : null };
+                return { saved: true, outcome: outcomeOf(before, after) };
             });
         },
         reopen: (id, index) =>

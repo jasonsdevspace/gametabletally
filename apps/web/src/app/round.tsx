@@ -6,7 +6,14 @@ import { createPortal } from 'react-dom';
 
 import { listOf } from '../joined-names.js';
 import { Link, navigate, usePlace } from '../navigation.js';
-import { type GameInPlay, isChanging, type Play, stepAfter, type StepValue } from '../play/play.js';
+import {
+    type GameInPlay,
+    isChanging,
+    type Play,
+    type SavedRound,
+    stepAfter,
+    type StepValue,
+} from '../play/play.js';
 import { type DraftRound, playingIn, read, stepsOf, toDraftRound, withOut } from '../play/steps.js';
 import { atRound, changedFrom, hrefOf } from '../routes.js';
 import { MOST_ROUNDS, type SavedStep } from '../store/format.js';
@@ -26,6 +33,10 @@ import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
 
 /** What is said where a game already holds as many rounds as it can. */
 const FULL = `This game has ${String(MOST_ROUNDS)} rounds, the most one can hold, so this round was not saved.`;
+
+/** Whether a save has nothing more to ask of the round, which went in, was refused or was let go. */
+const settled = (saved: SavedRound): boolean =>
+    saved.saved || saved.error !== null || saved.full === true;
 
 /** A game whose round is being entered. */
 export type GameWithDraft = GameInPlay & { readonly draft: NonNullable<GameInPlay['draft']> };
@@ -433,16 +444,16 @@ export const useRound = ({
 
     /**
      * Says why the round was not saved: in the toast where the game is full, since nothing on the
-     * screen shows it, and otherwise in the words given for what the rules refuse.
+     * screen shows how many rounds it can hold, and otherwise in the words for what the rules
+     * refuse.
      */
     const notSaved = (
-        index: number,
-        problem: Problem | undefined,
+        { problems, full }: Extract<SavedRound, { saved: false }>,
         refusal: (problem: Problem) => string,
         quiet: boolean
     ) => {
-        if (!problem && index >= MOST_ROUNDS) tell(FULL);
-        else if (!quiet) say(problem ? refusal(problem) : 'The round could not be saved.');
+        if (full) tell(FULL);
+        else if (!quiet) say(problems[0] ? refusal(problems[0]) : 'The round could not be saved.');
     };
 
     /**
@@ -481,7 +492,7 @@ export const useRound = ({
             if (changing) backToScores(ended);
             else if (ended) navigate(hrefOf('recap', id), { replace: true });
         } else if (saved.error !== null) unsaved();
-        else notSaved(index, saved.problems[0], refusal, quiet);
+        else notSaved(saved, refusal, quiet);
         return saved;
     };
 
@@ -559,7 +570,7 @@ export const useRound = ({
             const noWin = costsTheWin(game, without);
             if (finishes) {
                 const saved = await saveRound(refusal, without, { quiet: true, noWin });
-                if (saved.saved || saved.error !== null) return;
+                if (settled(saved)) return;
                 // The round is not whole without them, as where the player taken out had ended
                 // it, so they are taken out and the round asks for what it still needs.
             }
