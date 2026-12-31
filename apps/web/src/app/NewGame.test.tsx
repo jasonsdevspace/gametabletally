@@ -122,6 +122,50 @@ describe('the new game screen', () => {
         });
     });
 
+    it('puts everyone past the first 12 behind a button, A to Z, and seats one from there', async () => {
+        const names = ['Zed', 'amy', 'Moe'];
+        await draw([
+            ...Array.from({ length: 12 }, (_, at) => player(`p${String(at)}`, `P${String(at)}`)),
+            ...names.map((name) => player(name, name, { added: '2026-10-01T10:00:00Z' })),
+        ]);
+        const offered = (label: string) =>
+            within(screen.getByRole('group', { name: label }))
+                .getAllByRole('button')
+                .map((button) => button.textContent);
+        expect(offered('Saved players')).toHaveLength(12);
+        const more = screen.getByRole('button', { name: 'Everyone else, A to Z' });
+        expect(more).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('button', { name: 'Add Zed' })).toBeNull();
+
+        fireEvent.click(more);
+        expect(more).toHaveAttribute('aria-expanded', 'true');
+        expect(offered('Everyone else, A to Z')).toEqual(['Add amy', 'Add Moe', 'Add Zed']);
+        fireEvent.click(screen.getByRole('button', { name: 'Add Zed' }));
+        expect(seated()).toEqual(['Zed']);
+        // Focus stays among the players it was with, and no one moves over from there.
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Add Moe' })).toHaveFocus();
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Add P0' }));
+        expect(offered('Saved players')).toHaveLength(11);
+        expect(offered('Everyone else, A to Z')).toEqual(['Add amy', 'Add Moe']);
+    });
+
+    it('offers every player where the games cannot be read', async () => {
+        const { open } = await database([player('ann', 'Ann'), player('ben', 'Ben')]);
+        render(
+            <NewGame
+                open={async () => ({
+                    ...(await open()),
+                    games: () => Promise.reject(new Error('not read')),
+                })}
+            />
+        );
+        expect(await screen.findByRole('button', { name: 'Add Ann' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Add Ben' })).toBeVisible();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
     it('saves a name typed as a new player and seats them', async () => {
         const { open } = await draw([player('ann', 'Ann')]);
         addByName('  Cat  ');

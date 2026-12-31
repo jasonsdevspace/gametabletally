@@ -2,7 +2,7 @@ import { GAMES } from '@gametabletally/scoring';
 import { THEME_KEY } from '@jasonsdevspace/design-kit/theme';
 
 import { hrefOf, newGameOf } from '../src/routes.js';
-import { openAt, openSaved, playersNamed } from './games.js';
+import { openAt, openSaved, playersNamed, savedGame } from './games.js';
 import {
     audit,
     doubleTheText,
@@ -104,6 +104,39 @@ test('adds players and reorders their seats by keyboard, keeping focus on the bu
     await expect(down).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByRole('button', { name: 'Move Ann up' })).toBeFocused();
     await expect(messages(page)).toHaveText(['Ann moves to seat 3.']);
+});
+
+test('offers the last table first, and everyone past the first 12 from a button by keyboard', async ({
+    page,
+}) => {
+    const names = Array.from({ length: 16 }, (_, at) => `Player ${String(at + 10)}`);
+    const players = playersNamed(names);
+    const table = [players[14], players[3], players[9]].flatMap((one) => one?.id ?? []);
+    await openSaved(page, newGameOf('skyjo'), {
+        players,
+        games: [savedGame({ game: 'skyjo', players: table })],
+    });
+    const saved = page.getByRole('group', { name: 'Saved players' }).getByRole('button');
+    await expect(saved).toHaveCount(12);
+    for (const [at, name] of ['Add Player 24', 'Add Player 13', 'Add Player 19'].entries())
+        await expect(saved.nth(at)).toHaveAccessibleName(name);
+
+    const more = page.getByRole('button', { name: 'Everyone else, A to Z' });
+    await tabTo(page, more);
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(more).toBeFocused();
+    await audit(page);
+    const others = page.getByRole('group', { name: 'Everyone else, A to Z' }).getByRole('button');
+    await expect(others).toHaveCount(4);
+    await page.keyboard.press('Tab');
+    await expect(others.first()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(seated(page)).toHaveCount(1);
+    await expect(others).toHaveCount(3);
+    await expect(others.first()).toBeFocused();
+    await expect(saved).toHaveCount(12);
 });
 
 test("draws a seat button's icon at the kit's icon-only size, growing with the text", async ({
