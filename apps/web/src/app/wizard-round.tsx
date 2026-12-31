@@ -19,9 +19,8 @@ import {
     type GameWithDraft,
     keptOf,
     OutRow,
+    outWords,
     RoundDock,
-    skipWords,
-    totalBefore,
     useRound,
 } from './round.js';
 import type { RoundLine } from './round-summary.js';
@@ -840,8 +839,7 @@ export const WizardRound = ({
         const without = [...draft.round.out, one];
         const after = dealerOf(players, { ...draft.round, out: without }, draft.index);
         const deals = after !== null && after !== dealer ? ` ${nameOf(after)} deals instead.` : '';
-        const before = totalBefore(game, one, draft.index);
-        const words = skipWords(nameOf(one), draft.index, before, costsTheWin(game, without));
+        const words = outWords([nameOf(one)], costsTheWin(game, without));
         sayInstead(`${words}${deals}`, left);
         focusOn(`put-back-${one}`);
         return true;

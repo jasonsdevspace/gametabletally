@@ -170,7 +170,7 @@ describe('the scores screen', () => {
     });
 
     const RANKED =
-        'Players who missed a round rank behind everyone who missed none, whatever their score.';
+        'Players who missed a round rank behind everyone who missed none, whatever their score, until everyone has missed one.';
 
     it('says under the standings how a missed round ranks, only where a row says one was missed', async () => {
         const without = (one: string) => ({

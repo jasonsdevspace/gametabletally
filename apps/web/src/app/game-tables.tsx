@@ -312,7 +312,7 @@ export const GameTables = ({
                 {standings.some(({ missed }) => missed) ? (
                     <p className="dk-note">
                         Players who missed a round rank behind everyone who missed none, whatever
-                        their score.
+                        their score, until everyone has missed one.
                     </p>
                 ) : null}
             </section>

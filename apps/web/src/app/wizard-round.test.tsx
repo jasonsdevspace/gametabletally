@@ -543,10 +543,7 @@ describe('a round of Wizard', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Skip a player this round' }));
         fireEvent.click(screen.getByRole('button', { name: 'Skip Ben' }));
-        await heard(
-            screenLine(),
-            "Ben is out of round 2, and cannot win unless everyone misses a round. Ben's total stays at 20. Cat deals instead."
-        );
+        await heard(screenLine(), 'Ben is out and cannot win. Cat deals instead.');
         await waitFor(() => {
             expect(screen.getByRole('button', { name: 'Put Ben back' })).toHaveFocus();
         });

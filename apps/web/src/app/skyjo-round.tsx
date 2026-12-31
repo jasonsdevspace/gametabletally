@@ -563,7 +563,7 @@ export const SkyjoRound = ({
                     skippable={canSkip(game.saved.players, draft.round)}
                     last={finishes}
                     off={busy}
-                    onSkip={() => void actionsOf.skip(player, before, finishes, skyjoRefusalWords)}
+                    onSkip={() => void actionsOf.skip(player, finishes, skyjoRefusalWords)}
                     onBack={(who) => void actionsOf.back(player, who)}
                 />
             </div>
@@ -660,7 +660,7 @@ export const SkyjoEnder = ({
         });
 
     // Focus moves into the question as it is drawn, at the choice made or the first one, and who
-    // is out of the round is said, since a skip that brought the round here was said nowhere else.
+    // is out of the round is said, since a skip that brings the round here leaves that to this.
     // The request is called off where the question goes before it lands, as on a press that goes
     // back to the last sum, so it never sends focus to the screen's main region in its place.
     const field = useRef<HTMLFieldSetElement>(null);

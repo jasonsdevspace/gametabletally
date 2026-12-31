@@ -98,7 +98,7 @@ describe('the words a round says while it moves on', () => {
         });
         expect(next).not.toHaveAttribute('data-busy');
         gate.open?.();
-        await heard(appLine(), 'Ann is out of round 1');
+        await heard(appLine(), 'Ann is out and cannot win.');
     });
 
     it('marks the button that moves on busy with the words for its press', async () => {
@@ -432,6 +432,9 @@ describe('the words for skipping a player', () => {
         expect(outWords(['Ann'], true)).toBe('Ann is out and cannot win.');
         expect(outWords(['Ann', 'Ben'], true)).toBe('Ann and Ben are out and cannot win.');
         expect(floorWords(['Ann'], true)).toBe('Ann is out and cannot win. Two must play.');
+        expect(floorWords(['Ann', 'Ben'], true)).toBe(
+            'Ann and Ben are out and cannot win. A round needs two players.'
+        );
     });
 
     it('says who a player put back comes after, from the player whose turn it is', () => {
@@ -462,10 +465,7 @@ describe('skipping a player for a round', () => {
         skip.focus();
         fireEvent.click(skip);
         // Said with who is next, since the header's own words are said a moment before.
-        await heard(
-            appLine(),
-            "Ann is out of round 1, and cannot win unless everyone misses a round. Ann's total stays at 0. Ben is next."
-        );
+        await heard(appLine(), 'Ann is out and cannot win. Ben is next.');
         expect(document.querySelector('.gtt-score-name')).toHaveTextContent('Ben');
         expect(screen.getByText('Ann is out and cannot win.')).toBeVisible();
         expect(skipButton()).toHaveTextContent('Skip Ben this round');
@@ -482,10 +482,7 @@ describe('skipping a player for a round', () => {
     it('offers no skip that would leave one player, says why, and still puts a player back', async () => {
         await draw();
         press('Skip Ann this round');
-        await heard(
-            appLine(),
-            "Ann is out of round 1, and cannot win unless everyone misses a round. Ann's total stays at 0."
-        );
+        await heard(appLine(), 'Ann is out and cannot win.');
         expect(skipButton()).toBeNull();
         expect(screen.getByText('Ann is out and cannot win. Two must play.')).toBeVisible();
         await waitFor(() => {
@@ -513,10 +510,7 @@ describe('skipping a player for a round', () => {
         });
         expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
         press('Skip Ben this round');
-        await heard(
-            appLine(),
-            "Ben is out of round 1, and cannot win unless everyone misses a round. Ben's total stays at 0."
-        );
+        await heard(appLine(), 'Ben is out and cannot win.');
         expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     });
 
@@ -544,9 +538,42 @@ describe('skipping a player for a round', () => {
             ]);
         });
         expect(
-            await screen.findByText(
-                /Cat out of the round, and cannot win unless everyone misses one\./
-            )
+            await screen.findByText('Round 1 saved. Ann 3. Ben 4. Cat out, cannot win.')
+        ).toBeVisible();
+    });
+
+    it('says what missing it costs everyone out of a round a skip finishes', async () => {
+        window.history.replaceState(null, '', '/game/?id=g-1');
+        const { open } = await filledDatabase({
+            players: playersNamed(['Ann', 'Ben', 'Cat', 'Dan']),
+            games: [
+                {
+                    ...flip7(AT_ANN),
+                    players: ['ann', 'ben', 'cat', 'dan'],
+                    draft: {
+                        index: 0,
+                        round: {
+                            entries: {
+                                ben: handOf({ numbers: [3] }),
+                                cat: handOf({ numbers: [4] }),
+                            },
+                            out: ['ann'],
+                        },
+                        step: { part: 'entry', player: 'dan' },
+                    },
+                },
+            ],
+        });
+        render(
+            <AppFrame screen="game" title="Game in play">
+                <GameScreen open={open} />
+            </AppFrame>
+        );
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Skip Dan and finish the round' })
+        );
+        expect(
+            await screen.findByText('Round 1 saved. Ben 3. Cat 4. Ann and Dan out, cannot win.')
         ).toBeVisible();
     });
 
@@ -571,10 +598,7 @@ describe('skipping a player for a round', () => {
             rounds: missedBy('ben', 'cat'),
         });
         press('Skip Ann this round');
-        await heard(
-            appLine(),
-            "Ann is out of round 3, with no score for it. Ann's total stays at 6."
-        );
+        await heard(appLine(), 'Ann is out of this round.');
         expect(screen.getByText('Ann is out, and a round needs two players.')).toBeVisible();
         for (const label of ['Next: Cat', 'Save the round']) {
             await waitFor(() => {
@@ -808,7 +832,7 @@ describe('a game changed in another tab', () => {
         await rest(800);
         expect(await storedNow(open)).toEqual(newer);
         expect(skip).toHaveFocus();
-        expect(said.join(' ')).not.toContain('is out of round');
+        expect(said.join(' ')).not.toContain('is out');
     });
 
     it('sends focus to the main region and says why, once, as the game is gone', async () => {

@@ -18,7 +18,7 @@ import {
     skyjoRefusalWords,
 } from './skyjo-round.js';
 import { heard } from './status.testing.js';
-import { changeElsewhere, storedNow, toastNow } from './two-tabs.testing.js';
+import { changeElsewhere, heardFromNow, storedNow, toastNow } from './two-tabs.testing.js';
 
 /* A round of Skyjo in the app's frame, over a database in memory, and the words it draws. */
 
@@ -229,7 +229,7 @@ describe('a round of Skyjo', () => {
         fireEvent.click(dockButton('Save the round'));
         await waitFor(() => {
             expect(toast()?.textContent).toContain(
-                'Round 1 saved. Ann 12. Ben out of the round, and cannot win unless everyone misses one. Cat 40, doubled from 20, for ending the round without the lowest score alone.'
+                'Round 1 saved. Ann 12. Ben out of the round. Cat 40, doubled from 20, for ending the round without the lowest score alone.'
             );
         });
     });
@@ -471,15 +471,18 @@ describe('a round of Skyjo', () => {
                 )
             )
         );
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Skip Cat and finish the round' })
-        );
+        const skip = await screen.findByRole('button', { name: 'Skip Cat and finish the round' });
+        const spoken = heardFromNow();
+        fireEvent.click(skip);
         const group = await screen.findByRole('radiogroup', { name: 'Who ended the round?' });
         expect(
             within(group)
                 .getAllByRole('radio')
                 .map((one) => one.getAttribute('value'))
         ).toEqual(['ann', 'ben']);
+        // The question says who is out, so the skip leaves it unsaid.
+        await heard(appLine(), 'Cat is out and cannot win.');
+        expect(spoken.filter((words) => words.includes('Cat is out'))).toHaveLength(1);
     });
 
     it('says the round as it was saved where a skip finishes it, with the player out of it', async () => {
@@ -499,7 +502,7 @@ describe('a round of Skyjo', () => {
         );
         await waitFor(() => {
             expect(toast()?.textContent).toContain(
-                'Round 1 saved. Ann 30, ended the round. Ben 40. Cat out of the round, and cannot win unless everyone misses one.'
+                'Round 1 saved. Ann 30, ended the round. Ben 40. Cat out, cannot win.'
             );
         });
     });

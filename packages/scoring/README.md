@@ -58,6 +58,11 @@ worked out among the players who have missed no scored round, and among everyone
 player has missed one. The package holds each game's winners to those players, so no game can
 name another.
 
+A missed round takes no score in its place, since a zero would help a player in Skyjo, where the
+lowest total wins, and hurt one in Flip 7. Once every player has missed a round, the totals alone
+decide, so a player who missed three can finish ahead of one who missed one. Ranking by the fewest
+rounds missed, then by total, would settle that, and would need a new version of every game's rules.
+
 `GAMES` lists each game the package knows, with its id, its name, the version of its rule set a new
 game starts under, whether the highest or the lowest total is ahead, how many can play, and its
 options.

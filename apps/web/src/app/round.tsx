@@ -14,7 +14,6 @@ import { refusalOf } from '../store/store.js';
 import { BarContext, Dock } from './frame-places.js';
 import { nameIn } from './player-names.js';
 import { entrySummary, type RoundLine, roundSummary } from './round-summary.js';
-import { spokenOf } from './ScoreHeader.js';
 import { type Summary, useLetGo } from './summary.js';
 import { canSaveAgain, NotSaved, TryAgain, Unsaved } from './unsaved.js';
 
@@ -106,10 +105,14 @@ export const outWords = (names: readonly string[], noWin: boolean): string =>
     `${listOf(names, 'and')} ${names.length === 1 ? 'is' : 'are'} out${noWin ? ' and cannot win.' : ' of this round.'}`;
 
 /** Why no one else can sit a round out, after who already is, in a sentence. */
-export const floorWords = (names: readonly string[], noWin: boolean): string =>
-    names.length === 0
-        ? 'A round needs two players, so no one else can sit this one out.'
-        : `${listOf(names, 'and')} ${names.length === 1 ? 'is' : 'are'} out${noWin ? ' and cannot win. Two must play.' : ', and a round needs two players.'}`;
+export const floorWords = (names: readonly string[], noWin: boolean): string => {
+    if (names.length === 0)
+        return 'A round needs two players, so no one else can sit this one out.';
+    if (!noWin)
+        return `${listOf(names, 'and')} ${names.length === 1 ? 'is' : 'are'} out, and a round needs two players.`;
+    // The short ending keeps one name to a line. After two names it would seem to mean them.
+    return `${outWords(names, true)} ${names.length === 1 ? 'Two must play.' : 'A round needs two players.'}`;
+};
 
 /**
  * Who a player put back into a round comes after, as the turn runs on from the player whose turn
@@ -137,13 +140,6 @@ export const comesAfter = (
         ? null
         : { player: before.player, now: where === 1 };
 };
-
-/**
- * What a skip says: the player out of the round, what that costs them, or that they have no score
- * for it where it costs no one the win, and their total kept.
- */
-export const skipWords = (name: string, index: number, before: number, noWin: boolean): string =>
-    `${name} is out of round ${String(index + 1)}, ${noWin ? 'and cannot win unless everyone misses a round' : 'with no score for it'}. ${name}'s total stays at ${spokenOf(before)}.`;
 
 /**
  * Who is out of the round, each with a way to put them back, and, where the round can spare no one
@@ -347,29 +343,6 @@ export const nextLabel = (
     return changing ? `Save round ${String(index + 1)}` : 'Save the round';
 };
 
-/** A player's part of a round in a game's words, from the round as kept and what it scored them. */
-type LineOf = (
-    player: string,
-    round: DraftRound,
-    score: number | undefined,
-    out: boolean
-) => RoundLine;
-
-/**
- * Each player's line of a saved round, as it was saved and scored, with whether being out of it
- * keeps a player from the win, by the rules' own list of who has missed a round, this one counted.
- */
-const savedLines = ({ saved, result }: GameInPlay, index: number, lineOf: LineOf): RoundLine[] => {
-    const round = toDraftRound(saved.rounds[index]);
-    const scored = result.rounds[index];
-    const scores = scored?.state === 'scored' ? scored.scores : {};
-    const noWin = result.missed.length < saved.players.length;
-    return saved.players.map((one) => ({
-        ...lineOf(one, round, scores[one], round.out.includes(one)),
-        noWin,
-    }));
-};
-
 /**
  * What every game's round does, for the player whose turn it is, or for no one at a step that
  * belongs to the round, such as who ended it. `lineOf` gives a player's part of the round in the
@@ -386,7 +359,12 @@ export const useRound = ({
     readonly game: GameWithDraft;
     readonly names: ReadonlyMap<string, string>;
     readonly summary: Summary;
-    readonly lineOf: LineOf;
+    readonly lineOf: (
+        player: string,
+        round: DraftRound,
+        score: number | undefined,
+        out: boolean
+    ) => RoundLine;
 }) => {
     const { draft } = game;
     const id = game.saved.id;
@@ -451,12 +429,17 @@ export const useRound = ({
 
     /**
      * Saves the round, with the players named first taken out of it, and says what each scored,
-     * or what keeps it from being saved. `refusal` words what the rules refuse.
+     * or what keeps it from being saved. `refusal` words what the rules refuse, and `noWin` says
+     * that who is out of it cannot win.
      */
     const saveRound = async (
         refusal: (problem: Problem) => string,
         out?: readonly string[],
-        { quiet = false, values }: { quiet?: boolean; values?: readonly StepValue[] } = {}
+        {
+            quiet = false,
+            noWin,
+            values,
+        }: { quiet?: boolean; noWin?: boolean; values?: readonly StepValue[] } = {}
     ) => {
         const index = (keptOf(play, id)?.draft ?? draft).index;
         const saved = await play.saveRound(id, out, values);
@@ -464,9 +447,15 @@ export const useRound = ({
         // changed round goes back to the scores. Each line is read from the round as it was saved
         // and scored, so a player taken out in the same change counts as out of it.
         if (saved.saved) {
-            const lines = savedLines(keptOf(play, id) ?? game, index, lineOf);
+            const after = keptOf(play, id);
+            const round = toDraftRound(after?.saved.rounds[index]);
+            const scored = after?.result.rounds[index];
+            const scores = scored?.state === 'scored' ? scored.scores : {};
+            const lines = game.saved.players.map((one) =>
+                lineOf(one, round, scores[one], round.out.includes(one))
+            );
             // Undo needs no words of its own here, since the header says whose turn it is again.
-            summary.offer(roundSummary(index, lines), null);
+            summary.offer(roundSummary(index, lines, noWin), null);
             // A round that ends the game opens its recap, where the table looks at the phone
             // together, and a changed round that does not goes back to the page it was opened from.
             // The recap takes the round's place, since a finished game's screen only leads to it.
@@ -542,26 +531,26 @@ export const useRound = ({
      */
     const skip = async (
         player: string,
-        before: number,
         finishes: boolean,
         refusal: (problem: Problem) => string
     ) => {
         if (held() || keptOf(play, id)?.draft?.step?.player !== player) return;
         summary.clear();
         setBusy(true);
-        const name = nameOf(player);
         try {
             const without = [...draft.round.out, player];
+            const noWin = costsTheWin(game, without);
             if (finishes) {
-                const saved = await saveRound(refusal, without, { quiet: true });
+                const saved = await saveRound(refusal, without, { quiet: true, noWin });
                 if (saved.saved || saved.error !== null) return;
                 // The round is not whole without them, as where the player taken out had ended
                 // it, so they are taken out and the round asks for what it still needs.
             }
             await play.setOut(id, without);
             if (moved()) return;
-            const words = skipWords(name, draft.index, before, costsTheWin(game, without));
-            if (!unsaved()) say(`${words}${nextWords(player)}`);
+            // Where the round comes to a step that is no player's, that step says who is out.
+            if (!unsaved() && turnNow() !== null)
+                say(`${outWords([nameOf(player)], noWin)}${nextWords(player)}`);
             // Focus stays on the skip, which names the next player, unless no one else can be
             // skipped, when it goes to the way to put this player back.
             if (

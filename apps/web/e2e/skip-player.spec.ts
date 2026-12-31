@@ -38,7 +38,7 @@ test('skips a player for one round by keyboard, and asks for them in the next', 
     await key(page, '5').click();
     await dock(page).getByRole('button', { name: 'Save the round' }).click();
     await expect(page.locator('.dk-app-toast').getByRole('log')).toContainText(
-        'Ann out of the round, and cannot win unless everyone misses one.'
+        'Ann out of the round.'
     );
 
     // The next round asks for Ann again.
@@ -53,7 +53,7 @@ test('skips a player for one round by keyboard, and asks for them in the next', 
     );
     await expect(
         page.getByText(
-            'Players who missed a round rank behind everyone who missed none, whatever their score.'
+            'Players who missed a round rank behind everyone who missed none, whatever their score, until everyone has missed one.'
         )
     ).toBeVisible();
     await audit(page);
