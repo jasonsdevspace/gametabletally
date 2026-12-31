@@ -103,7 +103,7 @@ test.describe('a check for a newer version', () => {
         }
         await check(page).click();
         await expect(version(page)).toContainText(
-            'The app could not get a newer version. Check your connection and try again.'
+            'The app could not get a newer version. Check your connection, or try again in a few minutes.'
         );
         await expect(update(page)).toHaveCount(0);
     });
@@ -124,7 +124,7 @@ test.describe('a check for a newer version', () => {
             await check(page).click();
             await expect(version(page)).toContainText('A newer version is downloading.');
             const words =
-                'The app could not get a newer version. Check your connection and try again.';
+                'The app could not get a newer version. Check your connection, or try again in a few minutes.';
             await expect(version(page)).toContainText(words);
             await expect.poll(said).toContain(words);
             await expect(update(page)).toHaveCount(0);

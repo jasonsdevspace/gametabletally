@@ -15,7 +15,8 @@ import { StandInWorker, watched } from './workers.testing.js';
 const NEWEST = 'You have the newest version.';
 const DOWNLOADING = 'A newer version is downloading.';
 const READY = 'A newer version is ready.';
-const FAILED = 'The app could not get a newer version. Check your connection and try again.';
+const FAILED =
+    'The app could not get a newer version. Check your connection, or try again in a few minutes.';
 
 const inVersion = () => within(screen.getByRole('region', { name: 'App version' }));
 const checkButton = () => inVersion().getByRole('button', { name: 'Check for updates' });
