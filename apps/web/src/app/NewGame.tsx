@@ -7,7 +7,14 @@ import {
     useFocusAfterDraw,
     useStatus,
 } from '@jasonsdevspace/design-kit/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    type ComponentProps,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 
 import { navigate, usePlace, useRunning } from '../navigation.js';
 import { NOT_SAVED, NOT_STARTED, openPlay } from '../play/play.js';
@@ -19,6 +26,7 @@ import { fetchGameAhead } from './entries.js';
 import { Failure } from './failure.js';
 import { Dock, useToast } from './frame-places.js';
 import { Icon } from './icon.js';
+import { type Offered, offeredOf } from './offered.js';
 import { named, namedFirst, optionsOf, pickOption, shownOf } from './options.js';
 import { AddByName, usePlayersRead } from './player-parts.js';
 import { cleanName, moveSeat, playerNamed, seatsProblem } from './seats.js';
@@ -162,6 +170,65 @@ const RuleFields = ({
     </section>
 );
 
+/** Saved players, each a button that seats them. */
+const Saved = ({
+    label,
+    players,
+    onSeat,
+}: {
+    readonly label: string;
+    readonly players: readonly SavedPlayer[];
+    readonly onSeat: (player: SavedPlayer, among: readonly SavedPlayer[]) => void;
+}) =>
+    players.length === 0 ? null : (
+        <div className="dk-actions" role="group" aria-label={label}>
+            {players.map((player) => (
+                <Button
+                    key={player.id}
+                    data-saved={player.id}
+                    onClick={() => {
+                        onSeat(player, players);
+                    }}
+                >
+                    <span className="dk-button-label">
+                        <span className="dk-visually-hidden">Add</span> {player.name}
+                    </span>
+                </Button>
+            ))}
+        </div>
+    );
+
+/** The words of the button that opens the players put apart from the ones of late, and their group. */
+const EVERYONE_ELSE = 'Everyone else, A to Z';
+
+/**
+ * The players put apart from the ones of late, behind a button whose words stay the same, since a
+ * screen reader hears whether it is open from the button itself.
+ */
+const Others = ({ players, onSeat }: Omit<ComponentProps<typeof Saved>, 'label'>) => {
+    const [open, setOpen] = useState(false);
+    if (players.length === 0) return null;
+    return (
+        <>
+            <div className="dk-actions">
+                <Button
+                    aria-expanded={open}
+                    onClick={() => {
+                        setOpen(!open);
+                    }}
+                >
+                    {EVERYONE_ELSE}
+                    {/* So the button reads as one that opens, and not as one more player. */}
+                    <Icon>
+                        <path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
+                    </Icon>
+                </Button>
+            </div>
+            {open ? <Saved label={EVERYONE_ELSE} players={players} onSeat={onSeat} /> : null}
+        </>
+    );
+};
+
 export interface NewGameProps {
     /** Opens the phone's database, which a test opens in memory. */
     readonly open?: () => Promise<Store>;
@@ -181,13 +248,17 @@ const goInPlace = (href: string) => {
 };
 
 /**
- * The saved players alone, since a new game counts no games played, so a games read that fails
- * never keeps a player from being added.
+ * The saved players in the order they are offered. The games only order them, so a games read that
+ * fails never keeps a player from being added.
  */
-const savedPlayers = (open: () => Promise<Store>) => withStore(open, (store) => store.players());
+const savedPlayers = (open: () => Promise<Store>) =>
+    withStore(open, async (store) => {
+        const games = store.games().catch(() => []);
+        return offeredOf(await store.players(), await games);
+    });
 
 /** No players, the same each time, so the seats' effects do not run again for nothing. */
-const NONE: readonly SavedPlayer[] = [];
+const NONE: Offered = { players: [], rest: new Set() };
 
 /**
  * Which seat deals first, in Wizard, the one game the app names a dealer in. It takes the dealer
@@ -212,11 +283,11 @@ const usePlayers = (open: () => Promise<Store>) => {
     );
     const setPlayers = useCallback(
         (change: (before: readonly SavedPlayer[]) => readonly SavedPlayer[]) => {
-            setRead((now) => (now === null ? now : change(now)));
+            setRead((now) => (now === null ? now : { ...now, players: change(now.players) }));
         },
         [setRead]
     );
-    return { players: read ?? NONE, setPlayers, loaded: read !== null, unread, tryAgain };
+    return { ...(read ?? NONE), setPlayers, loaded: read !== null, unread, tryAgain };
 };
 
 export const NewGame = ({
@@ -228,7 +299,7 @@ export const NewGame = ({
 }: NewGameProps) => {
     const { search } = usePlace();
     const running = useRunning();
-    const { players, setPlayers, loaded, unread, tryAgain } = usePlayers(open);
+    const { players, rest, setPlayers, loaded, unread, tryAgain } = usePlayers(open);
     // The game the visitor chose here, which stands over the one the start screen's link picked.
     const [chosen, setChosen] = useState<string | null>(null);
     const [seats, setSeats] = useState<readonly string[]>([]);
@@ -275,6 +346,10 @@ export const NewGame = ({
     const byId = new Map(players.map((player) => [player.id, player]));
     const nameOf = (id: string) => byId.get(id)?.name ?? '';
     const offered = players.filter(({ id, removed }) => !removed && !seats.includes(id));
+    const ofLate = offered.filter(({ id }) => !rest.has(id));
+    const others = offered
+        .filter(({ id }) => rest.has(id))
+        .sort((first, second) => first.name.localeCompare(second.name));
 
     /** Seats a player after the ones seated, `taken` of them, which a late answer passes. */
     const seat = (player: SavedPlayer, taken = seats.length) => {
@@ -315,9 +390,10 @@ export const NewGame = ({
         });
     };
 
-    const seatSaved = (player: SavedPlayer) => {
-        const at = offered.indexOf(player);
-        const next = offered[at + 1] ?? offered[at - 1];
+    /** Seats a player pressed, and moves focus on within the group they were pressed in. */
+    const seatSaved = (player: SavedPlayer, among: readonly SavedPlayer[]) => {
+        const at = among.indexOf(player);
+        const next = among[at + 1] ?? among[at - 1];
         focusOn(next === undefined ? 'name' : { saved: next.id });
         seat(player);
     };
@@ -341,7 +417,12 @@ export const NewGame = ({
         // The seats may have changed while the player was saved.
         const seatedNow = latest.current.seats;
         if (seatedNow.includes(player.id)) return `${player.name} has a seat already.`;
-        setPlayers((before) => [...before.filter(({ id }) => id !== player.id), player]);
+        // Someone new goes first, and a name already saved keeps its place, for a seat taken back.
+        setPlayers((before) =>
+            before.some(({ id }) => id === player.id)
+                ? before.map((one) => (one.id === player.id ? player : one))
+                : [player, ...before]
+        );
         seat(player, seatedNow.length);
         setRefused('');
         return null;
@@ -424,23 +505,7 @@ export const NewGame = ({
             </section>
             <section className="dk-stack dk-stack-heading" aria-labelledby="add">
                 <h2 id="add">Add a player</h2>
-                {offered.length === 0 ? null : (
-                    <div className="dk-actions" role="group" aria-label="Saved players">
-                        {offered.map((player) => (
-                            <Button
-                                key={player.id}
-                                data-saved={player.id}
-                                onClick={() => {
-                                    seatSaved(player);
-                                }}
-                            >
-                                <span className="dk-button-label">
-                                    <span className="dk-visually-hidden">Add</span> {player.name}
-                                </span>
-                            </Button>
-                        ))}
-                    </div>
-                )}
+                <Saved label="Saved players" players={ofLate} onSeat={seatSaved} />
                 <AddByName
                     field={nameField}
                     onAdd={addByName}
@@ -448,6 +513,7 @@ export const NewGame = ({
                         setRefused('');
                     }}
                 />
+                <Others players={others} onSeat={seatSaved} />
             </section>
             {game && shownOf(game).length > 0 ? (
                 <RuleFields
