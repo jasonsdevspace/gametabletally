@@ -176,6 +176,11 @@ describe('the game the start screen offers to continue', () => {
                 changing: null,
             },
         ]);
+        const large = play.snapshot().games.map((game) => ({
+            ...game,
+            saved: { ...game.saved, players: ['ann', 'ben', 'cat', 'd', 'e', 'f', 'g', 'h', 'i'] },
+        }));
+        expect(inPlayOf(large, NAMES)[0]?.players).toBe('Ann, Ben, Cat and 6 others');
         // A saved round opened to change is named, so it is let go rather than the game.
         await play.reopen('g-new', 0);
         expect(inPlayOf(play.snapshot().games, NAMES)[0]).toMatchObject({
