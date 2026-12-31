@@ -53,6 +53,19 @@ export const fetchForInstall = async (
     return response.ok || cache === 'reload' ? response : get(file, 'reload');
 };
 
+/**
+ * Whether a file fetched for the install is this build's. A page says which build it is of, and the
+ * host can go on giving out the page of the build before for some minutes after a release, whose
+ * scripts would then be missing. A hashed file is known by its name, and the few others hold nothing
+ * that ties them to a build.
+ */
+export const isOfBuild = async (
+    file: string,
+    response: Response,
+    version: string
+): Promise<boolean> =>
+    !file.endsWith('.html') || (await response.clone().text()).includes(` data-build="${version}"`);
+
 /** The list of files a build's worker caches, and the version that names its cache. */
 export interface Precache {
     readonly version: string;

@@ -53,6 +53,11 @@ visitor presses it.**
   there, and still offers a reload.
 - **The page looks for a newer build** each time it is shown again, so a phone picked up the next
   day finds one. A first visit is offered nothing, since it has no older build to replace.
+- **A new build installs whole or not at all.** Each page says which build it is of, and the install
+  refuses one from another build, as it refuses a missing file. The host can go on giving out the
+  pages of the build before for some minutes after a release, and a page saved that way would ask for
+  scripts the phone no longer has and look empty. A refused install keeps nothing, the phone stays on
+  the build it has, and the browser tries again later.
 - **The old worker answers first.** On Update the page asks for a small file the old worker holds,
   and asks the new worker to take over once that request ends. A worker that has just answered is
   running, so it is not held part started. Where no answer has come after ten seconds, the page asks

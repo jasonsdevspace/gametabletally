@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { IMPORTANT } from '../src/important.js';
 import { RELEASE } from '../src/release.js';
-import { answerFor, fetchForInstall, readPrecache } from './answer.js';
+import { answerFor, fetchForInstall, isOfBuild, readPrecache } from './answer.js';
 
 /**
  * The service worker: the whole app, cached on the first visit, so every page opens again with no
@@ -36,6 +36,8 @@ self.addEventListener('install', (event) => {
                     fetch(new Request(path, { cache }))
                 );
                 if (!response.ok) throw new Error(`${file} answered ${String(response.status)}.`);
+                if (!(await isOfBuild(file, response, PRECACHE.version)))
+                    throw new Error(`${file} is from another build.`);
                 return [file, response] as const;
             })
         ).then(async (fetched) => {
