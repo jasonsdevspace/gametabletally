@@ -43,6 +43,9 @@ const notify = () => {
 /** The address the app last moved to, by a move of its own or by Back and Forward, or none yet. */
 let moved: string | null = null;
 
+/** Whether Back or Forward made the last move, rather than a link or the app itself. */
+let back = false;
+
 const here = (): string => `${window.location.pathname}${window.location.search}`;
 
 /**
@@ -53,6 +56,7 @@ const here = (): string => `${window.location.pathname}${window.location.search}
 const traversed = () => {
     const shown = current;
     if (read() === shown) return;
+    back = true;
     moved = here();
     notify();
 };
@@ -71,6 +75,9 @@ const subscribe = (listener: () => void): (() => void) => {
  * rather than by the page's own load, so a screen can tell a move from its first draw.
  */
 export const movedHere = (): boolean => moved !== null && moved === here();
+
+/** Whether the visitor came by Back or Forward, so a screen returns to the place it was left at. */
+export const wentBack = (): boolean => back;
 
 /**
  * Where the app is. In the browser it is the address, and in the prerender the place being
@@ -96,12 +103,13 @@ export const useRunning = (): boolean =>
 /**
  * Moves to an address inside the app with no reload, at the top of the new screen, and leaves an
  * entry Back returns to, or, with `replace`, puts the new address in the current one's place, as
- * after a form whose work is done and should not be done twice. Back and Forward leave the browser
- * to put the scroll back where it was.
+ * after a form whose work is done and should not be done twice. On Back and Forward the browser puts
+ * a page of the website back where it was scrolled to, and a screen of the app puts itself back.
  */
 export const navigate = (href: string, { replace = false } = {}): void => {
     if (replace) window.history.replaceState(null, '', href);
     else window.history.pushState(null, '', href);
+    back = false;
     moved = here();
     window.scrollTo(0, 0);
     notify();

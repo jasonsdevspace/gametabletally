@@ -2,6 +2,7 @@ import { Button, InputField, useBusy, useFormRefusal } from '@jasonsdevspace/des
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { refusalOf, type Store } from '../store/store.js';
+import { useKeptPlace } from './frame-places.js';
 import { PLAYERS_CHANGED } from './players.js';
 import { cleanName } from './seats.js';
 
@@ -28,6 +29,7 @@ export const usePlayersRead = <Read,>(
     const [unread, setUnread] = useState('');
     // Each Try again reads afresh.
     const [attempts, setAttempts] = useState(0);
+    useKeptPlace(read !== null);
     useEffect(() => {
         let latest = 0;
         let left = false;

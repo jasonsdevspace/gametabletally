@@ -94,7 +94,8 @@ class Boundary extends Component<
  * new screen, and a wait that outlasts design-kit's loading delay is said on the status line, since
  * the loading line itself is not heard. Focus scrolls nothing, here or once the screen has drawn,
  * since a move opens a page at its top, header included, and Back at the scroll it was left at. The
- * page's first draw is no move.
+ * main region is kept between screens of the app and scrolls itself, so it is put at its top here,
+ * before a screen reached by Back puts itself where it was left. The page's first draw is no move.
  */
 const Moving = ({
     place,
@@ -114,7 +115,9 @@ const Moving = ({
         const stillWaiting = begin(place);
         if (!stillWaiting) return;
         fetchAt(route);
-        document.getElementById('main')?.focus({ preventScroll: true });
+        const main = document.getElementById('main');
+        if (main) main.scrollTop = 0;
+        main?.focus({ preventScroll: true });
         say(() => (stillWaiting() ? 'Loading the screen.' : null), { settle: 400 });
     }, [place, route, say, begin]);
     return null;

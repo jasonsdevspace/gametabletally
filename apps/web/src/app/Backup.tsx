@@ -4,6 +4,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { readFile } from '../store/format.js';
 import { openStore, refusalOf, storageKept, type Store, withStore } from '../store/store.js';
 import { damagedOf, fileNameOf, keptOf, restoredOf, savedOf } from './backup-words.js';
+import { useKeptPlace } from './frame-places.js';
 
 /**
  * The settings page's part on the games saved on the phone: whether the browser will keep them, a
@@ -66,6 +67,8 @@ export const Backup = ({
     const saveButton = useBusy<HTMLButtonElement>();
     const restoreButton = useBusy<HTMLButtonElement>();
     const picker = useRef<HTMLInputElement>(null);
+    // This is the last part of the settings page to draw, so the page is whole once it has.
+    useKeptPlace(ready !== null || said !== '');
 
     useEffect(() => {
         // Set when the page has left, so an answer that comes later is not drawn.
