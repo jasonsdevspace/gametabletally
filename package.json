@@ -37,7 +37,7 @@
         "@jasonsdevspace/prose-check": "0.4.1",
         "@jasonsdevspace/repo-check": "0.8.0",
         "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
-        "@playwright/test": "^1.66.0",
+        "@playwright/test": "^1.66.1",
         "@testing-library/jest-dom": "^8.0.0",
         "@testing-library/react": "^16.3.3",
         "@types/node": "24.19.5",
