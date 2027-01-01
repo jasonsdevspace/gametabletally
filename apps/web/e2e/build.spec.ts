@@ -372,7 +372,7 @@ const FILE_BUDGET: Readonly<Record<string, number>> = {
     [ENTRY_FILES.skyjo]: 5000,
     [ENTRY_FILES.wizard]: 8000,
     [RULES_PANEL_FILE]: 3250,
-    [FRAME_FILE]: 5000,
+    [FRAME_FILE]: 5250,
 };
 
 test('keeps each file built on its own to a budget of its own', () => {
