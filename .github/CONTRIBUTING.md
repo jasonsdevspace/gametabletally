@@ -36,6 +36,9 @@ test or a look can check. A bug says what happens, what should happen, how to se
 
 ## Pull requests
 
+Pull requests come only from collaborators. [How to become a
+collaborator](https://github.com/jasonsdevspace/.github/blob/main/COLLABORATING.md) says how to ask.
+
 A pull request follows the template. Pull requests are squashed, so the title becomes the commit on
 main, and the title and the body both pass the commit message check. The body says what changed and
 why, with no counts, no checklist and no notes to the reviewer, and ends with "Closes #N", or "Part
